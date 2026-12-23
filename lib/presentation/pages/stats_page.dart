@@ -1,0 +1,427 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/constants.dart';
+import '../../core/emotion_model.dart';
+import '../../core/theme.dart';
+import '../../domain/entities.dart';
+import '../providers.dart';
+import '../widgets/circumplex_chart.dart';
+import '../widgets/habit_stats.dart';
+import '../widgets/keyword_cloud.dart';
+
+/// 统计页：情绪走势、Plutchik 分布、二维雷达、关键词云、写作习惯。
+class StatsPage extends StatefulWidget {
+  const StatsPage({super.key});
+
+  @override
+  State<StatsPage> createState() => _StatsPageState();
+}
+
+class _StatsPageState extends State<StatsPage> {
+  int _range = 7;
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AppState>(
+      builder: (context, state, _) {
+        if (state.loading) {
+          return const Center(
+            child: CircularProgressIndicator(color: XgTheme.primary),
+          );
+        }
+        return FutureBuilder<List<DailyMood>>(
+          future: state.dailyStats(_range),
+          builder: (context, snapshot) {
+            final points = snapshot.data ?? const <DailyMood>[];
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              children: [
+                Row(
+                  children: [
+                    _RangeButton(
+                      label: '近 7 天',
+                      selected: _range == 7,
+                      onTap: () => setState(() => _range = 7),
+                    ),
+                    const SizedBox(width: 8),
+                    _RangeButton(
+                      label: '近 30 天',
+                      selected: _range == 30,
+                      onTap: () => setState(() => _range = 30),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _SummaryRow(state: state),
+                const SizedBox(height: 16),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            '情绪走势',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: XgTheme.textMain,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 200,
+                          child: points.isEmpty
+                              ? const Center(
+                                  child: Text(
+                                    '这个区间还没有记录',
+                                    style: TextStyle(
+                                        fontSize: 13, color: XgTheme.textSub),
+                                  ),
+                                )
+                              : LineChart(_chartData(points)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                CircumplexChart(diaries: state.diaries),
+                const SizedBox(height: 16),
+                FutureBuilder<Map<int, int>>(
+                  future: state.moodDistribution(),
+                  builder: (context, dist) {
+                    final data = dist.data ?? const <int, int>{};
+                    final total = data.values.fold<int>(0, (a, b) => a + b);
+                    return Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '心情等级分布',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: XgTheme.textMain,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            for (var score = 5; score >= 1; score--)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 34,
+                                      child: Text(
+                                        XgConstants.moodLabels[score] ?? '',
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: XgTheme.textSub),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius:
+                                            BorderRadius.circular(6),
+                                        child: LinearProgressIndicator(
+                                          value: total == 0
+                                              ? 0
+                                              : (data[score] ?? 0) / total,
+                                          minHeight: 10,
+                                          backgroundColor: XgTheme.divider,
+                                          valueColor: AlwaysStoppedAnimation<Color>(
+                                            XgTheme.moodColor(score),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    SizedBox(
+                                      width: 28,
+                                      child: Text(
+                                        '${data[score] ?? 0}',
+                                        textAlign: TextAlign.right,
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: XgTheme.textSub),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                FutureBuilder<Map<String, int>>(
+                  future: state.emotionDistribution(),
+                  builder: (context, dist) {
+                    final data = dist.data ?? const <String, int>{};
+                    return Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Plutchik 情绪频次',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: XgTheme.textMain,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            if (data.isEmpty)
+                              const Text('记录具体情绪后显示',
+                                  style: TextStyle(
+                                      fontSize: 12, color: XgTheme.textSub))
+                            else
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: data.entries
+                                    .take(12)
+                                    .map(
+                                      (e) => Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: EmotionCatalog.colorOf(e.key)
+                                              .withValues(alpha: 0.14),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          '${EmotionCatalog.labelOf(e.key)} ${e.value}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: EmotionCatalog.colorOf(e.key),
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                KeywordCloud(keywords: state.keywordCloud()),
+                const SizedBox(height: 16),
+                HabitStats(
+                  streakDays: state.streakDays,
+                  totalDiaries: state.diaries.length,
+                  heatmap: state.heatmap30Days,
+                  hourDistribution: state.writingHourDistribution,
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  LineChartData _chartData(List<DailyMood> points) {
+    final spots = <FlSpot>[];
+    final labels = <int, String>{};
+    for (var i = 0; i < points.length; i++) {
+      spots.add(FlSpot(i.toDouble(), points[i].average));
+      labels[i] = DateFormat('M/d').format(points[i].day);
+    }
+    final interval = _range == 7 ? 1.0 : 6.0;
+    return LineChartData(
+      minY: 1,
+      maxY: 5,
+      gridData: FlGridData(
+        show: true,
+        drawVerticalLine: false,
+        horizontalInterval: 1,
+        getDrawingHorizontalLine: (_) =>
+            const FlLine(color: XgTheme.divider, strokeWidth: 1),
+      ),
+      borderData: FlBorderData(show: false),
+      titlesData: FlTitlesData(
+        topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false)),
+        rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false)),
+        leftTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            interval: 1,
+            reservedSize: 28,
+            getTitlesWidget: (value, meta) => Text(
+              value.toInt().toString(),
+              style: const TextStyle(fontSize: 10, color: XgTheme.textSub),
+            ),
+          ),
+        ),
+        bottomTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            interval: interval,
+            reservedSize: 24,
+            getTitlesWidget: (value, meta) {
+              final label = labels[value.toInt()];
+              if (label == null) return const SizedBox.shrink();
+              return Text(
+                label,
+                style: const TextStyle(fontSize: 10, color: XgTheme.textSub),
+              );
+            },
+          ),
+        ),
+      ),
+      lineBarsData: [
+        LineChartBarData(
+          spots: spots,
+          isCurved: true,
+          color: XgTheme.primary,
+          barWidth: 3,
+          dotData: FlDotData(
+            show: true,
+            getDotPainter: (spot, percent, barData, index) =>
+                FlDotCirclePainter(
+              radius: 4,
+              color: XgTheme.moodColor(spot.y.round()),
+              strokeWidth: 2,
+              strokeColor: XgTheme.surface,
+            ),
+          ),
+          belowBarData: BarAreaData(
+            show: true,
+            color: XgTheme.primary.withValues(alpha: 0.12),
+          ),
+        ),
+      ],
+      lineTouchData: LineTouchData(
+        touchTooltipData: LineTouchTooltipData(
+          getTooltipItems: (spots) => spots
+              .map(
+                (s) => LineTooltipItem(
+                  '${labels[s.x.toInt()] ?? ''}　${s.y.toStringAsFixed(1)} 分',
+                  const TextStyle(color: Colors.white, fontSize: 11),
+                ),
+              )
+              .toList(),
+        ),
+      ),
+    );
+  }
+}
+
+class _RangeButton extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _RangeButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      labelStyle: TextStyle(
+        fontSize: 12,
+        color: selected ? Colors.white : XgTheme.textSub,
+      ),
+      selectedColor: XgTheme.primary,
+      backgroundColor: XgTheme.surface,
+      side: BorderSide(color: selected ? XgTheme.primary : XgTheme.divider),
+      onSelected: (_) => onTap(),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  final AppState state;
+
+  const _SummaryRow({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final diaries = state.diaries;
+    final avg = diaries.isEmpty
+        ? 0.0
+        : diaries.map((d) => d.moodScore).reduce((a, b) => a + b) /
+            diaries.length;
+    return Row(
+      children: [
+        Expanded(
+          child: _Metric(value: '${diaries.length}', label: '累计日记'),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _Metric(
+              value: diaries.isEmpty ? '—' : avg.toStringAsFixed(1),
+              label: '平均情绪'),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _Metric(value: '${state.streakDays}', label: '连续天数'),
+        ),
+      ],
+    );
+  }
+}
+
+class _Metric extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _Metric({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: XgTheme.primary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11, color: XgTheme.textSub),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
