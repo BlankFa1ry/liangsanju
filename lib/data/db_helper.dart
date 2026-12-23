@@ -281,13 +281,37 @@ class DbHelper {
     return rows.map(Diary.fromMap).toList();
   }
 
+  /// 自然周日记（weekStart 周一 00:00，weekEnd 周日 23:59:59.999，含端点）。
+  Future<List<Diary>> weekDiaries({
+    required int weekStart,
+    required int weekEnd,
+  }) async {
+    final db = await database;
+    final rows = await db.query(
+      'diaries',
+      where: 'created_at >= ? AND created_at <= ?',
+      whereArgs: [weekStart, weekEnd],
+      orderBy: 'created_at ASC',
+    );
+    return rows.map(Diary.fromMap).toList();
+  }
+
+  /// 同一自然周只保留一份周报，重复生成时覆盖旧版。
   Future<void> saveWeeklyReport(WeeklyReport report) async {
     final db = await database;
-    await db.insert(
-      'weekly_reports',
-      report.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.transaction((txn) async {
+      await txn.delete(
+        'weekly_reports',
+        where: 'week_start = ?',
+        whereArgs: [report.weekStart],
+      );
+      await txn.insert('weekly_reports', report.toMap());
+    });
+  }
+
+  Future<void> deleteWeeklyReport(String id) async {
+    final db = await database;
+    await db.delete('weekly_reports', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<List<WeeklyReport>> queryWeeklyReports() async {

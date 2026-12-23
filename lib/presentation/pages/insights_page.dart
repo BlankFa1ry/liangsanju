@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
+import '../../domain/entities.dart';
 import '../providers.dart';
 import '../widgets/analysis_card.dart';
 
@@ -17,15 +18,52 @@ class InsightsPage extends StatefulWidget {
 class _InsightsPageState extends State<InsightsPage> {
   bool _generating = false;
 
+  static String _weekRange(int weekStart) {
+    final start = DateTime.fromMillisecondsSinceEpoch(weekStart);
+    final end = start.add(const Duration(days: 6));
+    return '${start.month}月${start.day}日–${end.month}月${end.day}日';
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    AppState state,
+    WeeklyReport report,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('删除这份周报？'),
+        content: Text('${_weekRange(report.weekStart)} 的周报将被移除，日记不受影响。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('删除', style: TextStyle(color: XgTheme.danger)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await state.deleteWeeklyReport(report.id);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('周报已删除')),
+      );
+    }
+  }
+
   Future<void> _generateReport(BuildContext context, AppState state) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('生成近 7 天情绪周报？'),
+        title: const Text('生成本周情绪周报？'),
         content: Text(
-          '将把近 7 天日记摘要（每条最多 80 字）发送到你配置的接口：\n'
+          '将把本周（周一至今）日记摘要（每条最多 80 字）发送到你配置的接口：\n'
           '${state.aiConfig.completionsUrl}\n\n'
-          '未配置接口时仅生成本地统计周报，不联网。',
+          '同一周重复生成会覆盖旧版周报；未配置接口时仅生成本地统计周报，不联网。',
           style: const TextStyle(fontSize: 13, height: 1.6),
         ),
         actions: [
@@ -126,7 +164,7 @@ class _InsightsPageState extends State<InsightsPage> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      '仅在点击授权后汇总近 7 天日记；不授权则绝不联网。',
+                      '按自然周（周一至周日）统计；仅在点击授权后发送摘要，不授权则绝不联网。',
                       style: TextStyle(fontSize: 11, color: XgTheme.textSub),
                     ),
                   ],
@@ -142,11 +180,24 @@ class _InsightsPageState extends State<InsightsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${DateFormat('M月d日').format(DateTime.fromMillisecondsSinceEpoch(report.weekStart))} 所在周'
-                        ' · ${report.diaryCount} 篇 · 均分 ${report.averageMood.toStringAsFixed(1)}',
-                        style: const TextStyle(
-                            fontSize: 11, color: XgTheme.textSub),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${_weekRange(report.weekStart)}'
+                              ' · ${report.diaryCount} 篇 · 均分 ${report.averageMood.toStringAsFixed(1)}',
+                              style: const TextStyle(
+                                  fontSize: 11, color: XgTheme.textSub),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: '删除这份周报',
+                            icon: const Icon(Icons.delete_outline,
+                                size: 18, color: XgTheme.textSub),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _confirmDelete(context, state, report),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 10),
                       Text(

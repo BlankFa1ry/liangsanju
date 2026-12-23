@@ -74,15 +74,22 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> initialize() async {
-    await NotificationService.init();
-    await AffirmationService.init();
-    todayQuote = AffirmationService.todayQuote;
+    // 平台服务初始化失败不得阻断 loadAll()，否则主页面会一直停在 loading。
+    try {
+      await NotificationService.init();
+    } catch (_) {}
+    try {
+      await AffirmationService.init();
+      todayQuote = AffirmationService.todayQuote;
+    } catch (_) {}
     await loadAll();
     if (_aiConfig.reminderEnabled) {
-      await NotificationService.scheduleDaily(
-        hour: _aiConfig.reminderHour,
-        minute: _aiConfig.reminderMinute,
-      );
+      try {
+        await NotificationService.scheduleDaily(
+          hour: _aiConfig.reminderHour,
+          minute: _aiConfig.reminderMinute,
+        );
+      } catch (_) {}
     }
   }
 
@@ -195,6 +202,26 @@ class AppState extends ChangeNotifier {
     return enabled ? '已设置每天 $hour:${minute.toString().padLeft(2, '0')} 提醒' : '已关闭每日提醒';
   }
 
+  /// 设置页即时自检：弹一条测试通知并返回权限诊断结论。
+  Future<String> sendTestReminder() async {
+    try {
+      final enabled = await NotificationService.areNotificationsEnabled();
+      if (!enabled) {
+        return '系统通知权限未开启，请到「通知设置」中允许心光发送通知';
+      }
+      await NotificationService.showTestNotification();
+      final exact = await NotificationService.canScheduleExact();
+      return exact
+          ? '测试提醒已发送；精确闹钟已授权，定时更准时'
+          : '测试提醒已发送；若定时延迟，请关闭电池优化或允许精确闹钟';
+    } catch (e) {
+      return '测试提醒发送失败：$e';
+    }
+  }
+
+  Future<void> openNotificationSettings() =>
+      NotificationService.openSettings();
+
   // ── 心语 ──
   Future<String> nextQuote() async {
     todayQuote = await AffirmationService.nextQuote();
@@ -272,20 +299,35 @@ class AppState extends ChangeNotifier {
   }
 
   // ── 周报 ──
+  /// 按自然周（周一 00:00 ~ 周日 23:59）统计并生成周报，同周重复生成会覆盖旧版。
   Future<WeeklyReport> generateWeeklyReport() async {
     final now = DateTime.now();
     final weekday = now.weekday; // 1=周一
     final monday = DateTime(now.year, now.month, now.day)
         .subtract(Duration(days: weekday - 1));
-    final diaries = await _db.recentDiaries(days: 7);
+    final weekStart = monday.millisecondsSinceEpoch;
+    final weekEnd = monday
+        .add(const Duration(days: 7))
+        .subtract(const Duration(milliseconds: 1))
+        .millisecondsSinceEpoch;
+    final diaries = await _db.weekDiaries(
+      weekStart: weekStart,
+      weekEnd: weekEnd,
+    );
     final report = await _ai.generateWeeklyReport(
       diaries: diaries,
       config: _aiConfig,
-      weekStart: monday.millisecondsSinceEpoch,
+      weekStart: weekStart,
+      weekEnd: weekEnd,
     );
     await _db.saveWeeklyReport(report);
     await loadAll();
     return report;
+  }
+
+  Future<void> deleteWeeklyReport(String id) async {
+    await _db.deleteWeeklyReport(id);
+    await loadAll();
   }
 
   // ── 备份与恢复 ──

@@ -1,6 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import 'package:xinguang_app/core/keyword_extractor.dart';
+import 'package:xinguang_app/core/theme.dart';
+import 'package:xinguang_app/presentation/pages/timeline_page.dart';
+import 'package:xinguang_app/presentation/providers.dart';
+import 'package:xinguang_app/presentation/widgets/emotion_picker.dart';
 import 'package:xinguang_app/core/local_emotion.dart';
 import 'package:xinguang_app/data/backup_service.dart';
 import 'package:xinguang_app/domain/entities.dart';
@@ -119,6 +125,50 @@ void main() {
       ]);
       expect(words.containsKey('开会'), isTrue);
       expect(words['开会'], 3);
+    });
+  });
+
+  group('时间轴灰屏回归（V2.1）', () {
+    testWidgets('时间轴页面可正常构建，不因中文日期格式抛异常', (tester) async {
+      final state = AppState();
+      state.loading = false;
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: MaterialApp(
+            theme: XgTheme.light,
+            home: const Scaffold(body: TimelinePage()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('今日心语'), findsOneWidget);
+      expect(find.text('全部'), findsWidgets);
+    });
+  });
+
+  group('直白情绪录入（V2.1）', () {
+    test('白话选项自动换算为二维坐标与白话结论', () {
+      final low = EmotionPicker.deriveCoordinates(
+        moodScore: 2,
+        emotions: const {'anxiety'},
+        feeling: 35,
+        tension: 88,
+        energy: 30,
+      );
+      final high = EmotionPicker.deriveCoordinates(
+        moodScore: 5,
+        emotions: const {'joy'},
+        feeling: 90,
+        tension: 15,
+        energy: 78,
+      );
+      expect(low.$1, lessThan(45));
+      expect(low.$2, greaterThan(65));
+      expect(high.$1, greaterThan(70));
+      expect(high.$2, lessThan(45));
+      expect(EmotionPicker.describe(low.$1, low.$2), contains('紧绷'));
+      expect(EmotionPicker.describe(high.$1, high.$2), contains('轻快'));
     });
   });
 }

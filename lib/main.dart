@@ -1,3 +1,4 @@
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +11,9 @@ import 'presentation/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 必须初始化中文日期数据，否则 DateFormat(..., 'zh_CN') 会在构建期抛
+  // LocaleDataException，release 包表现为时间轴整页灰色错误屏。
+  await initializeDateFormatting('zh_CN', null);
   final accepted = await SecureConfig.instance.isPrivacyAccepted();
   runApp(
     ChangeNotifierProvider(

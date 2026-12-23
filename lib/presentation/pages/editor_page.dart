@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/emotion_model.dart';
+import '../../core/local_emotion.dart';
 import '../../core/theme.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
@@ -10,7 +11,8 @@ import '../widgets/analyze_dialog.dart';
 import '../widgets/emotion_picker.dart';
 import '../widgets/mood_selector.dart';
 
-/// 日记编辑页：1~5 级自评 + Plutchik 具体情绪多选 + Russell 二维坐标。
+/// 日记编辑页：整体心情 1~5 级 + 直白情绪选择/自动识别 + 标签。
+/// 抽象二维坐标由白话选择自动换算，不作为用户必填项。
 class EditorPage extends StatefulWidget {
   final Diary? diary;
 
@@ -27,6 +29,9 @@ class _EditorPageState extends State<EditorPage> {
   late final Set<String> _emotions;
   late int _valence;
   late int _arousal;
+  int? _feeling;
+  int? _tension;
+  int? _energy;
   final TextEditingController _customTagCtrl = TextEditingController();
   bool _saving = false;
 
@@ -39,6 +44,29 @@ class _EditorPageState extends State<EditorPage> {
     _emotions = Set<String>.from(widget.diary?.emotions ?? const []);
     _valence = widget.diary?.valence ?? EmotionCatalog.valenceFromMood(_moodScore);
     _arousal = widget.diary?.arousal ?? 45;
+    // 编辑旧日记时把已保存坐标反推为最接近的白话选项，便于继续微调。
+    if (widget.diary?.valence != null) {
+      final v = widget.diary!.valence!;
+      _feeling = _closest(v, const [90, 70, 35, 15]);
+    }
+    if (widget.diary?.arousal != null) {
+      final a = widget.diary!.arousal!;
+      _tension = _closest(a, const [15, 38, 65, 88]);
+      _energy = _closest(a, const [78, 52, 30, 15]);
+    }
+  }
+
+  static int? _closest(int target, List<int> candidates) {
+    var best = candidates.first;
+    var bestDiff = (target - best).abs();
+    for (final c in candidates.skip(1)) {
+      final diff = (target - c).abs();
+      if (diff < bestDiff) {
+        best = c;
+        bestDiff = diff;
+      }
+    }
+    return best;
   }
 
   @override
@@ -60,14 +88,28 @@ class _EditorPageState extends State<EditorPage> {
     final state = context.read<AppState>();
     final config = state.aiConfig;
     try {
+      // 未选情绪且未作答白话问题时，按正文与自评分自动推断，保证统计雷达有数据。
+      var emotions = _emotions.toList();
+      var valence = _valence;
+      var arousal = _arousal;
+      if (emotions.isEmpty && _feeling == null && _tension == null && _energy == null) {
+        final inferred = LocalEmotion.estimate(
+          text,
+          widget.diary?.id ?? 'draft',
+          moodScore: _moodScore,
+        );
+        emotions = inferred.emotions.take(3).toList();
+        valence = inferred.valence ?? valence;
+        arousal = inferred.arousal ?? arousal;
+      }
       final saved = await state.saveDiary(
         id: widget.diary?.id,
         content: text,
         moodScore: _moodScore,
         tags: _tags.toList(),
-        emotions: _emotions.toList(),
-        valence: _valence,
-        arousal: _arousal,
+        emotions: emotions,
+        valence: valence,
+        arousal: arousal,
       );
       if (!mounted) return;
       if (config.autoAnalyze && config.isConfigured) {
@@ -135,19 +177,33 @@ class _EditorPageState extends State<EditorPage> {
               value: _moodScore,
               onChanged: (v) => setState(() {
                 _moodScore = v;
-                if (_emotions.isEmpty) {
-                  _valence = EmotionCatalog.valenceFromMood(v);
-                }
+                final coords = EmotionPicker.deriveCoordinates(
+                  moodScore: v,
+                  emotions: _emotions,
+                  feeling: _feeling,
+                  tension: _tension,
+                  energy: _energy,
+                );
+                _valence = coords.$1;
+                _arousal = coords.$2;
               }),
             ),
             const SizedBox(height: 28),
             EmotionPicker(
+              contentCtrl: _contentCtrl,
+              moodScore: _moodScore,
               selected: _emotions,
               valence: _valence,
               arousal: _arousal,
               onEmotionsChanged: (v) => setState(() => _emotions = v),
               onValenceChanged: (v) => setState(() => _valence = v),
               onArousalChanged: (v) => setState(() => _arousal = v),
+              feeling: _feeling,
+              tension: _tension,
+              energy: _energy,
+              onFeelingChanged: (v) => setState(() => _feeling = v),
+              onTensionChanged: (v) => setState(() => _tension = v),
+              onEnergyChanged: (v) => setState(() => _energy = v),
             ),
             const SizedBox(height: 28),
             const Text(

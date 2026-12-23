@@ -341,6 +341,28 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ],
                   const Divider(height: 1, color: XgTheme.divider),
+                  ListTile(
+                    leading: const Icon(Icons.notifications_active_outlined,
+                        color: XgTheme.primary),
+                    title: const Text('发送测试提醒'),
+                    subtitle: const Text('立即弹一条，检查通知权限与渠道是否正常'),
+                    onTap: () async {
+                      final msg = await state.sendTestReminder();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(msg)));
+                      }
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.tune_outlined,
+                        color: XgTheme.primary),
+                    title: const Text('通知系统设置'),
+                    subtitle: const Text('国产手机若收不到提醒，可在此检查权限与电池优化'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => state.openNotificationSettings(),
+                  ),
+                  const Divider(height: 1, color: XgTheme.divider),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 12, 16, 14),
                     child: Row(
@@ -351,8 +373,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '桌面透明心语小组件：在手机桌面长按 → 添加小组件 → 心光，'
-                            '每天自动更新一句温柔的话（3000+ 条本地心语库，无需联网）。'
+                            '桌面心语小组件（默认 4×2，液态玻璃质感）：在手机桌面长按 → '
+                            '添加小组件 → 心光，每天自动更新一句温柔的话（3829 条本地心语库，无需联网）。'
                             '打开 APP 主屏也会显示今日心语，点右侧刷新可换一句。',
                             style: TextStyle(
                                 fontSize: 11, height: 1.6, color: XgTheme.textSub),
@@ -467,7 +489,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '${XgConstants.disclaimer}\n\n心光 V2.0.0 · 本地优先 · 无账号无云端 · MIT 开源',
+                '${XgConstants.disclaimer}\n\n心光 V2.1.0 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: const TextStyle(
                     fontSize: 11, height: 1.7, color: XgTheme.textSub),
               ),

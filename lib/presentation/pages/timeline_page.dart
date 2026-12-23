@@ -10,6 +10,9 @@ import '../providers.dart';
 import '../widgets/analyze_dialog.dart';
 import 'editor_page.dart';
 
+/// 无 locale 依赖的中文月日格式，避免 release 包出现 LocaleDataException 灰屏。
+String _monthDay(DateTime time) => '${time.month}月${time.day}日';
+
 /// 时间轴首页：顶部今日心语 + 情绪/标签筛选 + 日记时间轴。
 class TimelinePage extends StatelessWidget {
   const TimelinePage({super.key});
@@ -83,7 +86,7 @@ class _DailyQuoteCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '今日心语 · ${DateFormat('M月d日', 'zh_CN').format(DateTime.now())}',
+                  '今日心语 · ${_monthDay(DateTime.now())}',
                   style: const TextStyle(
                       fontSize: 11, color: XgTheme.textSub),
                 ),
@@ -264,7 +267,9 @@ class _DiaryTile extends StatelessWidget {
     final diff = today.difference(day).inDays;
     if (diff == 0) return '今天 ${DateFormat('HH:mm').format(time)}';
     if (diff == 1) return '昨天 ${DateFormat('HH:mm').format(time)}';
-    return DateFormat('M月d日 E HH:mm', 'zh_CN').format(time);
+    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    return '${_monthDay(time)} 周${weekdays[time.weekday - 1]} '
+        '${DateFormat('HH:mm').format(time)}';
   }
 
   @override

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 液态玻璃质感外框：半透明磨砂底 + 高光描边 + 斜向柔光。
+     Android AppWidget 的 RemoteViews 不支持实时背景高斯模糊，
+     因此用多层渐变与高光描边近似液态玻璃效果。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 外层高光边框 -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <solid android:color="#4DFFFFFF" />
+        </shape>
+    </item>
+    <!-- 内层半透明深色玻璃，保证白字在深浅壁纸上都清晰 -->
+    <item
+        android:bottom="1.5dp"
+        android:left="1.5dp"
+        android:right="1.5dp"
+        android:top="1.5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="24.5dp" />
+            <gradient
+                android:angle="135"
+                android:centerColor="#4A2A3331"
+                android:endColor="#5A1E2A28"
+                android:startColor="#66202B28" />
+        </shape>
+    </item>
+    <!-- 左上斜向柔光高光 -->
+    <item
+        android:bottom="44dp"
+        android:left="10dp"
+        android:right="10dp"
+        android:top="4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="18dp" />
+            <gradient
+                android:angle="180"
+                android:endColor="#00FFFFFF"
+                android:startColor="#26FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

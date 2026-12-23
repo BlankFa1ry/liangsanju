@@ -165,10 +165,12 @@ class AiService {
   }
 
   /// 用户授权下的 AI 周报总结；未配置或失败时给出本地统计周报。
+  /// 统计口径由调用方按自然周统一传入，AI 只负责基于同一批日记润色，不自行编造。
   Future<WeeklyReport> generateWeeklyReport({
     required List<Diary> diaries,
     required AiConfig config,
     required int weekStart,
+    required int weekEnd,
   }) async {
     final count = diaries.length;
     final avg = count == 0
@@ -218,6 +220,12 @@ class AiService {
               '${d.content.length > 80 ? '${d.content.substring(0, 80)}…' : d.content}',
         )
         .join('\n');
+    final startDate = DateTime.fromMillisecondsSinceEpoch(weekStart);
+    final endDate = DateTime.fromMillisecondsSinceEpoch(weekEnd);
+    final rangeLabel =
+        '${startDate.month}/${startDate.day}–${endDate.month}/${endDate.day}';
+    final statsAnchor =
+        '统计基准（不可违背）：$rangeLabel 共 $count 篇日记，平均自评 ${avg.toStringAsFixed(1)} 分。';
 
     try {
       final resp = await _dio.post(
@@ -230,11 +238,14 @@ class AiService {
         ),
         data: {
           'model': config.model.trim(),
-          'temperature': 0.3,
+          'temperature': 0.2,
           'stream': false,
           'messages': [
             {'role': 'system', 'content': XgConstants.weeklyReportPrompt},
-            {'role': 'user', 'content': '近 7 天日记摘要：\n$digest'},
+            {
+              'role': 'user',
+              'content': '$statsAnchor\n本周日记摘要：\n$digest',
+            },
           ],
         },
       );
