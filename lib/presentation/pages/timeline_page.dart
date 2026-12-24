@@ -8,12 +8,13 @@ import '../../core/theme.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
 import '../widgets/analyze_dialog.dart';
+import '../widgets/favorites_sheet.dart';
 import 'editor_page.dart';
 
 /// 无 locale 依赖的中文月日格式，避免 release 包出现 LocaleDataException 灰屏。
 String _monthDay(DateTime time) => '${time.month}月${time.day}日';
 
-/// 时间轴首页：顶部今日心语 + 情绪/标签筛选 + 日记时间轴。
+/// 时间轴首页：顶部今日心语 + 全文检索 + 情绪/标签筛选 + 日记时间轴。
 class TimelinePage extends StatelessWidget {
   const TimelinePage({super.key});
 
@@ -33,16 +34,13 @@ class TimelinePage extends StatelessWidget {
             _DailyQuoteCard(state: state),
             _FilterBar(state: state),
             if (diaries.isEmpty)
-              _EmptyView(
-                hasFilter: state.moodFilter != null ||
-                    state.tagFilter != null ||
-                    state.emotionFilter != null,
-              )
+              _EmptyView(hasFilter: state.hasActiveFilter)
             else
               for (final diary in diaries)
                 _DiaryTile(
                   diary: diary,
                   hasAnalysis: state.analysisFor(diary.id) != null,
+                  searchQuery: state.searchQuery,
                   state: state,
                 ),
           ],
@@ -85,10 +83,34 @@ class _DailyQuoteCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '今日心语 · ${_monthDay(DateTime.now())}',
-                  style: const TextStyle(
-                      fontSize: 11, color: XgTheme.textSub),
+                Row(
+                  children: [
+                    Text(
+                      '今日心语 · ${_monthDay(DateTime.now())}',
+                      style: const TextStyle(
+                          fontSize: 11, color: XgTheme.textSub),
+                    ),
+                    const Spacer(),
+                    if (state.isTodayQuotePinned)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: Icon(Icons.push_pin,
+                            size: 11, color: XgTheme.primary),
+                      ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => showFavoritesSheet(context),
+                      child: Text(
+                        '收藏夹 ${state.favoriteQuotes.length}',
+                        style:
+                            const TextStyle(fontSize: 11, color: XgTheme.primary),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -103,10 +125,29 @@ class _DailyQuoteCard extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: '换一句',
-            icon: const Icon(Icons.refresh, size: 18, color: XgTheme.primary),
-            onPressed: () => state.nextQuote(),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: state.isTodayQuoteFavorite ? '取消收藏' : '收藏这句',
+                icon: Icon(
+                  state.isTodayQuoteFavorite ? Icons.star : Icons.star_border,
+                  size: 18,
+                  color: XgTheme.primary,
+                ),
+                onPressed: () => state.toggleFavoriteQuote(),
+                padding: const EdgeInsets.all(4),
+                constraints: const BoxConstraints(),
+              ),
+              const SizedBox(height: 6),
+              IconButton(
+                tooltip: '换一句',
+                icon: const Icon(Icons.refresh, size: 18, color: XgTheme.primary),
+                onPressed: () => state.nextQuote(),
+                padding: const EdgeInsets.all(4),
+                constraints: const BoxConstraints(),
+              ),
+            ],
           ),
         ],
       ),
@@ -114,19 +155,100 @@ class _DailyQuoteCard extends StatelessWidget {
   }
 }
 
-class _FilterBar extends StatelessWidget {
+/// 全文检索 + 情绪/标签筛选条（V3.2）。
+class _FilterBar extends StatefulWidget {
   final AppState state;
 
   const _FilterBar({required this.state});
 
   @override
+  State<_FilterBar> createState() => _FilterBarState();
+}
+
+class _FilterBarState extends State<_FilterBar> {
+  late final TextEditingController _searchCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl = TextEditingController(text: widget.state.searchQuery);
+  }
+
+  @override
+  void didUpdateWidget(_FilterBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state.searchQuery != _searchCtrl.text) {
+      _searchCtrl.text = widget.state.searchQuery;
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
       color: XgTheme.background,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          TextField(
+            controller: _searchCtrl,
+            onChanged: state.setSearchQuery,
+            textInputAction: TextInputAction.search,
+            style: const TextStyle(fontSize: 13, color: XgTheme.textMain),
+            decoration: InputDecoration(
+              hintText: '搜索日记正文、标签或情绪词…',
+              hintStyle: const TextStyle(fontSize: 12, color: XgTheme.textSub),
+              prefixIcon: const Icon(Icons.search, size: 18, color: XgTheme.textSub),
+              filled: true,
+              fillColor: XgTheme.surface,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: XgTheme.divider),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: XgTheme.divider),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: XgTheme.primary),
+              ),
+            ),
+          ),
+          if (state.hasActiveFilter) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Text(
+                  '找到 ${state.filteredDiaries.length} 篇',
+                  style: const TextStyle(fontSize: 11, color: XgTheme.primary),
+                ),
+                const Spacer(),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () {
+                    _searchCtrl.clear();
+                    state.clearFilters();
+                  },
+                  child: const Text('清空筛选', style: TextStyle(fontSize: 11)),
+                ),
+              ],
+            ),
+          ],
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -199,6 +321,7 @@ class _FilterBar extends StatelessWidget {
   }
 }
 
+/// 自绘筛选 Chip：规避第三方 ChoiceChip 在部分真机上的选中态同步问题。
 class _Chip extends StatelessWidget {
   final String label;
   final Color? dot;
@@ -218,32 +341,107 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (dot != null) ...[
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: EdgeInsets.symmetric(
+            horizontal: small ? 9 : 11,
+            vertical: small ? 5 : 7,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? XgTheme.primary : XgTheme.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected ? XgTheme.primary : XgTheme.divider,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dot != null) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: selected ? Colors.white : dot,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: small ? 11 : 12,
+                  color: selected ? Colors.white : XgTheme.textSub,
+                ),
               ),
-              const SizedBox(width: 5),
             ],
-            Text(label),
-          ],
+          ),
         ),
-        selected: selected,
-        showCheckmark: false,
-        visualDensity: VisualDensity.compact,
-        labelStyle: TextStyle(
-          fontSize: small ? 11 : 12,
-          color: selected ? Colors.white : XgTheme.textSub,
+      ),
+    );
+  }
+}
+
+/// 把命中的检索词高亮显示；未命中或空查询时原样展示。
+class _HighlightText extends StatelessWidget {
+  final String text;
+  final String query;
+  final double fontSize;
+  final double height;
+  final int maxLines;
+
+  const _HighlightText({
+    required this.text,
+    required this.query,
+    required this.fontSize,
+    required this.height,
+    required this.maxLines,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final q = query.trim();
+    if (q.isEmpty) {
+      return Text(
+        text,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: fontSize, height: height, color: XgTheme.textMain),
+      );
+    }
+    final lower = text.toLowerCase();
+    final target = q.toLowerCase();
+    final spans = <TextSpan>[];
+    var cursor = 0;
+    while (cursor < text.length) {
+      final hit = lower.indexOf(target, cursor);
+      if (hit < 0) {
+        spans.add(TextSpan(text: text.substring(cursor)));
+        break;
+      }
+      if (hit > cursor) spans.add(TextSpan(text: text.substring(cursor, hit)));
+      spans.add(
+        TextSpan(
+          text: text.substring(hit, hit + target.length),
+          style: const TextStyle(
+            color: XgTheme.primary,
+            fontWeight: FontWeight.w700,
+            backgroundColor: Color(0xFFFFF0CF),
+          ),
         ),
-        selectedColor: XgTheme.primary,
-        backgroundColor: XgTheme.surface,
-        side: BorderSide(color: selected ? XgTheme.primary : XgTheme.divider),
-        onSelected: (_) => onTap(),
+      );
+      cursor = hit + target.length;
+    }
+    return RichText(
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      text: TextSpan(
+        style: TextStyle(fontSize: fontSize, height: height, color: XgTheme.textMain),
+        children: spans,
       ),
     );
   }
@@ -252,11 +450,13 @@ class _Chip extends StatelessWidget {
 class _DiaryTile extends StatelessWidget {
   final Diary diary;
   final bool hasAnalysis;
+  final String searchQuery;
   final AppState state;
 
   const _DiaryTile({
     required this.diary,
     required this.hasAnalysis,
+    required this.searchQuery,
     required this.state,
   });
 
@@ -338,15 +538,12 @@ class _DiaryTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text(
-              diary.content,
+            _HighlightText(
+              text: diary.content,
+              query: searchQuery,
+              fontSize: 14,
+              height: 1.65,
               maxLines: 6,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.65,
-                color: XgTheme.textMain,
-              ),
             ),
             if (diary.emotions.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -456,7 +653,7 @@ class _EmptyView extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             hasFilter
-                ? '试试清除筛选条件'
+                ? '试试换个关键词，或点「清空筛选」'
                 : '今天的心情是什么样子？哪怕只写一句话，也是好好照顾自己的开始。',
             textAlign: TextAlign.center,
             style: const TextStyle(

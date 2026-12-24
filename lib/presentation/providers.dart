@@ -7,12 +7,14 @@ import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/constants.dart';
+import '../core/diary_filter.dart';
 import '../core/keyword_extractor.dart';
 import '../data/affirmation_service.dart';
 import '../data/ai_service.dart';
 import '../data/backup_service.dart';
 import '../data/db_helper.dart';
 import '../data/notification_service.dart';
+import '../data/quote_favorites.dart';
 import '../data/secure_config.dart';
 import '../data/widget_style_service.dart';
 import '../domain/entities.dart';
@@ -40,26 +42,30 @@ class AppState extends ChangeNotifier {
   int? moodFilter;
   String? tagFilter;
   String? emotionFilter;
+  String searchQuery = '';
   String? lastNotice;
   String todayQuote = '今天也请温柔地对待自己。';
   String widgetStyle = WidgetStyleService.glass;
+  List<String> favoriteQuotes = const [];
+  String? pinnedQuote;
 
   List<Diary> get diaries => _diaries;
   List<WeeklyReport> get weeklyReports => _weeklyReports;
 
-  List<Diary> get filteredDiaries {
-    var list = _diaries;
-    if (moodFilter != null) {
-      list = list.where((d) => d.moodScore == moodFilter).toList();
-    }
-    if (tagFilter != null && tagFilter!.isNotEmpty) {
-      list = list.where((d) => d.tags.contains(tagFilter)).toList();
-    }
-    if (emotionFilter != null && emotionFilter!.isNotEmpty) {
-      list = list.where((d) => d.emotions.contains(emotionFilter)).toList();
-    }
-    return list;
-  }
+  /// 是否有任一筛选/搜索条件生效。
+  bool get hasActiveFilter =>
+      moodFilter != null ||
+      (tagFilter?.isNotEmpty ?? false) ||
+      (emotionFilter?.isNotEmpty ?? false) ||
+      searchQuery.trim().isNotEmpty;
+
+  List<Diary> get filteredDiaries => DiaryFilter.apply(
+        _diaries,
+        query: searchQuery,
+        moodScore: moodFilter,
+        tag: tagFilter,
+        emotion: emotionFilter,
+      );
 
   List<AiAnalysis> get analyses => _analyses.values.toList()
     ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -83,6 +89,8 @@ class AppState extends ChangeNotifier {
     try {
       await AffirmationService.init();
       todayQuote = AffirmationService.todayQuote;
+      pinnedQuote = AffirmationService.pinnedQuote;
+      favoriteQuotes = await QuoteFavorites.load();
     } catch (_) {}
     await loadAll();
     widgetStyle = await WidgetStyleService.current();
@@ -273,12 +281,41 @@ class AppState extends ChangeNotifier {
   // ── 心语 ──
   Future<String> nextQuote() async {
     todayQuote = await AffirmationService.nextQuote();
+    pinnedQuote = AffirmationService.pinnedQuote;
     notifyListeners();
     return todayQuote;
   }
 
   Future<void> refreshDailyQuote() async {
     todayQuote = await AffirmationService.pickDaily();
+    pinnedQuote = AffirmationService.pinnedQuote;
+    notifyListeners();
+  }
+
+  bool get isTodayQuoteFavorite => favoriteQuotes.contains(todayQuote);
+  bool get isTodayQuotePinned =>
+      pinnedQuote != null && pinnedQuote == todayQuote;
+
+  Future<void> toggleFavoriteQuote([String? quote]) async {
+    final q = quote ?? todayQuote;
+    favoriteQuotes = await QuoteFavorites.toggle(q);
+    if (pinnedQuote != null && !favoriteQuotes.contains(pinnedQuote)) {
+      pinnedQuote = null;
+      todayQuote = await AffirmationService.pinQuote(null);
+    }
+    notifyListeners();
+  }
+
+  Future<void> pinQuote(String? quote) async {
+    pinnedQuote = await AffirmationService.pinQuote(quote);
+    if (pinnedQuote != null) {
+      if (!favoriteQuotes.contains(pinnedQuote)) {
+        favoriteQuotes = await QuoteFavorites.toggle(pinnedQuote!);
+      }
+      todayQuote = pinnedQuote!;
+    } else {
+      todayQuote = await AffirmationService.pickDaily();
+    }
     notifyListeners();
   }
 
@@ -440,6 +477,19 @@ class AppState extends ChangeNotifier {
 
   void setEmotionFilter(String? value) {
     emotionFilter = value;
+    notifyListeners();
+  }
+
+  void setSearchQuery(String value) {
+    searchQuery = value;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    moodFilter = null;
+    tagFilter = null;
+    emotionFilter = null;
+    searchQuery = '';
     notifyListeners();
   }
 }

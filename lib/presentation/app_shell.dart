@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import 'pages/calm_page.dart';
 import 'pages/editor_page.dart';
 import 'pages/insights_page.dart';
 import 'pages/settings_page.dart';
@@ -18,13 +19,14 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
-  static const _titles = ['心光', '情绪趋势', '洞察', '设置'];
+  static const _titles = ['心光', '情绪趋势', '情绪急救', '洞察', '设置'];
 
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
       const TimelinePage(),
       const StatsPage(),
+      const CalmPage(),
       const InsightsPage(),
       const SettingsPage(),
     ];
@@ -53,6 +55,11 @@ class _AppShellState extends State<AppShell> {
             icon: Icon(Icons.show_chart_outlined),
             selectedIcon: Icon(Icons.show_chart),
             label: '统计',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.spa_outlined),
+            selectedIcon: Icon(Icons.spa),
+            label: '急救',
           ),
           NavigationDestination(
             icon: Icon(Icons.auto_awesome_outlined),
