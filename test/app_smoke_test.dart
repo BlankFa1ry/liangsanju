@@ -21,6 +21,8 @@ void main() {
   });
 
   Future<void> mountApp(WidgetTester tester, {bool showPrivacy = false}) async {
+    // 整应用冒烟保持 loading 态，避免 PC 端无 sqflite 实现时统计页访问数据库；
+    // 页面内容级断言改由下方单独挂载 TimelinePage 的用例覆盖。
     final state = AppState();
     addTearDown(state.dispose);
     await tester.pumpWidget(
@@ -97,6 +99,35 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(EditorPage), findsNothing);
     expect(find.byType(TimelinePage), findsOneWidget);
+  });
+
+  testWidgets('时间轴不再有情绪方向行，整体心情与搜索框保持间距', (tester) async {
+    final state = AppState()..loading = false;
+    addTearDown(state.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: Scaffold(body: TimelinePage())),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.takeException(), isNull);
+
+    expect(find.text('全部情绪'), findsNothing);
+    expect(find.text('轻快一点'), findsNothing);
+    expect(find.text('绷着 / 不舒服'), findsNothing);
+    expect(find.text('整体心情'), findsOneWidget);
+    expect(find.text('低落'), findsOneWidget);
+
+    final search = find.byWidgetPredicate(
+      (w) =>
+          w is TextField &&
+          w.decoration?.hintText == '搜索日记正文、标签或情绪词…',
+    );
+    expect(search, findsOneWidget);
+    final gap = tester.getCenter(find.text('整体心情')).dy -
+        tester.getCenter(search).dy;
+    expect(gap, greaterThan(20), reason: '整体心情标题不应紧贴搜索框');
   });
 
   testWidgets('首次启动的隐私说明页可独立渲染', (tester) async {

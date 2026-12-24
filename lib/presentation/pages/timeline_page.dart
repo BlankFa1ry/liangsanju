@@ -172,7 +172,7 @@ class _DailyQuoteCard extends StatelessWidget {
   }
 }
 
-/// 全文检索 + 情绪/标签筛选条（V3.2）。
+/// 全文检索 + 整体心情/标签筛选条（V3.3.2 起不再展示情绪方向行）。
 class _FilterBar extends StatefulWidget {
   final AppState state;
 
@@ -266,6 +266,17 @@ class _FilterBarState extends State<_FilterBar> {
               ],
             ),
           ],
+          // V3.3.2：搜索框与「整体心情」行之间留出呼吸空间并加小标题，
+          // 避免筛选 Chip 紧贴输入框显得拥挤。
+          const SizedBox(height: 16),
+          const Text(
+            '整体心情',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: XgTheme.textSub),
+          ),
+          const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -287,36 +298,8 @@ class _FilterBarState extends State<_FilterBar> {
               ],
             ),
           ),
-          if (state.diaries.any((d) => d.emotions.isNotEmpty)) ...[
-            const SizedBox(height: 6),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _Chip(
-                    label: '全部情绪',
-                    selected: state.emotionFilter == null,
-                    small: true,
-                    onTap: () => state.setEmotionFilter(null),
-                  ),
-                  // V3.3：只保留 4 个大方向，连同「全部情绪」共 5 个选项，
-                  // 不再铺开 25 个细项词，筛选条保持清爽。
-                  for (final macro in EmotionCatalog.macros)
-                    _Chip(
-                      label: macro.label,
-                      dot: macro.color,
-                      small: true,
-                      selected: state.emotionFilter == macro.key,
-                      onTap: () => state.setEmotionFilter(
-                        state.emotionFilter == macro.key ? null : macro.key,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
           if (state.allTags.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 12),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(

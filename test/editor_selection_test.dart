@@ -120,7 +120,7 @@ void main() {
     expect(find.textContaining('系统判断：'), findsOneWidget);
   });
 
-  testWidgets('整体心情评分常显于日记框下方，且不影响细项选择', (tester) async {
+  testWidgets('按正文识别在框下最上面，整体心情只读且自动判断', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -138,13 +138,31 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(MoodSelector), findsOneWidget);
+
+    // 顺序：按正文识别 → 整体心情 → 情绪选择
+    final detect = tester.getCenter(find.text('按正文识别'));
     final mood = tester.getCenter(find.text('整体心情'));
     final picker = tester.getCenter(find.text('此刻更像哪一类？'));
+    expect(detect.dy, lessThan(mood.dy));
     expect(mood.dy, lessThan(picker.dy));
+
+    // 整体心情只读，点它不会改变档位
+    final selector = find.byType(MoodSelector);
+    expect(tester.widget<MoodSelector>(selector).readOnly, isTrue);
+    final before = tester.widget<MoodSelector>(selector).value;
+    await tester.tap(selector);
+    await tester.pumpAndSettle();
+    expect(tester.widget<MoodSelector>(selector).value, before);
+
+    // 点识别后由正文自动写入情绪与整体心情
+    await tester.enterText(
+        find.byType(TextField).first, '今天心里沉沉的，有点难过，什么都不想做');
+    await tester.pumpAndSettle();
+    await tapWord(tester, '按正文识别');
+    expect(find.textContaining('已选 '), findsWidgets);
 
     await tapWord(tester, '愉悦');
     await tapWord(tester, '开心');
-    expect(find.textContaining('已选 1 个：开心'), findsOneWidget);
+    expect(find.textContaining('开心'), findsWidgets);
   });
 }

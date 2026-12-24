@@ -8,11 +8,12 @@ import '../../core/theme.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
 import '../widgets/analyze_dialog.dart';
+import '../widgets/detect_emotion_bar.dart';
 import '../widgets/emotion_picker.dart';
 import '../widgets/mood_selector.dart';
 
-/// 日记编辑页：正文 + 一次性情绪选择（大方向/具体词即完成雷达坐标）+ 可选标签。
-/// 1~5 级整体评分为兼容旧数据与时间轴筛选而保留，默认自动同步、可折叠微调。
+/// 日记编辑页：正文 → 按正文识别 → 只读整体心情 → 一次性情绪选择 → 可选标签。
+/// 1~5 级整体评分完全由正文识别/所选情绪自动推断，仅作展示与时间轴筛选口径。
 class EditorPage extends StatefulWidget {
   final Diary? diary;
 
@@ -171,7 +172,20 @@ class _EditorPageState extends State<EditorPage> {
               ),
             ),
             const Divider(color: XgTheme.divider, height: 32),
-            // V3.3：整体心情评分紧接日记框，改为常显卡片，不再折叠隐藏。
+            // V3.3.2：写完正文后的第一个操作就是识别，不需要手动点任何评分。
+            DetectEmotionBar(
+              contentCtrl: _contentCtrl,
+              moodScore: _moodScore,
+              onDetected: (d) => setState(() {
+                _macroKey = d.macroKey;
+                _emotions = Set<String>.from(d.emotions);
+                _valence = d.valence;
+                _arousal = d.arousal;
+                _moodScore = d.moodScore;
+              }),
+            ),
+            const SizedBox(height: 16),
+            // 整体心情是识别/选择的结果，只读展示，不提供点选。
             Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               decoration: BoxDecoration(
@@ -194,7 +208,7 @@ class _EditorPageState extends State<EditorPage> {
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
-                          '点一下即可，下面选情绪会自动同步',
+                          '由正文识别或所选情绪自动判断，无需点选',
                           style:
                               TextStyle(fontSize: 11, color: XgTheme.textSub),
                         ),
@@ -204,14 +218,8 @@ class _EditorPageState extends State<EditorPage> {
                   const SizedBox(height: 10),
                   MoodSelector(
                     value: _moodScore,
-                    onChanged: (v) => setState(() {
-                      _moodScore = v;
-                      if (_macroKey == null && _emotions.isEmpty) {
-                        final c = EmotionPicker.deriveCoordinates(moodScore: v);
-                        _valence = c.$1;
-                        _arousal = c.$2;
-                      }
-                    }),
+                    readOnly: true,
+                    onChanged: (_) {},
                   ),
                 ],
               ),

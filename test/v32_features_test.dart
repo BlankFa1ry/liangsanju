@@ -153,7 +153,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('现在开始'));
-      await tester.pumpAndSettle();
+      // 呼吸视图有持续涟漪动效，用固定推进避免 pumpAndSettle 等待无限动画
+      await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('慢慢吸气'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       expect(find.text('轻轻屏息'), findsOneWidget);

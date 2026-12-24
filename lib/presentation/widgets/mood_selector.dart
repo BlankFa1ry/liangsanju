@@ -5,14 +5,17 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 
 /// 1~5 级情绪选择器（V3.3 加入统一过渡与选中反馈）。
+/// V3.3.2 起支持 [readOnly]：编辑页只展示自动判断的结果，不提供点选。
 class MoodSelector extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
+  final bool readOnly;
 
   const MoodSelector({
     super.key,
     required this.value,
     required this.onChanged,
+    this.readOnly = false,
   });
 
   @override
@@ -31,7 +34,7 @@ class MoodSelector extends StatelessWidget {
               children: [
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(score),
+                  onTap: readOnly ? null : () => onChanged(score),
                   child: AnimatedContainer(
                     duration: duration,
                     curve: XgMotion.standard,

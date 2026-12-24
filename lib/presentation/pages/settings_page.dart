@@ -635,7 +635,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '${XgConstants.disclaimer}\n\n心光 V3.3.1 · 本地优先 · 无账号无云端 · MIT 开源',
+                '${XgConstants.disclaimer}\n\n心光 V3.3.2 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: const TextStyle(
                     fontSize: 11, height: 1.7, color: XgTheme.textSub),
               ),

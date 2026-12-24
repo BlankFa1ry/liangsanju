@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/emotion_model.dart';
-import '../../core/local_emotion.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 
 /// 一次性情绪录入（V3）：
 /// 1. 四个大方向本身可直接点选，点一下即换算出 Russell 二维坐标；
 /// 2. 再按需补选更贴近此刻的白话词，坐标随之细化，无需回答额外问题；
-/// 3. 「按正文识别」按维度词典 + 修饰语推断大方向、词与坐标。
+/// 3. 「按正文识别」已上移到日记框正下方的第一个操作（见 DetectEmotionBar），
+///    这里只负责选择与换算，避免同一页出现两个识别入口。
 class EmotionPicker extends StatelessWidget {
   final TextEditingController contentCtrl;
   final int moodScore;
@@ -110,36 +110,6 @@ class EmotionPicker extends StatelessWidget {
     _apply(macroKey, next);
   }
 
-  void _autoDetect(BuildContext context) {
-    final text = contentCtrl.text.trim();
-    if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('先写几句，再让心光帮你识别吧')),
-      );
-      return;
-    }
-    final result = LocalEmotion.assess(
-      text,
-      moodScore: moodScore,
-      seed: 'draft|$text',
-    );
-    final detected = result.topEmotions.take(3).toSet();
-    onMacroChanged(result.macroKey);
-    onEmotionsChanged(detected);
-    onValenceChanged(result.analysis.valence ?? 50);
-    onArousalChanged(result.analysis.arousal ?? 45);
-    final cueText = result.cues.take(3).join('、');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '已识别：${EmotionCatalog.labelOf(result.analysis.emotions.first)} · '
-          '${describe(result.analysis.valence ?? 50, result.analysis.arousal ?? 45)}'
-          '${cueText.isEmpty ? '' : '（线索：$cueText）'}',
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final activeMacro = macroKey == null ? null : EmotionCatalog.macroByKey[macroKey];
@@ -153,37 +123,20 @@ class EmotionPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '此刻更像哪一类？',
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: XgTheme.textMain),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    '点一个大方向就完成情绪坐标，再补选贴切的词即可',
-                    style: TextStyle(fontSize: 11, color: XgTheme.textSub),
-                  ),
-                ],
-              ),
+            Text(
+              '此刻更像哪一类？',
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: XgTheme.textMain),
             ),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: XgTheme.primary,
-                side: const BorderSide(color: XgTheme.primary),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              ),
-              onPressed: () => _autoDetect(context),
-              icon: const Icon(Icons.auto_awesome_outlined, size: 16),
-              label: const Text('按正文识别', style: TextStyle(fontSize: 12)),
+            SizedBox(height: 2),
+            Text(
+              '点一个大方向就完成情绪坐标，再补选贴切的词即可',
+              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
             ),
           ],
         ),

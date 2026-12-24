@@ -17,13 +17,26 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell>
+    with SingleTickerProviderStateMixin {
   int _index = 0;
+  late final AnimationController _tabFade = AnimationController(
+    vsync: this,
+    duration: XgMotion.normal,
+    value: 1,
+  );
 
   static const _titles = ['心光', '情绪趋势', '情绪急救', '洞察', '设置'];
 
   @override
+  void dispose() {
+    _tabFade.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    _tabFade.duration = XgMotion.duration(context, XgMotion.normal);
     final pages = <Widget>[
       const TimelinePage(),
       const StatsPage(),
@@ -43,7 +56,10 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
       ),
-      body: IndexedStack(index: _index, children: pages),
+      body: FadeTransition(
+        opacity: _tabFade,
+        child: IndexedStack(index: _index, children: pages),
+      ),
       floatingActionButton: _index <= 1
           ? FloatingActionButton.extended(
               onPressed: () => _openEditor(context),
@@ -53,7 +69,12 @@ class _AppShellState extends State<AppShell> {
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: (i) {
+          if (i == _index) return;
+          setState(() => _index = i);
+          // 切 Tab 时整页轻微淡入，保留 IndexedStack 的各页状态。
+          _tabFade.forward(from: 0.35);
+        },
         backgroundColor: XgTheme.surface,
         indicatorColor: XgTheme.primarySoft,
         destinations: const [
