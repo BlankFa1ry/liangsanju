@@ -13,7 +13,7 @@ import 'package:xinguang_app/domain/entities.dart';
 
 /// 核心纯逻辑单元测试：无需平台插件，可直接跑 `flutter test`。
 void main() {
-  group('本地情绪引擎（V2 Plutchik + Russell）', () {
+  group('本地情绪引擎（V3 维度常模 + 语言学修饰）', () {
     test('识别危机信号并标记风险', () {
       expect(LocalEmotion.hasCrisisSignal('最近真的不想活了'), isTrue);
       expect(LocalEmotion.hasCrisisSignal('今天天气很好，心情平静'), isFalse);
@@ -29,8 +29,8 @@ void main() {
       const text = '下午去楼下走了走，买了杯咖啡。';
       final low = LocalEmotion.estimate(text, 'd-low', moodScore: 1);
       final high = LocalEmotion.estimate(text, 'd-high', moodScore: 5);
-      expect(low.emotionLabel, '悲伤');
-      expect(high.emotionLabel, '感恩');
+      expect(low.emotionLabel, '难过');
+      expect(high.emotionLabel, '开心');
       expect(high.valence! - low.valence!, greaterThan(50));
       expect(low.empathyText, isNot(high.empathyText));
       expect(low.suggestionText, isNot(high.suggestionText));
@@ -147,28 +147,71 @@ void main() {
     });
   });
 
-  group('直白情绪录入（V2.1）', () {
-    test('白话选项自动换算为二维坐标与白话结论', () {
+  group('一次性情绪录入（V3）', () {
+    test('大方向与具体词一次换算二维坐标与白话结论', () {
       final low = EmotionPicker.deriveCoordinates(
-        moodScore: 2,
+        macroKey: 'tense',
         emotions: const {'anxiety'},
-        feeling: 35,
-        tension: 88,
-        energy: 30,
+        moodScore: 2,
       );
       final high = EmotionPicker.deriveCoordinates(
-        moodScore: 5,
+        macroKey: 'light',
         emotions: const {'joy'},
-        feeling: 90,
-        tension: 15,
-        energy: 78,
+        moodScore: 5,
+      );
+      final onlyMacro = EmotionPicker.deriveCoordinates(
+        macroKey: 'slow',
+        moodScore: 3,
       );
       expect(low.$1, lessThan(45));
       expect(low.$2, greaterThan(65));
       expect(high.$1, greaterThan(70));
-      expect(high.$2, lessThan(45));
+      expect(high.$2, greaterThan(45));
+      expect(onlyMacro.$1, greaterThan(55));
+      expect(onlyMacro.$2, lessThan(30));
       expect(EmotionPicker.describe(low.$1, low.$2), contains('紧绷'));
       expect(EmotionPicker.describe(high.$1, high.$2), contains('轻快'));
+    });
+
+    testWidgets('四个大方向本身可点选并即时生成坐标', (tester) async {
+      String? macro;
+      var emotions = <String>{};
+      var valence = 50;
+      var arousal = 45;
+      final ctrl = TextEditingController();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: XgTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) => EmotionPicker(
+                contentCtrl: ctrl,
+                moodScore: 3,
+                macroKey: macro,
+                selected: emotions,
+                valence: valence,
+                arousal: arousal,
+                onMacroChanged: (v) => setState(() => macro = v),
+                onEmotionsChanged: (v) => setState(() => emotions = v),
+                onValenceChanged: (v) => setState(() => valence = v),
+                onArousalChanged: (v) => setState(() => arousal = v),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('轻快一点'), findsOneWidget);
+      await tester.tap(find.text('轻快一点'));
+      await tester.pumpAndSettle();
+      expect(macro, 'light');
+      expect(valence, greaterThan(70));
+      await tester.tap(find.text('绷着 / 不舒服'));
+      await tester.pumpAndSettle();
+      expect(macro, 'tense');
+      expect(arousal, greaterThan(70));
+      ctrl.dispose();
     });
   });
 }

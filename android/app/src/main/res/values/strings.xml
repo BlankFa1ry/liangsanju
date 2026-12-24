@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">心光</string>
-    <string name="widget_description">4×2 液态玻璃心语卡片，每天一句温柔的话</string>
+    <string name="widget_name">心光 · 今日心语</string>
+    <string name="widget_description">4×1 真折射玻璃心语卡片，每天一句温柔的话</string>
 </resources>

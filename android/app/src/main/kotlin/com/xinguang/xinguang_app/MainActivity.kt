@@ -2,6 +2,7 @@ package com.xinguang.xinguang_app
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -15,9 +16,46 @@ class MainActivity : FlutterActivity() {
 
     private val filesChannel = "com.xinguang.xinguang_app/files"
     private val widgetChannel = "com.xinguang.xinguang_app/widget"
+    private val reminderChannel = "com.xinguang.xinguang_app/reminder"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // 启动时确保通知渠道为高重要性，并刷新桌面小组件的折射模糊底图
+        DailyReminder.ensureChannel(this)
+        DailyReminder.rescheduleIfEnabled(this)
+        XinguangWidgetProvider.refreshAll(this)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, reminderChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "schedule" -> {
+                        val hour = call.argument<Int>("hour") ?: 21
+                        val minute = call.argument<Int>("minute") ?: 0
+                        result.success(DailyReminder.schedule(this, hour, minute))
+                    }
+                    "cancel" -> {
+                        DailyReminder.cancel(this)
+                        result.success(null)
+                    }
+                    "sendTest" -> {
+                        DailyReminder.showNotification(this, true)
+                        result.success(null)
+                    }
+                    "status" -> result.success(DailyReminder.status(this))
+                    "openSettings" -> {
+                        try {
+                            val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                            startActivity(intent)
+                            result.success(null)
+                        } catch (e: Exception) {
+                            result.error("SETTINGS_FAILED", e.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, filesChannel)
             .setMethodCallHandler { call, result ->

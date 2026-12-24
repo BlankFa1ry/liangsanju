@@ -1,65 +1,37 @@
-import 'dart:typed_data' show Int64List;
-
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
-import 'package:timezone/timezone.dart' as tz;
 
-/// 本地每日提醒（纯本机调度，不依赖服务端）。
+/// 本地每日提醒（V3 原生可靠调度）。
 ///
-/// V2.1 修复要点：
-/// 1. 通知渠道由 Importance.low 升级为 defaultImportance，并先删除旧渠道再重建，
-///    解决 Android 13+ 与国产 ROM 将低重要性通知静默折叠导致「不生效」的问题；
-/// 2. 时区以设备本地为准，失败才回退 Asia/Shanghai，避免初始化异常中断 App；
-/// 3. 精确闹钟权限可用时采用 exactAllowWhileIdle，否则自动降级 inexact；
-/// 4. 提供 showTestNotification() 供设置页即时自检。
+/// 由原生 AlarmManager + BroadcastReceiver 直接发布通知并自续订：
+/// - 有精确闹钟权限 → setExactAndAllowWhileIdle；
+/// - 无权限 → setAlarmClock（时钟闹钟可穿透 Doze，无需精确闹钟权限）；
+/// - 开机/升级/时间变更自动重排，无需 App 常驻。
+/// Flutter 侧仅负责请求通知权限、调用 MethodChannel 与读取诊断状态。
 class NotificationService {
   NotificationService._();
-  static final FlutterLocalNotificationsPlugin _plugin =
+
+  static const MethodChannel _channel =
+      MethodChannel('com.xinguang.xinguang_app/reminder');
+  static final FlutterLocalNotificationsPlugin _legacy =
       FlutterLocalNotificationsPlugin();
+  static const int _legacyReminderId = 1001;
 
-  static const String channelId = 'xinguang_daily_reminder';
-  static const int reminderId = 1001;
-  static const int testNotificationId = 1002;
-
-  static AndroidFlutterLocalNotificationsPlugin? get _android =>
-      _plugin.resolvePlatformSpecificImplementation<
+  static AndroidFlutterLocalNotificationsPlugin? get _androidLegacy =>
+      _legacy.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
 
   static Future<void> init() async {
     try {
-      tzdata.initializeTimeZones();
-      final localName = DateTime.now().timeZoneName;
-      try {
-        tz.setLocalLocation(tz.getLocation(localName));
-      } catch (_) {
-        tz.setLocalLocation(tz.getLocation('Asia/Shanghai'));
-      }
-      const androidSettings =
-          AndroidInitializationSettings('@mipmap/ic_launcher');
-      await _plugin.initialize(
-        settings: const InitializationSettings(android: androidSettings),
-      );
-
-      // 先删除旧渠道再重建，确保旧版本安装的 low importance 渠道被覆盖。
-      await _android?.deleteNotificationChannel(channelId: channelId);
-      const channel = AndroidNotificationChannel(
-        channelId,
-        '心光提醒',
-        description: '每天温柔提醒你记录此刻的心情',
-        importance: Importance.defaultImportance,
-        playSound: false,
-        enableVibration: true,
-      );
-      await _android?.createNotificationChannel(channel);
-    } catch (_) {
-      // 通知初始化失败不得阻断本地日记读取与主界面渲染。
-    }
+      // 仅触发原生渠道重建；并清理 V2 旧版可能残留的插件定时闹钟，避免重复提醒。
+      await _channel.invokeMethod<void>('status');
+      await _legacy.cancel(id: _legacyReminderId);
+    } catch (_) {}
   }
 
-  /// Android 13+ 需要运行时通知权限。
   static Future<bool> requestPermission() async {
     try {
-      final granted = await _android?.requestNotificationsPermission();
+      final granted = await _androidLegacy?.requestNotificationsPermission();
       return granted ?? true;
     } catch (_) {
       return false;
@@ -68,7 +40,8 @@ class NotificationService {
 
   static Future<bool> areNotificationsEnabled() async {
     try {
-      return await _android?.areNotificationsEnabled() ?? true;
+      final map = await status();
+      return map['notificationsEnabled'] as bool? ?? true;
     } catch (_) {
       return false;
     }
@@ -76,76 +49,49 @@ class NotificationService {
 
   static Future<bool> canScheduleExact() async {
     try {
-      return await _android?.canScheduleExactNotifications() ?? false;
+      final map = await status();
+      return map['exactAllowed'] as bool? ?? false;
     } catch (_) {
       return false;
     }
   }
 
+  static Future<Map<String, dynamic>> status() async {
+    try {
+      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>('status');
+      return Map<String, dynamic>.from(raw ?? const {});
+    } catch (_) {
+      return const {};
+    }
+  }
+
   static Future<void> openSettings() async {
     try {
-      await _android?.openAppNotificationSettings();
+      await _channel.invokeMethod<void>('openSettings');
     } catch (_) {}
   }
 
-  /// 立即弹出一条测试提醒，用于验证通知权限与渠道是否生效。
+  /// 立即弹出一条测试提醒（与每日提醒同一渠道）。
   static Future<void> showTestNotification() async {
-    await _plugin.show(
-      id: testNotificationId,
-      title: '心光 · 提醒测试',
-      body: '这是一条温柔的测试提醒，每天此时见。',
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelId,
-          '心光提醒',
-          channelDescription: '每天温柔提醒你记录此刻的心情',
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
-          playSound: false,
-          category: AndroidNotificationCategory.reminder,
-        ),
-      ),
-    );
+    await _channel.invokeMethod<void>('sendTest');
   }
 
-  static Future<void> scheduleDaily({
+  /// 返回下次触发的毫秒时间戳。
+  static Future<int> scheduleDaily({
     required int hour,
     required int minute,
   }) async {
-    await _plugin.cancel(id: reminderId);
-    final now = DateTime.now();
-    var scheduled = DateTime(now.year, now.month, now.day, hour, minute);
-    if (!scheduled.isAfter(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-    final exact = await canScheduleExact();
-    await _plugin.zonedSchedule(
-      id: reminderId,
-      title: '心光 · 今日心情',
-      body: '花三分钟，写下此刻的自己吧。',
-      scheduledDate: tz.TZDateTime.from(scheduled, tz.local),
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelId,
-          '心光提醒',
-          channelDescription: '每天温柔提醒你记录此刻的心情',
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
-          playSound: false,
-          enableVibration: true,
-          vibrationPattern: Int64List.fromList([0, 120, 200, 120]),
-          category: AndroidNotificationCategory.reminder,
-          onlyAlertOnce: true,
-        ),
-      ),
-      androidScheduleMode: exact
-          ? AndroidScheduleMode.exactAllowWhileIdle
-          : AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+    final next = await _channel.invokeMethod<int>('schedule', {
+      'hour': hour,
+      'minute': minute,
+    });
+    return next ?? 0;
   }
 
   static Future<void> cancel() async {
-    await _plugin.cancel(id: reminderId);
+    try {
+      await _channel.invokeMethod<void>('cancel');
+      await _legacy.cancel(id: _legacyReminderId);
+    } catch (_) {}
   }
 }

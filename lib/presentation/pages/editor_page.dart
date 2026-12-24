@@ -11,8 +11,8 @@ import '../widgets/analyze_dialog.dart';
 import '../widgets/emotion_picker.dart';
 import '../widgets/mood_selector.dart';
 
-/// 日记编辑页：整体心情 1~5 级 + 直白情绪选择/自动识别 + 标签。
-/// 抽象二维坐标由白话选择自动换算，不作为用户必填项。
+/// 日记编辑页：正文 + 一次性情绪选择（大方向/具体词即完成雷达坐标）+ 可选标签。
+/// 1~5 级整体评分为兼容旧数据与时间轴筛选而保留，默认自动同步、可折叠微调。
 class EditorPage extends StatefulWidget {
   final Diary? diary;
 
@@ -27,11 +27,9 @@ class _EditorPageState extends State<EditorPage> {
   late int _moodScore;
   late final Set<String> _tags;
   late final Set<String> _emotions;
+  late String? _macroKey;
   late int _valence;
   late int _arousal;
-  int? _feeling;
-  int? _tension;
-  int? _energy;
   final TextEditingController _customTagCtrl = TextEditingController();
   bool _saving = false;
 
@@ -42,31 +40,17 @@ class _EditorPageState extends State<EditorPage> {
     _moodScore = widget.diary?.moodScore ?? 3;
     _tags = Set<String>.from(widget.diary?.tags ?? const []);
     _emotions = Set<String>.from(widget.diary?.emotions ?? const []);
-    _valence = widget.diary?.valence ?? EmotionCatalog.valenceFromMood(_moodScore);
-    _arousal = widget.diary?.arousal ?? 45;
-    // 编辑旧日记时把已保存坐标反推为最接近的白话选项，便于继续微调。
-    if (widget.diary?.valence != null) {
-      final v = widget.diary!.valence!;
-      _feeling = _closest(v, const [90, 70, 35, 15]);
-    }
-    if (widget.diary?.arousal != null) {
-      final a = widget.diary!.arousal!;
-      _tension = _closest(a, const [15, 38, 65, 88]);
-      _energy = _closest(a, const [78, 52, 30, 15]);
-    }
-  }
-
-  static int? _closest(int target, List<int> candidates) {
-    var best = candidates.first;
-    var bestDiff = (target - best).abs();
-    for (final c in candidates.skip(1)) {
-      final diff = (target - c).abs();
-      if (diff < bestDiff) {
-        best = c;
-        bestDiff = diff;
-      }
-    }
-    return best;
+    // 旧日记按首个情绪反推大方向，保证升级后仍可继续编辑。
+    _macroKey = _emotions.isEmpty
+        ? null
+        : EmotionCatalog.byKey[_emotions.first]?.macro;
+    final fallback = EmotionPicker.deriveCoordinates(
+      macroKey: _macroKey,
+      emotions: _emotions,
+      moodScore: _moodScore,
+    );
+    _valence = widget.diary?.valence ?? fallback.$1;
+    _arousal = widget.diary?.arousal ?? fallback.$2;
   }
 
   @override
@@ -74,6 +58,20 @@ class _EditorPageState extends State<EditorPage> {
     _contentCtrl.dispose();
     _customTagCtrl.dispose();
     super.dispose();
+  }
+
+  /// 大方向/具体词变化时，自动同步 1~5 级评分，保证筛选口径一致。
+  void _syncMoodFromEmotion(String? macroKey, Set<String> emotions) {
+    final coords = EmotionPicker.deriveCoordinates(
+      macroKey: macroKey,
+      emotions: emotions,
+      moodScore: _moodScore,
+    );
+    _valence = coords.$1;
+    _arousal = coords.$2;
+    if (macroKey != null || emotions.isNotEmpty) {
+      _moodScore = ((coords.$1 - 10) / 20).round().clamp(1, 5);
+    }
   }
 
   Future<void> _save() async {
@@ -88,11 +86,11 @@ class _EditorPageState extends State<EditorPage> {
     final state = context.read<AppState>();
     final config = state.aiConfig;
     try {
-      // 未选情绪且未作答白话问题时，按正文与自评分自动推断，保证统计雷达有数据。
       var emotions = _emotions.toList();
       var valence = _valence;
       var arousal = _arousal;
-      if (emotions.isEmpty && _feeling == null && _tension == null && _energy == null) {
+      if (emotions.isEmpty && _macroKey == null) {
+        // 用户未作任何情绪选择时，本地引擎按正文与自评分兜底推断。
         final inferred = LocalEmotion.estimate(
           text,
           widget.diary?.id ?? 'draft',
@@ -101,6 +99,10 @@ class _EditorPageState extends State<EditorPage> {
         emotions = inferred.emotions.take(3).toList();
         valence = inferred.valence ?? valence;
         arousal = inferred.arousal ?? arousal;
+      } else if (emotions.isEmpty && _macroKey != null) {
+        // 仅选了大方向：写入代表性情绪，保证统计与筛选有据可查。
+        final rep = EmotionCatalog.macroByKey[_macroKey]?.representative;
+        if (rep != null) emotions = [rep];
       }
       final saved = await state.saveDiary(
         id: widget.diary?.id,
@@ -165,47 +167,50 @@ class _EditorPageState extends State<EditorPage> {
               ),
             ),
             const Divider(color: XgTheme.divider, height: 32),
-            const Text(
-              '整体心情（1~5 级）',
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: XgTheme.textMain),
-            ),
-            const SizedBox(height: 14),
-            MoodSelector(
-              value: _moodScore,
-              onChanged: (v) => setState(() {
-                _moodScore = v;
-                final coords = EmotionPicker.deriveCoordinates(
-                  moodScore: v,
-                  emotions: _emotions,
-                  feeling: _feeling,
-                  tension: _tension,
-                  energy: _energy,
-                );
-                _valence = coords.$1;
-                _arousal = coords.$2;
-              }),
-            ),
-            const SizedBox(height: 28),
             EmotionPicker(
               contentCtrl: _contentCtrl,
               moodScore: _moodScore,
+              macroKey: _macroKey,
               selected: _emotions,
               valence: _valence,
               arousal: _arousal,
-              onEmotionsChanged: (v) => setState(() => _emotions = v),
+              onMacroChanged: (v) => setState(() {
+                _macroKey = v;
+                _syncMoodFromEmotion(v, _emotions);
+              }),
+              onEmotionsChanged: (v) => setState(() {
+                _emotions = v;
+                _syncMoodFromEmotion(_macroKey, v);
+              }),
               onValenceChanged: (v) => setState(() => _valence = v),
               onArousalChanged: (v) => setState(() => _arousal = v),
-              feeling: _feeling,
-              tension: _tension,
-              energy: _energy,
-              onFeelingChanged: (v) => setState(() => _feeling = v),
-              onTensionChanged: (v) => setState(() => _tension = v),
-              onEnergyChanged: (v) => setState(() => _energy = v),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 16),
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                title: const Text(
+                  '整体心情评分（已按上方选择自动填写，可展开微调）',
+                  style: TextStyle(fontSize: 12, color: XgTheme.textSub),
+                ),
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                children: [
+                  MoodSelector(
+                    value: _moodScore,
+                    onChanged: (v) => setState(() {
+                      _moodScore = v;
+                      if (_macroKey == null && _emotions.isEmpty) {
+                        final c = EmotionPicker.deriveCoordinates(moodScore: v);
+                        _valence = c.$1;
+                        _arousal = c.$2;
+                      }
+                    }),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
             const Text(
               '标签（可选）',
               style: TextStyle(

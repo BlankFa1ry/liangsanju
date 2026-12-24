@@ -336,8 +336,45 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: const Icon(Icons.schedule, color: XgTheme.primary),
                       title: const Text('修改提醒时间'),
+                      subtitle: FutureBuilder<Map<String, dynamic>>(
+                        future: state.reminderStatus(),
+                        builder: (context, snap) {
+                          final s = snap.data ?? const {};
+                          final next = s['nextTrigger'] as int? ?? 0;
+                          final exact = s['exactAllowed'] as bool? ?? false;
+                          final at = next > 0
+                              ? DateTime.fromMillisecondsSinceEpoch(next)
+                              : null;
+                          return Text(
+                            at == null
+                                ? '定时闹钟由系统原生调度，开机自动重排'
+                                : '下次：${at.month}月${at.day}日 '
+                                    '${at.hour}:${at.minute.toString().padLeft(2, '0')}'
+                                    ' · ${exact ? '精确闹钟已授权' : '时钟闹钟模式'}',
+                            style: const TextStyle(
+                                fontSize: 11, color: XgTheme.textSub),
+                          );
+                        },
+                      ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _pickReminderTime(state),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.refresh_outlined,
+                          color: XgTheme.primary),
+                      title: const Text('重新校准定时闹钟'),
+                      subtitle: const Text('换机、重启或关闭电池优化后点一次'),
+                      onTap: () async {
+                        final msg = await state.setReminder(
+                          enabled: true,
+                          hour: cfg.reminderHour,
+                          minute: cfg.reminderMinute,
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(SnackBar(content: Text(msg)));
+                        }
+                      },
                     ),
                   ],
                   const Divider(height: 1, color: XgTheme.divider),
@@ -373,7 +410,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '桌面心语小组件（默认 4×2，液态玻璃质感）：在手机桌面长按 → '
+                            '桌面心语小组件（默认 4×1，读取当前壁纸做真折射模糊）：在手机桌面长按 → '
                             '添加小组件 → 心光，每天自动更新一句温柔的话（3829 条本地心语库，无需联网）。'
                             '打开 APP 主屏也会显示今日心语，点右侧刷新可换一句。',
                             style: TextStyle(
@@ -489,7 +526,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '${XgConstants.disclaimer}\n\n心光 V2.1.0 · 本地优先 · 无账号无云端 · MIT 开源',
+                '${XgConstants.disclaimer}\n\n心光 V3.0.0 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: const TextStyle(
                     fontSize: 11, height: 1.7, color: XgTheme.textSub),
               ),

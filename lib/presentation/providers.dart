@@ -188,19 +188,35 @@ class AppState extends ChangeNotifier {
     if (enabled) {
       final ok = await NotificationService.requestPermission();
       if (!ok) return '未获得通知权限，请在系统设置中允许心光发送通知';
-      await NotificationService.scheduleDaily(hour: hour, minute: minute);
+      final next = await NotificationService.scheduleDaily(
+        hour: hour,
+        minute: minute,
+      );
+      await updateConfig(
+        _aiConfig.copyWith(
+          reminderEnabled: true,
+          reminderHour: hour,
+          reminderMinute: minute,
+        ),
+      );
+      final at = next > 0
+          ? '，下次 ${_formatNext(next)}'
+          : '';
+      return '已设置每天 $hour:${minute.toString().padLeft(2, '0')} 提醒$at';
     } else {
       await NotificationService.cancel();
+      await updateConfig(_aiConfig.copyWith(reminderEnabled: false));
+      return '已关闭每日提醒';
     }
-    await updateConfig(
-      _aiConfig.copyWith(
-        reminderEnabled: enabled,
-        reminderHour: hour,
-        reminderMinute: minute,
-      ),
-    );
-    return enabled ? '已设置每天 $hour:${minute.toString().padLeft(2, '0')} 提醒' : '已关闭每日提醒';
   }
+
+  static String _formatNext(int millis) {
+    final t = DateTime.fromMillisecondsSinceEpoch(millis);
+    return '${t.month}月${t.day}日 ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<Map<String, dynamic>> reminderStatus() =>
+      NotificationService.status();
 
   /// 设置页即时自检：弹一条测试通知并返回权限诊断结论。
   Future<String> sendTestReminder() async {
@@ -211,9 +227,12 @@ class AppState extends ChangeNotifier {
       }
       await NotificationService.showTestNotification();
       final exact = await NotificationService.canScheduleExact();
+      final status = await NotificationService.status();
+      final next = status['nextTrigger'] as int? ?? 0;
+      final nextText = next > 0 ? '；下次 ${_formatNext(next)}' : '';
       return exact
-          ? '测试提醒已发送；精确闹钟已授权，定时更准时'
-          : '测试提醒已发送；若定时延迟，请关闭电池优化或允许精确闹钟';
+          ? '测试提醒已发送；精确闹钟已授权$nextText'
+          : '测试提醒已发送；将用时钟闹钟保障定时$nextText（建议关闭电池优化）';
     } catch (e) {
       return '测试提醒发送失败：$e';
     }
