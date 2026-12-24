@@ -218,7 +218,7 @@ void main() {
       Future<void> tapWord(String label) async {
         await tester.ensureVisible(find.text(label));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(label), warnIfMissed: false);
+        await tester.tap(find.text(label));
         await tester.pumpAndSettle();
       }
 
@@ -263,7 +263,7 @@ void main() {
       Future<void> tapWord(String label) async {
         await tester.ensureVisible(find.text(label));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(label), warnIfMissed: false);
+        await tester.tap(find.text(label));
         await tester.pumpAndSettle();
       }
 
@@ -309,7 +309,7 @@ void main() {
       Future<void> tapWord(String label) async {
         await tester.ensureVisible(find.text(label));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(label), warnIfMissed: false);
+        await tester.tap(find.text(label));
         await tester.pumpAndSettle();
       }
 

@@ -25,8 +25,12 @@ class EditorPage extends StatefulWidget {
 class _EditorPageState extends State<EditorPage> {
   late final TextEditingController _contentCtrl;
   late int _moodScore;
-  late final Set<String> _tags;
-  late final Set<String> _emotions;
+  late Set<String> _tags;
+  // V3.2.1 修复：必须是可重新赋值的 late（非 late final），
+  // 否则 initState 首次赋值后，每次点击细项情绪触发 onEmotionsChanged 都会抛
+  // LateInitializationError: Field '_emotions' has already been initialized，
+  // 导致「细项词点不动 / 预选难过一直高亮」。
+  late Set<String> _emotions;
   late String? _macroKey;
   late int _valence;
   late int _arousal;

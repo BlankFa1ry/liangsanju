@@ -217,9 +217,12 @@ class EmotionPicker extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                activeMacro == null
-                    ? '也可以直接挑具体的感受（最多 6 个，可跨类多选）'
-                    : '${activeMacro.label} · 再挑更贴切的词（可不选，最多 6 个）',
+                selected.isEmpty
+                    ? (activeMacro == null
+                        ? '也可以直接挑具体的感受（最多 6 个，可跨类多选）'
+                        : '${activeMacro.label} · 再挑更贴切的词（可不选，最多 6 个）')
+                    : '已选 ${selected.length} 个：'
+                        '${selected.map(EmotionCatalog.labelOf).join(' · ')}',
                 style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,

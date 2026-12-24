@@ -71,7 +71,7 @@ android/app/src/main/
 
 ### 安装 APK
 
-1. 从 Releases 下载 `xinguang-v3.2.0.apk` 传到 Android 8.0+ 手机并安装（支持直接覆盖旧版升级）。
+1. 从 Releases 下载 `xinguang-v3.2.1.apk` 传到 Android 8.0+ 手机并安装（支持直接覆盖旧版升级）。
 2. 首次打开阅读隐私说明后进入主屏。
 3. 可选：进入「设置」填写自己的 OpenAI 兼容 API；留空则使用本地情绪引擎，全程离线。
 
