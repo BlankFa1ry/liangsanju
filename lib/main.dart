@@ -38,6 +38,10 @@ class XingGuangApp extends StatelessWidget {
       theme: XgTheme.light,
       locale: locale,
       supportedLocales: LocaleService.supported,
+      // 必须注册中文 Material/Widgets/Cupertino 本地化委托：
+      // 仅设置 locale 与 supportedLocales 时，默认委托只支持英文，
+      // AppBar 等控件会抛 No MaterialLocalizations found，整页灰屏。
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: showPrivacy ? const PrivacyPage() : const AppShell(),
     );
   }
