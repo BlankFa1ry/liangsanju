@@ -21,7 +21,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        // 启动时确保通知渠道为高重要性，并刷新桌面小组件的折射模糊底图
+        // 启动时确保通知渠道存在，并按原生偏好重排闹钟、刷新单层玻璃小组件
         DailyReminder.ensureChannel(this)
         DailyReminder.rescheduleIfEnabled(this)
         XinguangWidgetProvider.refreshAll(this)
@@ -53,6 +53,10 @@ class MainActivity : FlutterActivity() {
                             result.error("SETTINGS_FAILED", e.message, null)
                         }
                     }
+                    "openExactAlarmSettings" ->
+                        result.success(DailyReminder.openExactAlarmSettings(this))
+                    "openBatteryOptimizationSettings" ->
+                        result.success(DailyReminder.openBatteryOptimizationSettings(this))
                     else -> result.notImplemented()
                 }
             }
@@ -89,6 +93,12 @@ class MainActivity : FlutterActivity() {
                         XinguangWidgetProvider.refreshAll(this)
                         result.success(null)
                     }
+                    "setStyle" -> {
+                        val style = call.argument<String>("style") ?: XinguangWidgetProvider.STYLE_GLASS
+                        XinguangWidgetProvider.setStyle(this, style)
+                        result.success(XinguangWidgetProvider.currentStyle(this))
+                    }
+                    "getStyle" -> result.success(XinguangWidgetProvider.currentStyle(this))
                     else -> result.notImplemented()
                 }
             }

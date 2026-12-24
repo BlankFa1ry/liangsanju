@@ -8,20 +8,23 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import java.util.Calendar
 
 /**
- * 原生可靠每日提醒调度器。
+ * 原生可靠每日提醒调度器（V3.1 修复版）。
  *
- * 为何不直接使用 flutter_local_notifications 的 zonedSchedule：
- * - Android 12+ 未授予「精确闹钟」权限时，插件降级到 inexact 闹钟，
- *   夜间 Doze / 国产 ROM 电池优化下可能被延迟数小时甚至整夜不触发；
- * - 本实现优先 setExactAndAllowWhileIdle；无精确闹钟权限时改用 setAlarmClock
- *   （系统时钟闹钟，不受精确闹钟权限与 Doze 限制）；
- * - 通知由原生 BroadcastReceiver 直接发布，并在触发后自行续订次日闹钟，
- *   不依赖 Flutter 进程常驻；开机/时间变更/应用升级时自动重排。
+ * V3 的缺陷：
+ * - ensureChannel 每次调度都删除并重建渠道，MagicOS 上会造成渠道状态反复重置；
+ * - notificationsEnabled 读无效的 Settings.Secure "notification_enabled"，误判权限；
+ * - 缺少精确闹钟与电池优化诊断入口。
+ *
+ * V3.1：渠道仅在不存在或被禁用时创建；权限用 NotificationManagerCompat 标准判断；
+ * 提供精确闹钟 / 电池优化引导，所有原生状态统一由 status() 暴露给 Flutter。
  */
 object DailyReminder {
     const val CHANNEL_ID = "xinguang_daily_reminder"
@@ -52,27 +55,36 @@ object DailyReminder {
         return PendingIntent.getBroadcast(context, REQUEST_CODE, intent, flags)
     }
 
-    /** 删除旧渠道并以高重要性重建，确保不被 Android 13+ / 国产 ROM 静默折叠。 */
+    /** 仅在渠道不存在或用户手动关闭（IMPORTANCE_NONE）时创建，绝不每次调度都删除重建。 */
     fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = notificationManager(context)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val existing = try {
+            manager.getNotificationChannel(CHANNEL_ID)
+        } catch (_: Exception) {
+            null
+        }
+        if (existing != null && existing.importance != NotificationManager.IMPORTANCE_NONE) {
+            return
+        }
+        if (existing != null) {
             try {
                 manager.deleteNotificationChannel(CHANNEL_ID)
             } catch (_: Exception) {
             }
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "心光提醒",
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = "每天温柔提醒你记录此刻的心情"
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 120, 200, 120)
-                setSound(null, null)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            }
-            manager.createNotificationChannel(channel)
         }
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "心光提醒",
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = "每天温柔提醒你记录此刻的心情"
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 120, 200, 120)
+            setSound(null, null)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+        manager.createNotificationChannel(channel)
     }
 
     fun canScheduleExact(context: Context): Boolean {
@@ -87,6 +99,19 @@ object DailyReminder {
         }
     }
 
+    fun isBatteryOptimizationIgnored(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                pm.isIgnoringBatteryOptimizations(context.packageName)
+            } catch (_: Exception) {
+                true
+            }
+        } else {
+            true
+        }
+    }
+
     fun notificationsEnabled(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
@@ -94,13 +119,17 @@ object DailyReminder {
             ) return false
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = notificationManager(context).getNotificationChannel(CHANNEL_ID)
+            val channel = try {
+                notificationManager(context).getNotificationChannel(CHANNEL_ID)
+            } catch (_: Exception) {
+                null
+            }
             if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) {
                 return false
             }
         }
         return try {
-            Settings.Secure.getInt(context.contentResolver, "notification_enabled", 1) != 0
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
         } catch (_: Exception) {
             true
         }
@@ -172,13 +201,55 @@ object DailyReminder {
             "nextTrigger" to p.getLong(KEY_NEXT_TRIGGER, 0L),
             "exactAllowed" to canScheduleExact(context),
             "notificationsEnabled" to notificationsEnabled(context),
+            "batteryOptimizationIgnored" to isBatteryOptimizationIgnored(context),
             "channelImportance" to (
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                    notificationManager(context).getNotificationChannel(CHANNEL_ID)?.importance
-                        ?: -1
+                    try {
+                        notificationManager(context).getNotificationChannel(CHANNEL_ID)?.importance
+                            ?: -1
+                    } catch (_: Exception) {
+                        -1
+                    }
                 else -1
                 ),
         )
+    }
+
+    fun openExactAlarmSettings(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                context.startActivity(
+                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+                return true
+            } catch (_: Exception) {
+            }
+        }
+        return false
+    }
+
+    fun openBatteryOptimizationSettings(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                context.startActivity(
+                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                        .setData(Uri.parse("package:${context.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+                return true
+            } catch (_: Exception) {
+            }
+            try {
+                context.startActivity(
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+                return true
+            } catch (_: Exception) {
+            }
+        }
+        return false
     }
 
     fun showNotification(context: Context, isTest: Boolean) {
@@ -216,9 +287,13 @@ object DailyReminder {
             @Suppress("DEPRECATION")
             builder.setPriority(Notification.PRIORITY_HIGH)
         }
-        notificationManager(context).notify(
-            if (isTest) NOTIFICATION_ID + 1 else NOTIFICATION_ID,
-            builder.build(),
-        )
+        try {
+            notificationManager(context).notify(
+                if (isTest) NOTIFICATION_ID + 1 else NOTIFICATION_ID,
+                builder.build(),
+            )
+        } catch (_: Exception) {
+            // 权限被系统临时撤销时不让 BroadcastReceiver 崩溃
+        }
     }
 }

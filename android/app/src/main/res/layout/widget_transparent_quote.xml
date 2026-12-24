@@ -1,58 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 4×1 真折射玻璃心语组件：底层为壁纸折射模糊 Bitmap，上层为高光描边与自适应文字 -->
+<!-- 4×1 单层心语组件：只有一张可选底图 + 一行自适应文字，无任何叠加描边框 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- glass 样式时由 GlassWidgetRenderer 一次性输出圆角折射位图；clean 样式时透明 -->
     <ImageView
         android:id="@+id/widget_glass_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@string/widget_name"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_glass_frame" />
+        android:scaleType="fitXY" />
 
-    <LinearLayout
-        android:id="@+id/widget_content"
+    <TextView
+        android:id="@+id/widget_quote"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/widget_glass_overlay"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingTop="4dp"
+        android:autoSizeMaxTextSize="18sp"
+        android:autoSizeMinTextSize="11sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:lineSpacingExtra="1dp"
+        android:maxLines="3"
+        android:paddingStart="12dp"
         android:paddingEnd="12dp"
-        android:paddingBottom="4dp">
-
-        <TextView
-            android:id="@+id/widget_quote"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:autoSizeMaxTextSize="17sp"
-            android:autoSizeMinTextSize="11sp"
-            android:autoSizeStepGranularity="1sp"
-            android:autoSizeTextType="uniform"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:lineSpacingExtra="1dp"
-            android:maxLines="3"
-            android:shadowColor="#99000000"
-            android:shadowDx="0.5"
-            android:shadowDy="0.8"
-            android:shadowRadius="3"
-            android:textColor="#FFFFFF" />
-
-        <TextView
-            android:id="@+id/widget_date"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:shadowColor="#88000000"
-            android:shadowDy="0.5"
-            android:shadowRadius="2"
-            android:textColor="#CCFFFFFF"
-            android:textSize="9sp" />
-    </LinearLayout>
+        android:textColor="#FFFFFF" />
 </FrameLayout>

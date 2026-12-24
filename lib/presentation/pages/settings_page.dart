@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/theme.dart';
+import '../../data/widget_style_service.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
 
@@ -23,6 +24,13 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _obscurePwd = true;
   bool _testing = false;
   String? _testResult;
+  Future<Map<String, dynamic>>? _statusFuture;
+
+  void _refreshReminderStatus(AppState state) {
+    setState(() {
+      _statusFuture = state.reminderStatus();
+    });
+  }
 
   @override
   void initState() {
@@ -86,6 +94,7 @@ class _SettingsPageState extends State<SettingsPage> {
       hour: time.hour,
       minute: time.minute,
     );
+    _refreshReminderStatus(state);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
@@ -316,18 +325,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     activeThumbColor: XgTheme.primary,
                     value: cfg.reminderEnabled,
                     onChanged: (v) async {
-                      if (v) {
-                        await _pickReminderTime(state);
-                      } else {
-                        final msg = await state.setReminder(
-                          enabled: false,
-                          hour: cfg.reminderHour,
-                          minute: cfg.reminderMinute,
-                        );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(content: Text(msg)));
-                        }
+                      final msg = await state.setReminder(
+                        enabled: v,
+                        hour: cfg.reminderHour,
+                        minute: cfg.reminderMinute,
+                      );
+                      _refreshReminderStatus(state);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(msg)));
                       }
                     },
                   ),
@@ -337,7 +343,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       leading: const Icon(Icons.schedule, color: XgTheme.primary),
                       title: const Text('修改提醒时间'),
                       subtitle: FutureBuilder<Map<String, dynamic>>(
-                        future: state.reminderStatus(),
+                        future: _statusFuture ?? state.reminderStatus(),
                         builder: (context, snap) {
                           final s = snap.data ?? const {};
                           final next = s['nextTrigger'] as int? ?? 0;
@@ -370,6 +376,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           hour: cfg.reminderHour,
                           minute: cfg.reminderMinute,
                         );
+                        _refreshReminderStatus(state);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context)
                               .showSnackBar(SnackBar(content: Text(msg)));
@@ -378,6 +385,68 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ],
                   const Divider(height: 1, color: XgTheme.divider),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: FutureBuilder<Map<String, dynamic>>(
+                      future: _statusFuture ?? state.reminderStatus(),
+                      builder: (context, snap) {
+                        final s = snap.data ?? const {};
+                        final notif = s['notificationsEnabled'] == true;
+                        final exact = s['exactAllowed'] == true;
+                        final batt = s['batteryOptimizationIgnored'] != false;
+                        final nativeOn = s['enabled'] == true;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '提醒状态自检',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: XgTheme.textMain),
+                            ),
+                            const SizedBox(height: 6),
+                            _StatusLine('系统通知权限', notif),
+                            _StatusLine('原生闹钟已启用', nativeOn),
+                            _StatusLine('精确闹钟权限', exact),
+                            _StatusLine('电池优化白名单', batt),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                if (!notif)
+                                  OutlinedButton(
+                                    onPressed: () async {
+                                      await state.openNotificationSettings();
+                                      _refreshReminderStatus(state);
+                                    },
+                                    child: const Text('开启通知权限'),
+                                  ),
+                                if (!exact)
+                                  OutlinedButton(
+                                    onPressed: () async {
+                                      await state.openExactAlarmSettings();
+                                      _refreshReminderStatus(state);
+                                    },
+                                    child: const Text('授权精确闹钟'),
+                                  ),
+                                if (!batt)
+                                  OutlinedButton(
+                                    onPressed: () async {
+                                      await state
+                                          .openBatteryOptimizationSettings();
+                                      _refreshReminderStatus(state);
+                                    },
+                                    child: const Text('关闭电池优化'),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
                   ListTile(
                     leading: const Icon(Icons.notifications_active_outlined,
                         color: XgTheme.primary),
@@ -385,6 +454,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     subtitle: const Text('立即弹一条，检查通知权限与渠道是否正常'),
                     onTap: () async {
                       final msg = await state.sendTestReminder();
+                      _refreshReminderStatus(state);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context)
                             .showSnackBar(SnackBar(content: Text(msg)));
@@ -397,25 +467,65 @@ class _SettingsPageState extends State<SettingsPage> {
                     title: const Text('通知系统设置'),
                     subtitle: const Text('国产手机若收不到提醒，可在此检查权限与电池优化'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => state.openNotificationSettings(),
+                    onTap: () async {
+                      await state.openNotificationSettings();
+                      _refreshReminderStatus(state);
+                    },
                   ),
                   const Divider(height: 1, color: XgTheme.divider),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 12, 16, 14),
-                    child: Row(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.widgets_outlined,
-                            size: 18, color: XgTheme.primary),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '桌面心语小组件（默认 4×1，读取当前壁纸做真折射模糊）：在手机桌面长按 → '
-                            '添加小组件 → 心光，每天自动更新一句温柔的话（3829 条本地心语库，无需联网）。'
-                            '打开 APP 主屏也会显示今日心语，点右侧刷新可换一句。',
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.widgets_outlined,
+                                size: 18, color: XgTheme.primary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '桌面心语小组件（4×1，单层材质无叠加框）：在手机桌面长按 → '
+                                '添加小组件 → 心光，每天自动更新一句温柔的话（3829 条本地心语库，无需联网）。'
+                                '打开 APP 主屏也会显示今日心语，点右侧刷新可换一句。',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    height: 1.6,
+                                    color: XgTheme.textSub),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        const Text('小组件样式',
                             style: TextStyle(
-                                fontSize: 11, height: 1.6, color: XgTheme.textSub),
-                          ),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: XgTheme.textMain)),
+                        const SizedBox(height: 8),
+                        SegmentedButton<String>(
+                          segments: const [
+                            ButtonSegment(
+                                value: WidgetStyleService.glass,
+                                label: Text('单层折射'),
+                                icon: Icon(Icons.blur_on, size: 16)),
+                            ButtonSegment(
+                                value: WidgetStyleService.clean,
+                                label: Text('纯净透明'),
+                                icon: Icon(Icons.filter_none, size: 16)),
+                          ],
+                          selected: {state.widgetStyle},
+                          onSelectionChanged: (s) =>
+                              state.setWidgetStyle(s.first),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          '纯净透明推荐荣耀 MagicOS：直接透出系统桌面材质，文字随壁纸明暗自适应；'
+                          '单层折射把模糊与边缘折射一次性画进一张圆角图，不再叠加任何边框。'
+                          '荣耀「通透控件 Kit」仅面向应用内控件，桌面小组件由系统桌面渲染，无法直接调用系统液态玻璃特效。',
+                          style: TextStyle(
+                              fontSize: 11, height: 1.6, color: XgTheme.textSub),
                         ),
                       ],
                     ),
@@ -526,7 +636,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '${XgConstants.disclaimer}\n\n心光 V3.0.0 · 本地优先 · 无账号无云端 · MIT 开源',
+                '${XgConstants.disclaimer}\n\n心光 V3.1.0 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: const TextStyle(
                     fontSize: 11, height: 1.7, color: XgTheme.textSub),
               ),
@@ -584,6 +694,43 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('已清空全部本地数据')),
+    );
+  }
+}
+
+class _StatusLine extends StatelessWidget {
+  final String label;
+  final bool ok;
+
+  const _StatusLine(this.label, this.ok);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Icon(
+            ok ? Icons.check_circle_outline : Icons.error_outline,
+            size: 14,
+            color: ok ? XgTheme.primary : XgTheme.danger,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+            ),
+          ),
+          Text(
+            ok ? '正常' : '待处理',
+            style: TextStyle(
+              fontSize: 11,
+              color: ok ? XgTheme.primary : XgTheme.danger,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

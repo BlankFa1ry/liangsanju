@@ -213,5 +213,96 @@ void main() {
       expect(arousal, greaterThan(70));
       ctrl.dispose();
     });
+
+    testWidgets('选定大方向后，更贴近的词可以逐个选中并累积', (tester) async {
+      Future<void> tapWord(String label) async {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label), warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
+
+      String? macro;
+      var emotions = <String>{};
+      var valence = 50;
+      var arousal = 45;
+      final ctrl = TextEditingController();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: XgTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) => EmotionPicker(
+                  contentCtrl: ctrl,
+                  moodScore: 3,
+                  macroKey: macro,
+                  selected: emotions,
+                  valence: valence,
+                  arousal: arousal,
+                  onMacroChanged: (v) => setState(() => macro = v),
+                  onEmotionsChanged: (v) => setState(() => emotions = v),
+                  onValenceChanged: (v) => setState(() => valence = v),
+                  onArousalChanged: (v) => setState(() => arousal = v),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('绷着 / 不舒服'));
+      await tester.pumpAndSettle();
+      await tapWord('焦虑');
+      expect(emotions, contains('anxiety'));
+      await tapWord('压力');
+      expect(emotions, containsAll(['anxiety', 'stress']));
+      ctrl.dispose();
+    });
+
+    testWidgets('未选大方向点具体词后，其他方向的词仍可继续挑选', (tester) async {
+      Future<void> tapWord(String label) async {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label), warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
+
+      String? macro;
+      var emotions = <String>{};
+      var valence = 50;
+      var arousal = 45;
+      final ctrl = TextEditingController();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: XgTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) => EmotionPicker(
+                  contentCtrl: ctrl,
+                  moodScore: 3,
+                  macroKey: macro,
+                  selected: emotions,
+                  valence: valence,
+                  arousal: arousal,
+                  onMacroChanged: (v) => setState(() => macro = v),
+                  onEmotionsChanged: (v) => setState(() => emotions = v),
+                  onValenceChanged: (v) => setState(() => valence = v),
+                  onArousalChanged: (v) => setState(() => arousal = v),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tapWord('焦虑');
+      expect(emotions, contains('anxiety'));
+      expect(macro, isNull);
+      await tapWord('难过');
+      expect(emotions, containsAll(['anxiety', 'sadness']));
+      expect(macro, isNull);
+      expect(valence, lessThan(50));
+      ctrl.dispose();
+    });
   });
 }

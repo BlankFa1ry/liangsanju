@@ -85,14 +85,10 @@ class EmotionPicker extends StatelessWidget {
 
   void _selectMacro(BuildContext context, String key) {
     final nextMacro = macroKey == key ? null : key;
-    final next = Set<String>.from(selected);
-    if (nextMacro != null) {
-      // 切换大方向时清掉不属于该方向的旧词，避免坐标与词表互相打架。
-      next.removeWhere((k) => EmotionCatalog.byKey[k]?.macro != nextMacro);
-    }
+    // 切换大方向时保留已选词，避免用户已挑好的感受突然消失；
+    // 坐标由「大方向 + 具体词」加权融合，允许跨组表达复杂情绪。
     onMacroChanged(nextMacro);
-    onEmotionsChanged(next);
-    _apply(nextMacro, next);
+    _apply(nextMacro, selected);
   }
 
   void _toggleEmotion(BuildContext context, EmotionDef def) {
@@ -100,20 +96,17 @@ class EmotionPicker extends StatelessWidget {
     if (next.contains(def.key)) {
       next.remove(def.key);
     } else {
-      if (next.length >= 5) {
+      if (next.length >= 6) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('最多选 5 个词，先点掉一个再选吧')),
+          const SnackBar(content: Text('最多选 6 个词，先点掉一个再选吧')),
         );
         return;
       }
       next.add(def.key);
     }
-    final nextMacro = next.isEmpty
-        ? macroKey
-        : EmotionCatalog.byKey[next.last]?.macro ?? macroKey;
-    onMacroChanged(nextMacro);
+    // 不再按词反推大方向：否则列表会突然收窄，其他方向的词「点不到」。
     onEmotionsChanged(next);
-    _apply(nextMacro, next);
+    _apply(macroKey, next);
   }
 
   void _autoDetect(BuildContext context) {
@@ -149,9 +142,13 @@ class EmotionPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeMacro = macroKey == null ? null : EmotionCatalog.macroByKey[macroKey];
-    final shown = activeMacro == null
-        ? EmotionCatalog.all
-        : EmotionCatalog.inMacro(activeMacro.key);
+    // 当前大方向排在最前，但其余方向的词依然全部可见、可点选，避免「跳过去就选不到」。
+    final orderedMacros = activeMacro == null
+        ? EmotionCatalog.macros
+        : [
+            activeMacro,
+            ...EmotionCatalog.macros.where((m) => m.key != activeMacro.key),
+          ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -216,60 +213,35 @@ class EmotionPicker extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Text(
-              activeMacro == null
-                  ? '也可以直接挑具体的感受（最多 5 个）'
-                  : '${activeMacro.label} · 再挑更贴切的词（可不选）',
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: XgTheme.textMain),
-            ),
-            const Spacer(),
-            if (activeMacro != null)
-              TextButton(
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                onPressed: () => _selectMacro(context, activeMacro.key),
-                child: const Text('看全部', style: TextStyle(fontSize: 11)),
-              ),
-          ],
+        Text(
+          activeMacro == null
+              ? '也可以直接挑具体的感受（最多 6 个，可跨类多选）'
+              : '${activeMacro.label} · 再挑更贴切的词（可不选，最多 6 个）',
+          style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: XgTheme.textMain),
         ),
         const SizedBox(height: 8),
-        if (activeMacro == null)
-          for (final group in EmotionCatalog.macros) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6, top: 4),
-              child: Text(
-                '${group.label} · ${group.subtitle}',
-                style: const TextStyle(fontSize: 11, color: XgTheme.textSub),
+        for (final group in orderedMacros) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6, top: 4),
+            child: Text(
+              '${group.label} · ${group.subtitle}'
+              '${activeMacro?.key == group.key ? '（当前方向）' : ''}',
+              style: TextStyle(
+                fontSize: 11,
+                color: activeMacro?.key == group.key
+                    ? group.color
+                    : XgTheme.textSub,
               ),
             ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final def in EmotionCatalog.inMacro(group.key))
-                  _EmotionChip(
-                    def: def,
-                    selected: selected.contains(def.key),
-                    onTap: () => _toggleEmotion(context, def),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ]
-        else
+          ),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final def in shown)
+              for (final def in EmotionCatalog.inMacro(group.key))
                 _EmotionChip(
                   def: def,
                   selected: selected.contains(def.key),
@@ -277,6 +249,8 @@ class EmotionPicker extends StatelessWidget {
                 ),
             ],
           ),
+          const SizedBox(height: 8),
+        ],
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -470,7 +444,9 @@ class _EmotionChip extends StatelessWidget {
       backgroundColor: XgTheme.surface,
       side: BorderSide(color: selected ? def.color : XgTheme.divider),
       visualDensity: VisualDensity.compact,
-      onSelected: (_) => onTap(),
+      onSelected: (wantSelected) {
+        if (wantSelected != selected) onTap();
+      },
     );
   }
 }

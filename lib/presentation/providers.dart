@@ -14,6 +14,7 @@ import '../data/backup_service.dart';
 import '../data/db_helper.dart';
 import '../data/notification_service.dart';
 import '../data/secure_config.dart';
+import '../data/widget_style_service.dart';
 import '../domain/entities.dart';
 
 /// 全局应用状态：统一编排本地存储、AI 分析、加密备份、提醒与心语。
@@ -41,6 +42,7 @@ class AppState extends ChangeNotifier {
   String? emotionFilter;
   String? lastNotice;
   String todayQuote = '今天也请温柔地对待自己。';
+  String widgetStyle = WidgetStyleService.glass;
 
   List<Diary> get diaries => _diaries;
   List<WeeklyReport> get weeklyReports => _weeklyReports;
@@ -83,14 +85,20 @@ class AppState extends ChangeNotifier {
       todayQuote = AffirmationService.todayQuote;
     } catch (_) {}
     await loadAll();
-    if (_aiConfig.reminderEnabled) {
-      try {
+    widgetStyle = await WidgetStyleService.current();
+    // 双向校准：确保 Flutter 配置与原生闹钟状态一致，避免「开关已关但闹钟还在」。
+    try {
+      final native = await NotificationService.status();
+      final nativeEnabled = native['enabled'] as bool?;
+      if (_aiConfig.reminderEnabled && nativeEnabled == false) {
         await NotificationService.scheduleDaily(
           hour: _aiConfig.reminderHour,
           minute: _aiConfig.reminderMinute,
         );
-      } catch (_) {}
-    }
+      } else if (!_aiConfig.reminderEnabled && nativeEnabled == true) {
+        await NotificationService.cancel();
+      }
+    } catch (_) {}
   }
 
   Future<void> loadAll() async {
@@ -185,26 +193,35 @@ class AppState extends ChangeNotifier {
     required int hour,
     required int minute,
   }) async {
+    final hhmm = '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
     if (enabled) {
-      final ok = await NotificationService.requestPermission();
-      if (!ok) return '未获得通知权限，请在系统设置中允许心光发送通知';
-      final next = await NotificationService.scheduleDaily(
-        hour: hour,
-        minute: minute,
-      );
-      await updateConfig(
-        _aiConfig.copyWith(
-          reminderEnabled: true,
-          reminderHour: hour,
-          reminderMinute: minute,
-        ),
-      );
-      final at = next > 0
-          ? '，下次 ${_formatNext(next)}'
-          : '';
-      return '已设置每天 $hour:${minute.toString().padLeft(2, '0')} 提醒$at';
+      try {
+        final ok = await NotificationService.requestPermission();
+        if (!ok) {
+          return '通知权限未开启，请点「通知系统设置」允许后重试';
+        }
+        final next = await NotificationService.scheduleDaily(
+          hour: hour,
+          minute: minute,
+        );
+        await updateConfig(
+          _aiConfig.copyWith(
+            reminderEnabled: true,
+            reminderHour: hour,
+            reminderMinute: minute,
+          ),
+        );
+        if (next <= 0) {
+          return '已开启每天 $hhmm 提醒，但闹钟排定失败，请点「重新校准定时闹钟」';
+        }
+        return '已设置每天 $hhmm 提醒，下次 ${_formatNext(next)}';
+      } catch (e) {
+        return '开启提醒失败：$e';
+      }
     } else {
-      await NotificationService.cancel();
+      try {
+        await NotificationService.cancel();
+      } catch (_) {}
       await updateConfig(_aiConfig.copyWith(reminderEnabled: false));
       return '已关闭每日提醒';
     }
@@ -240,6 +257,18 @@ class AppState extends ChangeNotifier {
 
   Future<void> openNotificationSettings() =>
       NotificationService.openSettings();
+
+  Future<bool> openExactAlarmSettings() =>
+      NotificationService.openExactAlarmSettings();
+
+  Future<bool> openBatteryOptimizationSettings() =>
+      NotificationService.openBatteryOptimizationSettings();
+
+  // ── 桌面小组件样式 ──
+  Future<void> setWidgetStyle(String style) async {
+    widgetStyle = await WidgetStyleService.setStyle(style);
+    notifyListeners();
+  }
 
   // ── 心语 ──
   Future<String> nextQuote() async {
