@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.util.TypedValue
 import android.widget.RemoteViews
 import org.json.JSONArray
 import java.time.LocalDate
@@ -12,10 +13,16 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
 /**
- * 心光 · 4×1 单层玻璃心语小组件（V3.1）。
- * 每天从本地 3829 条心语库确定性选句，支持两种样式：
- * - glass：单张圆角壁纸折射模糊位图，无任何叠加框；
- * - clean：完全透明融合系统桌面（推荐荣耀 MagicOS），文字亮度自适应。
+ * 心光 · 4×1 单层玻璃心语小组件（V3.1.1）。
+ *
+ * V3.1 加载失败根因：对 RemoteViews 调用了 setInt(..., "setShadowColor", ...)，
+ * 而 RemoteViews 没有 setShadowColor 方法，桌面进程 apply 时抛 ActionException，
+ * 表现为「无法加载小组件」。V3.1.1 移除该调用，改用合法的 setTextViewTextSize /
+ * setTextColor，并对整个更新流程做兜底，确保任何环境下都能显示文字。
+ *
+ * 样式：
+ * - glass：单张圆角壁纸折射模糊位图，无叠加描边框；
+ * - clean：完全透明，直接透出系统桌面材质（荣耀 MagicOS 推荐）。
  */
 class XinguangWidgetProvider : AppWidgetProvider() {
 
@@ -58,11 +65,23 @@ class XinguangWidgetProvider : AppWidgetProvider() {
         }
 
         fun refreshAll(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(
-                ComponentName(context, XinguangWidgetProvider::class.java)
-            )
-            for (id in ids) updateView(context, manager, id)
+            try {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(
+                    ComponentName(context, XinguangWidgetProvider::class.java)
+                )
+                for (id in ids) updateView(context, manager, id)
+            } catch (_: Exception) {
+                // 覆盖安装或桌面未就绪时不应影响主进程
+            }
+        }
+
+        /** 按文案长度选字号，让一句话尽量填满 4×1 组件而不被截断。 */
+        private fun textSizeSp(quote: String): Float = when {
+            quote.length <= 14 -> 17f
+            quote.length <= 22 -> 15f
+            quote.length <= 32 -> 13f
+            else -> 11f
         }
 
         internal fun updateView(
@@ -70,53 +89,78 @@ class XinguangWidgetProvider : AppWidgetProvider() {
             manager: AppWidgetManager,
             appWidgetId: Int,
         ) {
-            val today = LocalDate.now().toString()
-            val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-            val quote = if (prefs.getString(KEY_MANUAL_DATE, "") == today) {
+            val today = try {
+                LocalDate.now().toString()
+            } catch (_: Exception) {
+                ""
+            }
+            val prefs = try {
+                context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            } catch (_: Exception) {
+                null
+            }
+            val quote = if (today.isNotEmpty() &&
+                prefs?.getString(KEY_MANUAL_DATE, "") == today
+            ) {
                 prefs.getString(KEY_QUOTE, "")?.takeIf { it.isNotEmpty() }
                     ?: dailyQuote(context)
             } else {
                 dailyQuote(context)
             }
             val style = currentStyle(context)
-            val views = RemoteViews(context.packageName, R.layout.widget_transparent_quote)
 
-            var rendered: GlassResult? = null
             try {
-                val options = manager.getAppWidgetOptions(appWidgetId)
-                val density = context.resources.displayMetrics.density
-                val wPx = ((options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) +
-                    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250)) / 2f *
-                    density).toInt().coerceIn(160, 1400)
-                val hPx = ((options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40) +
-                    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 40)) / 2f *
-                    density).toInt().coerceIn(80, 800)
-                rendered = GlassWidgetRenderer.render(context, wPx, hPx, style)
-            } catch (_: Exception) {
-                // 壁纸读取受限时保持完全透明，仅靠文字阴影保证可读性
-            }
+                val views = RemoteViews(context.packageName, R.layout.widget_transparent_quote)
+                var rendered: GlassResult? = null
+                try {
+                    val options = manager.getAppWidgetOptions(appWidgetId)
+                    val density = context.resources.displayMetrics.density
+                    val wPx = ((options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) +
+                        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250)) / 2f *
+                        density).toInt().coerceIn(160, 1400)
+                    val hPx = ((options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40) +
+                        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 40)) / 2f *
+                        density).toInt().coerceIn(80, 800)
+                    rendered = GlassWidgetRenderer.render(context, wPx, hPx, style)
+                } catch (_: Exception) {
+                    // 壁纸读取受限时保持完全透明，仅靠文字颜色保证可读性
+                }
 
-            if (rendered?.bitmap != null) {
-                views.setImageViewBitmap(R.id.widget_glass_bg, rendered.bitmap)
-            } else {
-                views.setImageViewResource(
-                    R.id.widget_glass_bg,
-                    android.R.color.transparent,
+                val bitmap = rendered?.bitmap
+                if (bitmap != null) {
+                    views.setImageViewBitmap(R.id.widget_glass_bg, bitmap)
+                } else {
+                    views.setImageViewResource(
+                        R.id.widget_glass_bg,
+                        R.drawable.widget_bg_transparent,
+                    )
+                }
+
+                val darkText = rendered?.darkText == true
+                views.setTextColor(
+                    R.id.widget_quote,
+                    if (darkText) 0xFF232830.toInt() else 0xFFFFFFFF.toInt(),
                 )
+                views.setTextViewTextSize(
+                    R.id.widget_quote,
+                    TypedValue.COMPLEX_UNIT_SP,
+                    textSizeSp(quote),
+                )
+                views.setTextViewText(R.id.widget_quote, quote)
+                manager.updateAppWidget(appWidgetId, views)
+            } catch (_: Exception) {
+                // 极端情况下用最简纯文字布局兜底，绝不出现「无法加载小组件」
+                try {
+                    val fallback = RemoteViews(
+                        context.packageName,
+                        android.R.layout.simple_list_item_1,
+                    )
+                    fallback.setTextViewText(android.R.id.text1, quote)
+                    fallback.setTextColor(android.R.id.text1, 0xFFFFFFFF.toInt())
+                    manager.updateAppWidget(appWidgetId, fallback)
+                } catch (_: Exception) {
+                }
             }
-
-            val darkText = rendered?.darkText == true
-            views.setTextColor(
-                R.id.widget_quote,
-                if (darkText) 0xFF232830.toInt() else 0xFFFFFFFF.toInt(),
-            )
-            views.setInt(
-                R.id.widget_quote,
-                "setShadowColor",
-                if (darkText) 0x66FFFFFF.toInt() else 0x99000000.toInt(),
-            )
-            views.setTextViewText(R.id.widget_quote, quote)
-            manager.updateAppWidget(appWidgetId, views)
         }
     }
 

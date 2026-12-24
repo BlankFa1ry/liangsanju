@@ -304,5 +304,55 @@ void main() {
       expect(valence, lessThan(50));
       ctrl.dispose();
     });
+
+    testWidgets('预选「难过」的旧日记可取消该词并改选其他细项', (tester) async {
+      Future<void> tapWord(String label) async {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label), warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
+
+      var emotions = <String>{'sadness'};
+      var valence = 50;
+      var arousal = 45;
+      final ctrl = TextEditingController();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: XgTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) => EmotionPicker(
+                  contentCtrl: ctrl,
+                  moodScore: 2,
+                  macroKey: 'heavy',
+                  selected: emotions,
+                  valence: valence,
+                  arousal: arousal,
+                  onMacroChanged: (_) {},
+                  onEmotionsChanged: (v) => setState(() => emotions = v),
+                  onValenceChanged: (v) => setState(() => valence = v),
+                  onArousalChanged: (v) => setState(() => arousal = v),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(emotions, contains('sadness'));
+      await tapWord('难过');
+      expect(emotions, isNot(contains('sadness')));
+      await tapWord('开心');
+      expect(emotions, contains('joy'));
+      await tapWord('疲惫');
+      expect(emotions, containsAll(['joy', 'fatigue']));
+      expect(valence, greaterThan(50));
+
+      // 「清空已选」可一键解除旧日记带入的预选
+      await tapWord('清空已选');
+      expect(emotions, isEmpty);
+      ctrl.dispose();
+    });
   });
 }

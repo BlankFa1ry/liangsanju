@@ -42,7 +42,19 @@ object GlassWidgetRenderer {
         widthPx: Int,
         heightPx: Int,
         style: String = "glass",
-    ): GlassResult? {
+    ): GlassResult? = try {
+        renderInternal(context, widthPx, heightPx, style)
+    } catch (_: Throwable) {
+        // 壁纸过大、硬件位图或 ROM 限制导致 OOM / 异常时安全降级为透明底
+        null
+    }
+
+    private fun renderInternal(
+        context: Context,
+        widthPx: Int,
+        heightPx: Int,
+        style: String,
+    ): GlassResult {
         val w = widthPx.coerceIn(160, 1400)
         val h = heightPx.coerceIn(80, 800)
         val wallpaper = try {
@@ -62,7 +74,7 @@ object GlassWidgetRenderer {
         sample.recycle()
 
         if (style == "clean") {
-            if (src != ownedSrc && !src.isRecycled) src.recycle()
+            if (!src.isRecycled) src.recycle()
             return GlassResult(null, darkText)
         }
 
@@ -77,7 +89,7 @@ object GlassWidgetRenderer {
         val refracted = refract(up, darkText, isHonor = isHonorOrHuawei(context))
         val result = roundCorners(refracted)
 
-        if (src != ownedSrc && !src.isRecycled) src.recycle()
+        if (!src.isRecycled) src.recycle()
         if (small != blurred && !small.isRecycled) small.recycle()
         if (blurred != up && !blurred.isRecycled) blurred.recycle()
         if (up != refracted && !up.isRecycled) up.recycle()
@@ -98,10 +110,22 @@ object GlassWidgetRenderer {
     private fun drawableToBitmap(drawable: Drawable): Bitmap? {
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
             val bmp = drawable.bitmap
-            return if (bmp.isRecycled) null else bmp.copy(bmp.config ?: Bitmap.Config.ARGB_8888, true)
+            if (bmp.isRecycled) return null
+            // HARDWARE 位图不可 copy()，必须绘制到软件位图；统一 ARGB_8888 避免配置不兼容
+            if (bmp.config == Bitmap.Config.HARDWARE) {
+                val out = Bitmap.createBitmap(bmp.width, bmp.height, Bitmap.Config.ARGB_8888)
+                Canvas(out).drawBitmap(bmp, 0f, 0f, null)
+                return out
+            }
+            return bmp.copy(Bitmap.Config.ARGB_8888, true)
         }
-        val w = drawable.intrinsicWidth.coerceIn(1, 2048)
-        val h = drawable.intrinsicHeight.coerceIn(1, 2048)
+        val scale = (2048f / maxOf(
+            1,
+            drawable.intrinsicWidth.coerceAtLeast(1),
+            drawable.intrinsicHeight.coerceAtLeast(1),
+        )).coerceAtMost(1f)
+        val w = (drawable.intrinsicWidth * scale).roundToInt().coerceIn(1, 2048)
+        val h = (drawable.intrinsicHeight * scale).roundToInt().coerceIn(1, 2048)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         drawable.setBounds(0, 0, w, h)

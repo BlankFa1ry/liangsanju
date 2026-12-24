@@ -319,8 +319,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     title: const Text('每日温柔提醒'),
                     subtitle: Text(
                       cfg.reminderEnabled
-                          ? '每天 ${cfg.reminderHour}:${cfg.reminderMinute.toString().padLeft(2, '0')} 提醒记录心情'
-                          : '在固定时间提醒你花三分钟写日记',
+                          ? '每天 ${cfg.reminderHour}:${cfg.reminderMinute.toString().padLeft(2, '0')} 送上一句温柔的心语'
+                          : '在固定时间收到一句温暖的话，不催促、不打扰',
                     ),
                     activeThumbColor: XgTheme.primary,
                     value: cfg.reminderEnabled,
@@ -451,7 +451,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     leading: const Icon(Icons.notifications_active_outlined,
                         color: XgTheme.primary),
                     title: const Text('发送测试提醒'),
-                    subtitle: const Text('立即弹一条，检查通知权限与渠道是否正常'),
+                    subtitle: const Text('立即弹一条今日心语，检查通知权限与渠道是否正常'),
                     onTap: () async {
                       final msg = await state.sendTestReminder();
                       _refreshReminderStatus(state);
@@ -636,7 +636,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '${XgConstants.disclaimer}\n\n心光 V3.1.0 · 本地优先 · 无账号无云端 · MIT 开源',
+                '${XgConstants.disclaimer}\n\n心光 V3.1.1 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: const TextStyle(
                     fontSize: 11, height: 1.7, color: XgTheme.textSub),
               ),

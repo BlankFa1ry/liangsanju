@@ -11,6 +11,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.time.LocalDate
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
 
@@ -18,88 +19,109 @@ class MainActivity : FlutterActivity() {
     private val widgetChannel = "com.xinguang.xinguang_app/widget"
     private val reminderChannel = "com.xinguang.xinguang_app/reminder"
 
+    companion object {
+        // 原生启动副作用在后台单线程执行，任何异常都不得阻断 Flutter 引擎启动。
+        private val startupExecutor = Executors.newSingleThreadExecutor { r ->
+            Thread(r, "xinguang-startup").apply { isDaemon = true }
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        // 启动时确保通知渠道存在，并按原生偏好重排闹钟、刷新单层玻璃小组件
-        DailyReminder.ensureChannel(this)
-        DailyReminder.rescheduleIfEnabled(this)
-        XinguangWidgetProvider.refreshAll(this)
+        startupExecutor.execute {
+            runCatching { DailyReminder.ensureChannel(this) }
+            runCatching { DailyReminder.rescheduleIfEnabled(this) }
+            runCatching { XinguangWidgetProvider.refreshAll(this) }
+        }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, reminderChannel)
             .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "schedule" -> {
-                        val hour = call.argument<Int>("hour") ?: 21
-                        val minute = call.argument<Int>("minute") ?: 0
-                        result.success(DailyReminder.schedule(this, hour, minute))
-                    }
-                    "cancel" -> {
-                        DailyReminder.cancel(this)
-                        result.success(null)
-                    }
-                    "sendTest" -> {
-                        DailyReminder.showNotification(this, true)
-                        result.success(null)
-                    }
-                    "status" -> result.success(DailyReminder.status(this))
-                    "openSettings" -> {
-                        try {
-                            val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
-                            startActivity(intent)
-                            result.success(null)
-                        } catch (e: Exception) {
-                            result.error("SETTINGS_FAILED", e.message, null)
+                runCatching {
+                    when (call.method) {
+                        "schedule" -> {
+                            val hour = call.argument<Int>("hour") ?: 21
+                            val minute = call.argument<Int>("minute") ?: 0
+                            result.success(DailyReminder.schedule(this, hour, minute))
                         }
+                        "cancel" -> {
+                            DailyReminder.cancel(this)
+                            result.success(null)
+                        }
+                        "sendTest" -> {
+                            DailyReminder.showNotification(this, true)
+                            result.success(null)
+                        }
+                        "status" -> result.success(DailyReminder.status(this))
+                        "openSettings" -> {
+                            try {
+                                val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                                startActivity(intent)
+                                result.success(null)
+                            } catch (e: Exception) {
+                                result.error("SETTINGS_FAILED", e.message, null)
+                            }
+                        }
+                        "openExactAlarmSettings" ->
+                            result.success(DailyReminder.openExactAlarmSettings(this))
+                        "openBatteryOptimizationSettings" ->
+                            result.success(DailyReminder.openBatteryOptimizationSettings(this))
+                        else -> result.notImplemented()
                     }
-                    "openExactAlarmSettings" ->
-                        result.success(DailyReminder.openExactAlarmSettings(this))
-                    "openBatteryOptimizationSettings" ->
-                        result.success(DailyReminder.openBatteryOptimizationSettings(this))
-                    else -> result.notImplemented()
+                }.onFailure { e ->
+                    result.error("NATIVE_ERROR", e.message, null)
                 }
             }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, filesChannel)
             .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "saveToDownload" -> {
-                        val fileName = call.argument<String>("fileName")
-                            ?: "xinguang_backup.json"
-                        val content = call.argument<String>("content").orEmpty()
-                        result.success(saveToDownload(fileName, content))
+                runCatching {
+                    when (call.method) {
+                        "saveToDownload" -> {
+                            val fileName = call.argument<String>("fileName")
+                                ?: "xinguang_backup.json"
+                            val content = call.argument<String>("content").orEmpty()
+                            result.success(saveToDownload(fileName, content))
+                        }
+                        else -> result.notImplemented()
                     }
-                    else -> result.notImplemented()
+                }.onFailure { e ->
+                    result.error("SAVE_FAILED", e.message, null)
                 }
             }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, widgetChannel)
             .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "updateQuote" -> {
-                        val quote = call.argument<String>("quote").orEmpty()
-                        val prefs = getSharedPreferences(
-                            XinguangWidgetProvider.PREF_NAME,
-                            Context.MODE_PRIVATE,
-                        )
-                        prefs.edit()
-                            .putString(XinguangWidgetProvider.KEY_QUOTE, quote)
-                            .putString(
-                                XinguangWidgetProvider.KEY_MANUAL_DATE,
-                                LocalDate.now().toString(),
+                runCatching {
+                    when (call.method) {
+                        "updateQuote" -> {
+                            val quote = call.argument<String>("quote").orEmpty()
+                            val prefs = getSharedPreferences(
+                                XinguangWidgetProvider.PREF_NAME,
+                                Context.MODE_PRIVATE,
                             )
-                            .apply()
-                        XinguangWidgetProvider.refreshAll(this)
-                        result.success(null)
+                            prefs.edit()
+                                .putString(XinguangWidgetProvider.KEY_QUOTE, quote)
+                                .putString(
+                                    XinguangWidgetProvider.KEY_MANUAL_DATE,
+                                    LocalDate.now().toString(),
+                                )
+                                .apply()
+                            XinguangWidgetProvider.refreshAll(this)
+                            result.success(null)
+                        }
+                        "setStyle" -> {
+                            val style = call.argument<String>("style")
+                                ?: XinguangWidgetProvider.STYLE_GLASS
+                            XinguangWidgetProvider.setStyle(this, style)
+                            result.success(XinguangWidgetProvider.currentStyle(this))
+                        }
+                        "getStyle" -> result.success(XinguangWidgetProvider.currentStyle(this))
+                        else -> result.notImplemented()
                     }
-                    "setStyle" -> {
-                        val style = call.argument<String>("style") ?: XinguangWidgetProvider.STYLE_GLASS
-                        XinguangWidgetProvider.setStyle(this, style)
-                        result.success(XinguangWidgetProvider.currentStyle(this))
-                    }
-                    "getStyle" -> result.success(XinguangWidgetProvider.currentStyle(this))
-                    else -> result.notImplemented()
+                }.onFailure { e ->
+                    result.error("WIDGET_ERROR", e.message, null)
                 }
             }
     }

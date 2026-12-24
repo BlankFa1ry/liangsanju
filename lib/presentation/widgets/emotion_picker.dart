@@ -213,14 +213,33 @@ class EmotionPicker extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         const SizedBox(height: 8),
-        Text(
-          activeMacro == null
-              ? '也可以直接挑具体的感受（最多 6 个，可跨类多选）'
-              : '${activeMacro.label} · 再挑更贴切的词（可不选，最多 6 个）',
-          style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: XgTheme.textMain),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                activeMacro == null
+                    ? '也可以直接挑具体的感受（最多 6 个，可跨类多选）'
+                    : '${activeMacro.label} · 再挑更贴切的词（可不选，最多 6 个）',
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: XgTheme.textMain),
+              ),
+            ),
+            if (selected.isNotEmpty)
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () {
+                  onEmotionsChanged(const <String>{});
+                  _apply(macroKey, const <String>{});
+                },
+                child: const Text('清空已选', style: TextStyle(fontSize: 11)),
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         for (final group in orderedMacros) ...[
@@ -418,35 +437,42 @@ class _EmotionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: selected ? Colors.white : def.color,
-              shape: BoxShape.circle,
-            ),
+    // V3.1.1：不再依赖 material_ui 的 ChoiceChip 选中态回调，改为与主卡片一致的自绘 chip，
+    // 避免部分机型上「点不动 / 某一项始终高亮」的第三方组件状态同步问题。
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? def.color.withValues(alpha: 0.16) : XgTheme.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? def.color : XgTheme.divider,
+            width: selected ? 1.6 : 1,
           ),
-          const SizedBox(width: 6),
-          Text(def.label),
-        ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              selected ? Icons.check_circle : Icons.circle_outlined,
+              size: 13,
+              color: selected ? def.color : XgTheme.textSub,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              def.label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                color: selected ? def.color : XgTheme.textMain,
+              ),
+            ),
+          ],
+        ),
       ),
-      selected: selected,
-      showCheckmark: false,
-      labelStyle: TextStyle(
-        fontSize: 12,
-        color: selected ? Colors.white : XgTheme.textMain,
-      ),
-      selectedColor: def.color,
-      backgroundColor: XgTheme.surface,
-      side: BorderSide(color: selected ? def.color : XgTheme.divider),
-      visualDensity: VisualDensity.compact,
-      onSelected: (wantSelected) {
-        if (wantSelected != selected) onTap();
-      },
     );
   }
 }

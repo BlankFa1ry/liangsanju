@@ -16,15 +16,18 @@ import androidx.core.app.NotificationManagerCompat
 import java.util.Calendar
 
 /**
- * 原生可靠每日提醒调度器（V3.1 修复版）。
+ * 原生每日提醒调度器（V3.1.1 覆盖安装加固 + 温暖心语内容）。
  *
- * V3 的缺陷：
- * - ensureChannel 每次调度都删除并重建渠道，MagicOS 上会造成渠道状态反复重置；
- * - notificationsEnabled 读无效的 Settings.Secure "notification_enabled"，误判权限；
- * - 缺少精确闹钟与电池优化诊断入口。
+ * V3.1 的遗留风险：
+ * - ensureChannel 在渠道被关闭时会 delete + create，覆盖旧版安装时系统渠道
+ *   尚带残留状态，部分国产 ROM 会在 createNotificationChannel 抛异常；
+ *   而 MainActivity.configureFlutterEngine 同步调用它，异常直接变成启动闪退。
+ * - setExactAndAllowWhileIdle 在权限竞态下可能抛 SecurityException。
  *
- * V3.1：渠道仅在不存在或被禁用时创建；权限用 NotificationManagerCompat 标准判断；
- * 提供精确闹钟 / 电池优化引导，所有原生状态统一由 status() 暴露给 Flutter。
+ * V3.1.1：
+ * - 渠道绝不删除重建；已存在即保持用户设置，不存在才安全创建并 try-catch；
+ * - 闹钟调度三级降级并全程保护，任何原生异常都不会冒泡到 Flutter 启动路径；
+ * - 提醒正文改为本地 3829 条心语库的每日一句，不再催促「写日记」。
  */
 object DailyReminder {
     const val CHANNEL_ID = "xinguang_daily_reminder"
@@ -55,36 +58,30 @@ object DailyReminder {
         return PendingIntent.getBroadcast(context, REQUEST_CODE, intent, flags)
     }
 
-    /** 仅在渠道不存在或用户手动关闭（IMPORTANCE_NONE）时创建，绝不每次调度都删除重建。 */
+    /**
+     * 仅在渠道不存在时创建；绝不 deleteNotificationChannel，
+     * 避免覆盖安装时渠道状态重置或 ROM 抛异常导致启动崩溃。
+     */
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = notificationManager(context)
-        val existing = try {
-            manager.getNotificationChannel(CHANNEL_ID)
-        } catch (_: Exception) {
-            null
-        }
-        if (existing != null && existing.importance != NotificationManager.IMPORTANCE_NONE) {
-            return
-        }
-        if (existing != null) {
-            try {
-                manager.deleteNotificationChannel(CHANNEL_ID)
-            } catch (_: Exception) {
+        try {
+            val manager = notificationManager(context)
+            if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "心光 · 每日心语",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "每天此时送上一句温柔的话"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 120, 200, 120)
+                setSound(null, null)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
+            manager.createNotificationChannel(channel)
+        } catch (_: Exception) {
+            // 渠道创建失败不阻断应用启动，由通知发布时再降级处理
         }
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "心光提醒",
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = "每天温柔提醒你记录此刻的心情"
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 120, 200, 120)
-            setSound(null, null)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-        }
-        manager.createNotificationChannel(channel)
     }
 
     fun canScheduleExact(context: Context): Boolean {
@@ -135,16 +132,20 @@ object DailyReminder {
         }
     }
 
-    /** 保存设置并排定下一次提醒，返回下次触发的毫秒时间戳。 */
+    /** 保存设置并排定下一次提醒，返回下次触发的毫秒时间戳；失败返回 0。 */
     fun schedule(context: Context, hour: Int, minute: Int): Long {
         val h = hour.coerceIn(0, 23)
         val m = minute.coerceIn(0, 59)
         ensureChannel(context)
-        prefs(context).edit()
-            .putBoolean(KEY_ENABLED, true)
-            .putInt(KEY_HOUR, h)
-            .putInt(KEY_MINUTE, m)
-            .apply()
+        try {
+            prefs(context).edit()
+                .putBoolean(KEY_ENABLED, true)
+                .putInt(KEY_HOUR, h)
+                .putInt(KEY_MINUTE, m)
+                .apply()
+        } catch (_: Exception) {
+            return 0L
+        }
 
         val now = System.currentTimeMillis()
         val calendar = Calendar.getInstance().apply {
@@ -158,61 +159,91 @@ object DailyReminder {
             calendar.add(Calendar.DAY_OF_MONTH, 1)
             trigger = calendar.timeInMillis
         }
-        val pi = pendingIntent(context)
-        val manager = alarmManager(context)
-        manager.cancel(pi)
-        if (canScheduleExact(context)) {
-            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
-        } else {
-            // setAlarmClock 属于系统时钟闹钟，无需精确闹钟权限且可穿透 Doze。
-            val showIntent = PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0,
-            )
-            manager.setAlarmClock(AlarmManager.AlarmClockInfo(trigger, showIntent), pi)
+        return try {
+            val pi = pendingIntent(context)
+            val manager = alarmManager(context)
+            manager.cancel(pi)
+            var scheduled = false
+            if (canScheduleExact(context)) {
+                try {
+                    manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+                    scheduled = true
+                } catch (_: Exception) {
+                    // 精确闹钟权限竞态，继续走时钟闹钟 / 模糊闹钟降级
+                }
+            }
+            if (!scheduled) {
+                try {
+                    val showIntent = PendingIntent.getActivity(
+                        context,
+                        0,
+                        Intent(context, MainActivity::class.java),
+                        PendingIntent.FLAG_UPDATE_CURRENT or
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                PendingIntent.FLAG_IMMUTABLE
+                            } else 0,
+                    )
+                    manager.setAlarmClock(AlarmManager.AlarmClockInfo(trigger, showIntent), pi)
+                    scheduled = true
+                } catch (_: Exception) {
+                }
+            }
+            if (!scheduled) {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+            }
+            prefs(context).edit().putLong(KEY_NEXT_TRIGGER, trigger).apply()
+            trigger
+        } catch (_: Exception) {
+            0L
         }
-        prefs(context).edit().putLong(KEY_NEXT_TRIGGER, trigger).apply()
-        return trigger
     }
 
     fun cancel(context: Context) {
-        alarmManager(context).cancel(pendingIntent(context))
-        prefs(context).edit()
-            .putBoolean(KEY_ENABLED, false)
-            .remove(KEY_NEXT_TRIGGER)
-            .apply()
+        try {
+            alarmManager(context).cancel(pendingIntent(context))
+            prefs(context).edit()
+                .putBoolean(KEY_ENABLED, false)
+                .remove(KEY_NEXT_TRIGGER)
+                .apply()
+        } catch (_: Exception) {
+        }
     }
 
     fun rescheduleIfEnabled(context: Context): Long? {
-        val p = prefs(context)
-        if (!p.getBoolean(KEY_ENABLED, false)) return null
-        return schedule(context, p.getInt(KEY_HOUR, 21), p.getInt(KEY_MINUTE, 0))
+        return try {
+            val p = prefs(context)
+            if (!p.getBoolean(KEY_ENABLED, false)) return null
+            schedule(context, p.getInt(KEY_HOUR, 21), p.getInt(KEY_MINUTE, 0))
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun status(context: Context): Map<String, Any?> {
-        val p = prefs(context)
-        return mapOf(
-            "enabled" to p.getBoolean(KEY_ENABLED, false),
-            "hour" to p.getInt(KEY_HOUR, 21),
-            "minute" to p.getInt(KEY_MINUTE, 0),
-            "nextTrigger" to p.getLong(KEY_NEXT_TRIGGER, 0L),
-            "exactAllowed" to canScheduleExact(context),
-            "notificationsEnabled" to notificationsEnabled(context),
-            "batteryOptimizationIgnored" to isBatteryOptimizationIgnored(context),
-            "channelImportance" to (
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                    try {
-                        notificationManager(context).getNotificationChannel(CHANNEL_ID)?.importance
-                            ?: -1
-                    } catch (_: Exception) {
-                        -1
-                    }
-                else -1
-                ),
-        )
+        return try {
+            val p = prefs(context)
+            mapOf(
+                "enabled" to p.getBoolean(KEY_ENABLED, false),
+                "hour" to p.getInt(KEY_HOUR, 21),
+                "minute" to p.getInt(KEY_MINUTE, 0),
+                "nextTrigger" to p.getLong(KEY_NEXT_TRIGGER, 0L),
+                "exactAllowed" to canScheduleExact(context),
+                "notificationsEnabled" to notificationsEnabled(context),
+                "batteryOptimizationIgnored" to isBatteryOptimizationIgnored(context),
+                "channelImportance" to (
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                        try {
+                            notificationManager(context).getNotificationChannel(CHANNEL_ID)?.importance
+                                ?: -1
+                        } catch (_: Exception) {
+                            -1
+                        }
+                    else -1
+                    ),
+            )
+        } catch (_: Exception) {
+            mapOf("enabled" to false)
+        }
     }
 
     fun openExactAlarmSettings(context: Context): Boolean {
@@ -252,48 +283,53 @@ object DailyReminder {
         return false
     }
 
+    /** 从本地心语库取今天的一句温柔话（与小组件同源，失败时回退内置句）。 */
+    private fun warmQuote(context: Context): String = try {
+        val quote = XinguangWidgetProvider.dailyQuote(context)
+        if (quote.isBlank()) "今天也请温柔地对待自己。" else quote
+    } catch (_: Exception) {
+        "今天也请温柔地对待自己。"
+    }
+
     fun showNotification(context: Context, isTest: Boolean) {
         ensureChannel(context)
-        val launchIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
-        val contentIntent = PendingIntent.getActivity(context, 0, launchIntent, flags)
-
-        @Suppress("DEPRECATION")
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, CHANNEL_ID)
-        } else {
-            Notification.Builder(context)
-        }
-        val title = if (isTest) "心光 · 提醒测试" else "心光 · 今日心情"
-        val body = if (isTest) {
-            "这是一条温柔的测试提醒，每天此时见。"
-        } else {
-            "花三分钟，写下此刻的自己吧。"
-        }
-        builder
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setCategory(Notification.CATEGORY_REMINDER)
-            .setAutoCancel(true)
-            .setContentIntent(contentIntent)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            builder.setChannelId(CHANNEL_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            builder.setPriority(Notification.PRIORITY_HIGH)
-        }
         try {
+            val launchIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+            val contentIntent = PendingIntent.getActivity(context, 0, launchIntent, flags)
+
+            @Suppress("DEPRECATION")
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(context, CHANNEL_ID)
+            } else {
+                Notification.Builder(context)
+            }
+            val quote = warmQuote(context)
+            val title = if (isTest) "心光 · 提醒测试" else "心光 · 此刻想对你说"
+            builder
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(quote)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setAutoCancel(true)
+                .setContentIntent(contentIntent)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                builder.setStyle(Notification.BigTextStyle().bigText(quote))
+                builder.setChannelId(CHANNEL_ID)
+            } else {
+                @Suppress("DEPRECATION")
+                builder.setPriority(Notification.PRIORITY_HIGH)
+            }
             notificationManager(context).notify(
                 if (isTest) NOTIFICATION_ID + 1 else NOTIFICATION_ID,
                 builder.build(),
             )
         } catch (_: Exception) {
-            // 权限被系统临时撤销时不让 BroadcastReceiver 崩溃
+            // 权限被系统临时撤销时不让 BroadcastReceiver / MethodChannel 崩溃
         }
     }
 }
