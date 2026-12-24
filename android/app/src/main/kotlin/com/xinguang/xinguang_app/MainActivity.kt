@@ -111,13 +111,6 @@ class MainActivity : FlutterActivity() {
                             XinguangWidgetProvider.refreshAll(this)
                             result.success(null)
                         }
-                        "setStyle" -> {
-                            val style = call.argument<String>("style")
-                                ?: XinguangWidgetProvider.STYLE_GLASS
-                            XinguangWidgetProvider.setStyle(this, style)
-                            result.success(XinguangWidgetProvider.currentStyle(this))
-                        }
-                        "getStyle" -> result.success(XinguangWidgetProvider.currentStyle(this))
                         else -> result.notImplemented()
                     }
                 }.onFailure { e ->

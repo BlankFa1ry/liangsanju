@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/motion.dart';
 import '../core/theme.dart';
 import 'pages/calm_page.dart';
 import 'pages/editor_page.dart';
@@ -31,7 +32,17 @@ class _AppShellState extends State<AppShell> {
       const SettingsPage(),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[_index])),
+      appBar: AppBar(
+        title: AnimatedSwitcher(
+          duration: XgMotion.duration(context, XgMotion.fast),
+          switchInCurve: XgMotion.standard,
+          switchOutCurve: XgMotion.standard,
+          child: Text(
+            _titles[_index],
+            key: ValueKey<int>(_index),
+          ),
+        ),
+      ),
       body: IndexedStack(index: _index, children: pages),
       floatingActionButton: _index <= 1
           ? FloatingActionButton.extended(
@@ -79,7 +90,7 @@ class _AppShellState extends State<AppShell> {
   Future<void> _openEditor(BuildContext context) async {
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => const EditorPage()),
+      XgPageRoute(builder: (_) => const EditorPage()),
     );
   }
 }

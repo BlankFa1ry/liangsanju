@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/theme.dart';
-import '../../data/widget_style_service.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
 
@@ -486,9 +485,10 @@ class _SettingsPageState extends State<SettingsPage> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '桌面心语小组件（4×1，单层材质无叠加框）：在手机桌面长按 → '
-                                '添加小组件 → 心光，每天自动更新一句温柔的话（3829 条本地心语库，无需联网）。'
-                                '打开 APP 主屏也会显示今日心语，点右侧刷新可换一句。',
+                                '桌面心语小组件（4×1 单层折射材质，无叠加边框）：'
+                                '在手机桌面长按 → 添加小组件 → 心光，每天自动更新一句温柔的话'
+                                '（3829 条本地心语库，无需联网）。打开 APP 主屏也会显示今日心语，'
+                                '点右侧刷新可换一句；收藏并固定心语后会同步到桌面组件。',
                                 style: TextStyle(
                                     fontSize: 11,
                                     height: 1.6,
@@ -497,40 +497,39 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        const Text('小组件样式',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: XgTheme.textMain)),
-                        const SizedBox(height: 8),
-                        SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment(
-                                value: WidgetStyleService.glass,
-                                label: Text('单层折射'),
-                                icon: Icon(Icons.blur_on, size: 16)),
-                            ButtonSegment(
-                                value: WidgetStyleService.clean,
-                                label: Text('纯净透明'),
-                                icon: Icon(Icons.filter_none, size: 16)),
-                          ],
-                          selected: {state.widgetStyle},
-                          onSelectionChanged: (s) =>
-                              state.setWidgetStyle(s.first),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          '纯净透明推荐荣耀 MagicOS：直接透出系统桌面材质，文字随壁纸明暗自适应；'
-                          '单层折射把模糊与边缘折射一次性画进一张圆角图，不再叠加任何边框。'
-                          '荣耀「通透控件 Kit」仅面向应用内控件，桌面小组件由系统桌面渲染，无法直接调用系统液态玻璃特效。',
-                          style: TextStyle(
-                              fontSize: 11, height: 1.6, color: XgTheme.textSub),
-                        ),
                       ],
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SectionTitle('语言与地区'),
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(Icons.language, color: XgTheme.primary),
+                title: const Text('界面语言'),
+                subtitle: const Text(
+                    '简体中文 · 界面、情绪词库与本地心语均为中文语料'),
+                trailing: const Icon(Icons.check, color: XgTheme.primary),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('界面语言'),
+                    content: const Text(
+                      '当前仅内置简体中文。心光的 25 个日常情绪词、本地情绪词典与 '
+                      '3829 条心语均为中文语料，为保证解读与陪伴的一致性，'
+                      '暂不提供未完整翻译的多语言切换。后续补齐翻译资源后可在此扩展。',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('知道了'),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 20),
@@ -636,7 +635,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '${XgConstants.disclaimer}\n\n心光 V3.2.1 · 本地优先 · 无账号无云端 · MIT 开源',
+                '${XgConstants.disclaimer}\n\n心光 V3.3.0 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: const TextStyle(
                     fontSize: 11, height: 1.7, color: XgTheme.textSub),
               ),

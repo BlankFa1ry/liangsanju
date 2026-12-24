@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/emotion_model.dart';
 import '../../core/local_emotion.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 
 /// 一次性情绪录入（V3）：
@@ -375,7 +376,8 @@ class _MacroTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: XgMotion.duration(context, XgMotion.fast),
+        curve: XgMotion.standard,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
         decoration: BoxDecoration(
           color: selected ? def.color.withValues(alpha: 0.16) : XgTheme.surface,
@@ -446,7 +448,8 @@ class _EmotionChip extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
+        duration: XgMotion.duration(context, XgMotion.fast),
+        curve: XgMotion.standard,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: selected ? def.color.withValues(alpha: 0.16) : XgTheme.surface,
@@ -459,10 +462,15 @@ class _EmotionChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              selected ? Icons.check_circle : Icons.circle_outlined,
-              size: 13,
-              color: selected ? def.color : XgTheme.textSub,
+            AnimatedScale(
+              scale: selected ? 1.15 : 1.0,
+              duration: XgMotion.duration(context, XgMotion.fast),
+              curve: XgMotion.standard,
+              child: Icon(
+                selected ? Icons.check_circle : Icons.circle_outlined,
+                size: 13,
+                color: selected ? def.color : XgTheme.textSub,
+              ),
             ),
             const SizedBox(width: 5),
             Text(

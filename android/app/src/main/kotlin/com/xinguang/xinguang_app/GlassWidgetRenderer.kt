@@ -21,11 +21,8 @@ import kotlin.math.roundToInt
  *
  * V3 的问题：三套 XML drawable（外框 + 折射位图 + 高光 overlay）层层叠加，
  * 且采样的是整张壁纸的居中区域而非组件位置，看起来像贴上去的框，不是玻璃。
- * V3.1 改为：
- * - clean 样式：完全透明、无底图无描边，文字颜色随壁纸亮度自适应，
- *   让荣耀 MagicOS / 系统桌面自身的通透材质直接透出；
- * - glass 样式：单点一次性合成「壁纸降采样模糊 → 边缘透镜折射与轻微色散 →
- *   圆角 alpha 裁切」到一张 Bitmap，不再叠加任何 XML 描边或高光框。
+ * V3.3：移除 style 切换分支，固定输出单层折射圆角材质，
+ * 不再保留未向用户暴露的双样式逻辑。
  *
  * 说明：荣耀「通透控件 Kit」的 HnGlassEffect 面向应用内 View，桌面 AppWidget
  * 由桌面进程以 RemoteViews 渲染，第三方无法直接注入系统级液态玻璃特效。
@@ -41,9 +38,8 @@ object GlassWidgetRenderer {
         context: Context,
         widthPx: Int,
         heightPx: Int,
-        style: String = "glass",
     ): GlassResult? = try {
-        renderInternal(context, widthPx, heightPx, style)
+        renderInternal(context, widthPx, heightPx)
     } catch (_: Throwable) {
         // 壁纸过大、硬件位图或 ROM 限制导致 OOM / 异常时安全降级为透明底
         null
@@ -53,7 +49,6 @@ object GlassWidgetRenderer {
         context: Context,
         widthPx: Int,
         heightPx: Int,
-        style: String,
     ): GlassResult {
         val w = widthPx.coerceIn(160, 1400)
         val h = heightPx.coerceIn(80, 800)
@@ -72,11 +67,6 @@ object GlassWidgetRenderer {
         val sample = Bitmap.createScaledBitmap(src, 24, 12, true)
         val darkText = averageLuma(sample) >= 148f
         sample.recycle()
-
-        if (style == "clean") {
-            if (!src.isRecycled) src.recycle()
-            return GlassResult(null, darkText)
-        }
 
         val smallW = max(24, w / 5)
         val smallH = max(14, h / 5)

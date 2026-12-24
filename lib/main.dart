@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'core/constants.dart';
 import 'core/theme.dart';
+import 'data/locale_service.dart';
 import 'data/secure_config.dart';
 import 'presentation/app_shell.dart';
 import 'presentation/pages/privacy_page.dart';
@@ -30,10 +31,13 @@ class XingGuangApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = context.select<AppState, Locale>((s) => s.locale);
     return MaterialApp(
       title: XgConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: XgTheme.light,
+      locale: locale,
+      supportedLocales: LocaleService.supported,
       home: showPrivacy ? const PrivacyPage() : const AppShell(),
     );
   }

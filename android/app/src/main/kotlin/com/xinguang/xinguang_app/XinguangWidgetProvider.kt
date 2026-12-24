@@ -20,9 +20,8 @@ import kotlin.math.abs
  * 表现为「无法加载小组件」。V3.1.1 移除该调用，改用合法的 setTextViewTextSize /
  * setTextColor，并对整个更新流程做兜底，确保任何环境下都能显示文字。
  *
- * 样式：
- * - glass：单张圆角壁纸折射模糊位图，无叠加描边框；
- * - clean：完全透明，直接透出系统桌面材质（荣耀 MagicOS 推荐）。
+ * V3.3 移除无效的样式切换：桌面小组件固定为单层折射材质，
+ * 由系统桌面以 RemoteViews 渲染，样式设置不再暴露给用户。
  */
 class XinguangWidgetProvider : AppWidgetProvider() {
 
@@ -30,9 +29,6 @@ class XinguangWidgetProvider : AppWidgetProvider() {
         const val PREF_NAME = "XinguangWidgetPrefs"
         const val KEY_QUOTE = "quote"
         const val KEY_MANUAL_DATE = "manual_date"
-        const val KEY_STYLE = "style"
-        const val STYLE_GLASS = "glass"
-        const val STYLE_CLEAN = "clean"
 
         fun dailyQuote(context: Context): String = try {
             val json = context.assets.open("affirmations.json")
@@ -51,17 +47,6 @@ class XinguangWidgetProvider : AppWidgetProvider() {
             }
         } catch (_: Exception) {
             "今天也请温柔地对待自己。"
-        }
-
-        fun currentStyle(context: Context): String =
-            context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-                .getString(KEY_STYLE, STYLE_GLASS) ?: STYLE_GLASS
-
-        fun setStyle(context: Context, style: String) {
-            val safe = if (style == STYLE_CLEAN) STYLE_CLEAN else STYLE_GLASS
-            context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-                .edit().putString(KEY_STYLE, safe).apply()
-            refreshAll(context)
         }
 
         fun refreshAll(context: Context) {
@@ -107,7 +92,6 @@ class XinguangWidgetProvider : AppWidgetProvider() {
             } else {
                 dailyQuote(context)
             }
-            val style = currentStyle(context)
 
             try {
                 val views = RemoteViews(context.packageName, R.layout.widget_transparent_quote)
@@ -121,7 +105,7 @@ class XinguangWidgetProvider : AppWidgetProvider() {
                     val hPx = ((options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40) +
                         options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 40)) / 2f *
                         density).toInt().coerceIn(80, 800)
-                    rendered = GlassWidgetRenderer.render(context, wPx, hPx, style)
+                    rendered = GlassWidgetRenderer.render(context, wPx, hPx)
                 } catch (_: Exception) {
                     // 壁纸读取受限时保持完全透明，仅靠文字颜色保证可读性
                 }

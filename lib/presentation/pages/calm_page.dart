@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/emotion_model.dart';
+import '../../core/motion.dart';
 import '../../core/regulation.dart';
 import '../../core/theme.dart';
 import '../providers.dart';
@@ -305,7 +306,7 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
                     FilledButton.icon(
                       onPressed: () => Navigator.push<void>(
                         context,
-                        MaterialPageRoute(
+                        XgPageRoute(
                           builder: (_) => const EditorPage(),
                         ),
                       ),
@@ -362,8 +363,8 @@ class _BreathingView extends StatelessWidget {
           child: Center(
             child: AnimatedScale(
               scale: scale,
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeInOutSine,
+              duration: XgMotion.breathingOf(context),
+              curve: XgMotion.breath,
               child: Container(
                 width: 168,
                 height: 168,

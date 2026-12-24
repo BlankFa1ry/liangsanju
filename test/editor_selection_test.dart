@@ -6,6 +6,7 @@ import 'package:xinguang_app/core/theme.dart';
 import 'package:xinguang_app/domain/entities.dart';
 import 'package:xinguang_app/presentation/pages/editor_page.dart';
 import 'package:xinguang_app/presentation/providers.dart';
+import 'package:xinguang_app/presentation/widgets/mood_selector.dart';
 
 /// V3.2.1 回归：直接驱动完整 EditorPage，且不做 warnIfMissed 豁免，
 /// 用真实 hit-test 还原真机「手指点具体感受」的链路。
@@ -117,5 +118,33 @@ void main() {
     await tapWord(tester, '焦虑');
     expect(find.textContaining('已选 1 个：焦虑'), findsOneWidget);
     expect(find.textContaining('系统判断：'), findsOneWidget);
+  });
+
+  testWidgets('整体心情评分常显于日记框下方，且不影响细项选择', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: AppState(),
+        child: MaterialApp(
+          theme: XgTheme.light,
+          home: const EditorPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MoodSelector), findsOneWidget);
+    final mood = tester.getCenter(find.text('整体心情'));
+    final picker = tester.getCenter(find.text('此刻更像哪一类？'));
+    expect(mood.dy, lessThan(picker.dy));
+
+    await tapWord(tester, '愉悦');
+    await tapWord(tester, '开心');
+    expect(find.textContaining('已选 1 个：开心'), findsOneWidget);
   });
 }

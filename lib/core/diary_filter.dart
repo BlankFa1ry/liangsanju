@@ -33,7 +33,22 @@ class DiaryFilter {
       list = list.where((d) => d.tags.contains(tag)).toList();
     }
     if (emotion != null && emotion.isNotEmpty) {
-      list = list.where((d) => d.emotions.contains(emotion)).toList();
+      // V3.3：时间轴筛选收敛为 4 个大方向（light/heavy/tense/slow），
+      // 按情绪所属 macro 匹配；旧日记无情绪标签时按 Russell 坐标兜底。
+      // 仍兼容传入具体情绪 key 的历史调用。
+      final isMacro = EmotionCatalog.macroByKey.containsKey(emotion);
+      list = list.where((d) {
+        if (!isMacro) return d.emotions.contains(emotion);
+        if (d.emotions.isNotEmpty) {
+          return d.emotions.any(
+            (e) => EmotionCatalog.byKey[e]?.macro == emotion,
+          );
+        }
+        return EmotionCatalog.macroFromCoordinates(
+          d.valence ?? EmotionCatalog.valenceFromMood(d.moodScore),
+          d.arousal ?? 45,
+        ) == emotion;
+      }).toList();
     }
     return list;
   }

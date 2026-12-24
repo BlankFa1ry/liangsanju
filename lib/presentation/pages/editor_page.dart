@@ -171,6 +171,52 @@ class _EditorPageState extends State<EditorPage> {
               ),
             ),
             const Divider(color: XgTheme.divider, height: 32),
+            // V3.3：整体心情评分紧接日记框，改为常显卡片，不再折叠隐藏。
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                color: XgTheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: XgTheme.divider),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Text(
+                        '整体心情',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: XgTheme.textMain),
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          '点一下即可，下面选情绪会自动同步',
+                          style:
+                              TextStyle(fontSize: 11, color: XgTheme.textSub),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  MoodSelector(
+                    value: _moodScore,
+                    onChanged: (v) => setState(() {
+                      _moodScore = v;
+                      if (_macroKey == null && _emotions.isEmpty) {
+                        final c = EmotionPicker.deriveCoordinates(moodScore: v);
+                        _valence = c.$1;
+                        _arousal = c.$2;
+                      }
+                    }),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
             EmotionPicker(
               contentCtrl: _contentCtrl,
               moodScore: _moodScore,
@@ -188,31 +234,6 @@ class _EditorPageState extends State<EditorPage> {
               }),
               onValenceChanged: (v) => setState(() => _valence = v),
               onArousalChanged: (v) => setState(() => _arousal = v),
-            ),
-            const SizedBox(height: 16),
-            Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                title: const Text(
-                  '整体心情评分（已按上方选择自动填写，可展开微调）',
-                  style: TextStyle(fontSize: 12, color: XgTheme.textSub),
-                ),
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                children: [
-                  MoodSelector(
-                    value: _moodScore,
-                    onChanged: (v) => setState(() {
-                      _moodScore = v;
-                      if (_macroKey == null && _emotions.isEmpty) {
-                        final c = EmotionPicker.deriveCoordinates(moodScore: v);
-                        _valence = c.$1;
-                        _arousal = c.$2;
-                      }
-                    }),
-                  ),
-                ],
-              ),
             ),
             const SizedBox(height: 20),
             const Text(

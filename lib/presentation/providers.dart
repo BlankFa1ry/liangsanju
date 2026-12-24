@@ -13,10 +13,10 @@ import '../data/affirmation_service.dart';
 import '../data/ai_service.dart';
 import '../data/backup_service.dart';
 import '../data/db_helper.dart';
+import '../data/locale_service.dart';
 import '../data/notification_service.dart';
 import '../data/quote_favorites.dart';
 import '../data/secure_config.dart';
-import '../data/widget_style_service.dart';
 import '../domain/entities.dart';
 
 /// 全局应用状态：统一编排本地存储、AI 分析、加密备份、提醒与心语。
@@ -45,7 +45,7 @@ class AppState extends ChangeNotifier {
   String searchQuery = '';
   String? lastNotice;
   String todayQuote = '今天也请温柔地对待自己。';
-  String widgetStyle = WidgetStyleService.glass;
+  Locale locale = LocaleService.current;
   List<String> favoriteQuotes = const [];
   String? pinnedQuote;
 
@@ -93,7 +93,7 @@ class AppState extends ChangeNotifier {
       favoriteQuotes = await QuoteFavorites.load();
     } catch (_) {}
     await loadAll();
-    widgetStyle = await WidgetStyleService.current();
+    locale = await LocaleService.init();
     // 双向校准：确保 Flutter 配置与原生闹钟状态一致，避免「开关已关但闹钟还在」。
     try {
       final native = await NotificationService.status();
@@ -271,12 +271,6 @@ class AppState extends ChangeNotifier {
 
   Future<bool> openBatteryOptimizationSettings() =>
       NotificationService.openBatteryOptimizationSettings();
-
-  // ── 桌面小组件样式 ──
-  Future<void> setWidgetStyle(String style) async {
-    widgetStyle = await WidgetStyleService.setStyle(style);
-    notifyListeners();
-  }
 
   // ── 心语 ──
   Future<String> nextQuote() async {

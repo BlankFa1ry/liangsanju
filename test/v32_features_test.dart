@@ -51,10 +51,18 @@ void main() {
         query: '咖啡',
         moodScore: 5,
         tag: '生活',
-        emotion: 'joy',
+        emotion: 'light',
       );
       expect(result.map((d) => d.id), ['b']);
       expect(DiaryFilter.apply(diaries, query: '咖啡', moodScore: 1).isEmpty, isTrue);
+    });
+
+    test('情绪筛选按四个大方向归类，无标签旧日记按坐标兜底', () {
+      expect(DiaryFilter.apply(diaries, emotion: 'tense').map((d) => d.id), ['a']);
+      expect(DiaryFilter.apply(diaries, emotion: 'light').map((d) => d.id), ['b']);
+      expect(DiaryFilter.apply(diaries, emotion: 'slow').map((d) => d.id), ['c']);
+      final legacy = _diary('old', '旧日记', mood: 1);
+      expect(DiaryFilter.apply([legacy], emotion: 'heavy').map((d) => d.id), ['old']);
     });
   });
 

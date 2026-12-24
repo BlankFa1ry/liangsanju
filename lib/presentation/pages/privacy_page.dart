@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/secure_config.dart';
 import '../app_shell.dart';
@@ -68,7 +69,7 @@ class PrivacyPage extends StatelessWidget {
                     await SecureConfig.instance.acceptPrivacy();
                     if (!context.mounted) return;
                     Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
+                      XgPageRoute(
                         builder: (_) => const AppShell(),
                       ),
                     );

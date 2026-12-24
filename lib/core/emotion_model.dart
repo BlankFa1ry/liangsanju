@@ -294,12 +294,25 @@ class EmotionCatalog {
     for (final m in macros) m.key: m,
   };
 
-  static String labelOf(String key) => byKey[key]?.label ?? key;
-  static Color colorOf(String key) =>
-      byKey[key]?.color ?? const Color(0xFF5B9A8B);
+  static String labelOf(String key) {
+    if (key == 'need_support') return '需要支持';
+    return byKey[key]?.label ?? key;
+  }
+  static Color colorOf(String key) {
+    if (key == 'need_support') return const Color(0xFFD46A5A);
+    return byKey[key]?.color ?? const Color(0xFF5B9A8B);
+  }
   static EmotionDef? of(String key) => byKey[key];
   static MacroDef macroOf(String key) =>
       macroByKey[byKey[key]?.macro ?? 'slow'] ?? macros.last;
+
+  /// 按 Russell 坐标反推所属大方向，供无情绪标签的旧日记筛选兜底。
+  static String macroFromCoordinates(int valence, int arousal) {
+    if (valence >= 50 && arousal >= 50) return 'light';
+    if (valence >= 50 && arousal < 50) return 'slow';
+    if (valence < 50 && arousal >= 50) return 'tense';
+    return 'heavy';
+  }
 
   static List<EmotionDef> get core => all.where((e) => e.isCore).toList();
   static List<EmotionDef> inMacro(String macroKey) =>

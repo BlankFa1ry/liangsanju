@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 
-/// 1~5 级情绪选择器。
+/// 1~5 级情绪选择器（V3.3 加入统一过渡与选中反馈）。
 class MoodSelector extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
@@ -16,6 +17,7 @@ class MoodSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final duration = XgMotion.duration(context, XgMotion.fast);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: List.generate(5, (index) {
@@ -28,10 +30,12 @@ class MoodSelector extends StatelessWidget {
             child: Column(
               children: [
                 GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(score),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    height: 46,
+                    duration: duration,
+                    curve: XgMotion.standard,
+                    height: 48,
                     decoration: BoxDecoration(
                       color: selected
                           ? color.withValues(alpha: 0.18)
@@ -43,25 +47,43 @@ class MoodSelector extends StatelessWidget {
                       ),
                     ),
                     child: Center(
-                      child: Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
+                      child: AnimatedScale(
+                        scale: selected ? 1.2 : 1.0,
+                        duration: duration,
+                        curve: XgMotion.standard,
+                        child: AnimatedContainer(
+                          duration: duration,
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: color,
+                            shape: BoxShape.circle,
+                            boxShadow: selected
+                                ? [
+                                    BoxShadow(
+                                      color: color.withValues(alpha: 0.28),
+                                      blurRadius: 8,
+                                      spreadRadius: 1,
+                                    ),
+                                  ]
+                                : null,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  XgConstants.moodLabels[score] ?? '',
+                AnimatedDefaultTextStyle(
+                  duration: duration,
+                  curve: XgMotion.standard,
                   style: TextStyle(
                     fontSize: 12,
                     color: selected ? color : XgTheme.textSub,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight:
+                        selected ? FontWeight.w600 : FontWeight.normal,
                   ),
+                  child: Text(XgConstants.moodLabels[score] ?? ''),
                 ),
               ],
             ),

@@ -1,10 +1,12 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:xinguang_app/data/locale_service.dart';
 import 'package:xinguang_app/data/notification_service.dart';
-import 'package:xinguang_app/data/widget_style_service.dart';
 
 /// PC 端可复现的服务层回归：不依赖 Android 原生插件，
-/// 用于验证提醒状态机与小组件样式切换在桌面环境下的行为。
+/// 用于验证提醒状态机与语言配置在桌面环境下的行为。
 void main() {
   group('PC 端提醒服务降级', () {
     test('开启后返回下一次触发时间，关闭后状态复位', () async {
@@ -38,19 +40,11 @@ void main() {
     });
   });
 
-  group('PC 端小组件样式服务', () {
-    test('两种样式可往返切换并持久化', () async {
-      expect(await WidgetStyleService.current(), WidgetStyleService.glass);
-      expect(
-        await WidgetStyleService.setStyle(WidgetStyleService.clean),
-        WidgetStyleService.clean,
-      );
-      expect(await WidgetStyleService.current(), WidgetStyleService.clean);
-      expect(
-        await WidgetStyleService.setStyle(WidgetStyleService.glass),
-        WidgetStyleService.glass,
-      );
-      expect(await WidgetStyleService.current(), WidgetStyleService.glass);
+  group('PC 端语言与地区配置', () {
+    test('仅内置简体中文，初始化失败时安全回退', () async {
+      expect(LocaleService.supported, [const Locale('zh', 'CN')]);
+      expect(LocaleService.currentLabel, '简体中文');
+      expect(await LocaleService.init(), const Locale('zh', 'CN'));
     });
   });
 }

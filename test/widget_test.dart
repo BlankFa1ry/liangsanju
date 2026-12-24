@@ -22,6 +22,7 @@ void main() {
       expect(result.source, 'local');
       expect(result.riskFlag, 1);
       expect(result.emotions, ['need_support']);
+      expect(result.emotionLabel, '需要支持');
       expect(result.valence, 8);
     });
 

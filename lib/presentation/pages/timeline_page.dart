@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/emotion_model.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
@@ -113,13 +114,29 @@ class _DailyQuoteCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  state.todayQuote,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: XgTheme.textMain,
-                    fontWeight: FontWeight.w500,
+                AnimatedSwitcher(
+                  duration: XgMotion.duration(context, XgMotion.normal),
+                  switchInCurve: XgMotion.standard,
+                  switchOutCurve: XgMotion.standard,
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.08),
+                        end: Offset.zero,
+                      ).animate(anim),
+                      child: child,
+                    ),
+                  ),
+                  child: Text(
+                    state.todayQuote,
+                    key: ValueKey<String>(state.todayQuote),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: XgTheme.textMain,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -282,14 +299,16 @@ class _FilterBarState extends State<_FilterBar> {
                     small: true,
                     onTap: () => state.setEmotionFilter(null),
                   ),
-                  for (final e in EmotionCatalog.all)
+                  // V3.3：只保留 4 个大方向，连同「全部情绪」共 5 个选项，
+                  // 不再铺开 25 个细项词，筛选条保持清爽。
+                  for (final macro in EmotionCatalog.macros)
                     _Chip(
-                      label: e.label,
-                      dot: e.color,
+                      label: macro.label,
+                      dot: macro.color,
                       small: true,
-                      selected: state.emotionFilter == e.key,
+                      selected: state.emotionFilter == macro.key,
                       onTap: () => state.setEmotionFilter(
-                        state.emotionFilter == e.key ? null : e.key,
+                        state.emotionFilter == macro.key ? null : macro.key,
                       ),
                     ),
                 ],
@@ -345,7 +364,8 @@ class _Chip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
+          duration: XgMotion.duration(context, XgMotion.instant),
+          curve: XgMotion.standard,
           padding: EdgeInsets.symmetric(
             horizontal: small ? 9 : 11,
             vertical: small ? 5 : 7,
@@ -475,8 +495,20 @@ class _DiaryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = XgTheme.moodColor(diary.moodScore);
-    return Card(
-      child: Padding(
+    // V3.3：新卡片入场淡入上浮，已存在的卡片保持不动（由 child 缓存复用）。
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: XgMotion.duration(context, XgMotion.normal),
+      curve: XgMotion.standard,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 10),
+          child: child,
+        ),
+      ),
+      child: Card(
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,7 +532,7 @@ class _DiaryTile extends StatelessWidget {
                     if (action == 'edit') {
                       await Navigator.push<void>(
                         context,
-                        MaterialPageRoute(
+                        XgPageRoute(
                           builder: (_) => EditorPage(diary: diary),
                         ),
                       );
@@ -621,6 +653,7 @@ class _DiaryTile extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
