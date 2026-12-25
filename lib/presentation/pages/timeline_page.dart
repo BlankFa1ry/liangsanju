@@ -10,6 +10,7 @@ import '../../domain/entities.dart';
 import '../providers.dart';
 import '../widgets/analyze_dialog.dart';
 import '../widgets/favorites_sheet.dart';
+import '../widgets/personal_quote_sheet.dart';
 import 'editor_page.dart';
 
 /// 无 locale 依赖的中文月日格式，避免 release 包出现 LocaleDataException 灰屏。
@@ -114,6 +115,23 @@ class _DailyQuoteCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
+                if (state.isTodayQuotePersonal)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.bookmark_border,
+                            size: 11, color: XgTheme.primary),
+                        const SizedBox(width: 3),
+                        Text(
+                          '来自你写下的话',
+                          style: TextStyle(
+                              fontSize: 10, color: XgTheme.primary),
+                        ),
+                      ],
+                    ),
+                  ),
                 AnimatedSwitcher(
                   duration: XgMotion.duration(context, XgMotion.normal),
                   switchInCurve: XgMotion.standard,
@@ -508,6 +526,14 @@ class _DiaryTile extends StatelessWidget {
                   '${XgConstants.moodLabels[diary.moodScore]} · ${_dateLabel(diary.createdTime)}',
                   style: const TextStyle(fontSize: 12, color: XgTheme.textSub),
                 ),
+                if (state.personalQuoteFor(diary.id) != null) ...[
+                  const SizedBox(width: 6),
+                  Tooltip(
+                    message: '已存为我的心语',
+                    child: Icon(Icons.auto_awesome,
+                        size: 12, color: XgTheme.primary),
+                  ),
+                ],
                 const Spacer(),
                 PopupMenuButton<String>(
                   padding: EdgeInsets.zero,
@@ -518,6 +544,12 @@ class _DiaryTile extends StatelessWidget {
                         XgPageRoute(
                           builder: (_) => EditorPage(diary: diary),
                         ),
+                      );
+                    } else if (action == 'quote') {
+                      await showPersonalQuoteSheet(
+                        context,
+                        diary.id,
+                        content: diary.content,
                       );
                     } else if (action == 'delete') {
                       final ok = await showDialog<bool>(
@@ -543,9 +575,15 @@ class _DiaryTile extends StatelessWidget {
                       if (ok == true) await state.deleteDiary(diary.id);
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'edit', child: Text('编辑')),
-                    PopupMenuItem(value: 'delete', child: Text('删除')),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'quote',
+                      child: Text(state.personalQuoteFor(diary.id) != null
+                          ? '编辑我的心语'
+                          : '设为我的心语'),
+                    ),
+                    const PopupMenuItem(value: 'edit', child: Text('编辑')),
+                    const PopupMenuItem(value: 'delete', child: Text('删除')),
                   ],
                   child: const Icon(Icons.more_horiz,
                       size: 20, color: XgTheme.textSub),

@@ -78,6 +78,15 @@ class DbHelper {
             created_at INTEGER NOT NULL
           )
         ''');
+        await db.execute('''
+          CREATE TABLE personal_quotes (
+            id TEXT PRIMARY KEY,
+            diary_id TEXT NOT NULL,
+            text TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY (diary_id) REFERENCES diaries(id) ON DELETE CASCADE
+          )
+        ''');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -115,6 +124,18 @@ class DbHelper {
               whereArgs: [row['id']],
             );
           }
+        }
+        if (oldVersion < 3) {
+          // V3.4：用户从笔记设为心语的句子，随备份一起迁移。
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS personal_quotes (
+              id TEXT PRIMARY KEY,
+              diary_id TEXT NOT NULL,
+              text TEXT NOT NULL,
+              created_at INTEGER NOT NULL,
+              FOREIGN KEY (diary_id) REFERENCES diaries(id) ON DELETE CASCADE
+            )
+          ''');
         }
       },
       onConfigure: (db) async {
@@ -323,6 +344,36 @@ class DbHelper {
     return rows.map(WeeklyReport.fromMap).toList();
   }
 
+  /// 用户自有心语列表（按创建时间倒序）。
+  Future<List<PersonalQuote>> queryPersonalQuotes() async {
+    final db = await database;
+    final rows = await db.query(
+      'personal_quotes',
+      orderBy: 'created_at DESC',
+    );
+    return rows.map(PersonalQuote.fromMap).toList();
+  }
+
+  Future<void> insertPersonalQuote(PersonalQuote quote) async {
+    final db = await database;
+    await db.insert('personal_quotes', quote.toMap());
+  }
+
+  Future<void> updatePersonalQuote(PersonalQuote quote) async {
+    final db = await database;
+    await db.update(
+      'personal_quotes',
+      quote.toMap(),
+      where: 'id = ?',
+      whereArgs: [quote.id],
+    );
+  }
+
+  Future<void> deletePersonalQuote(String id) async {
+    final db = await database;
+    await db.delete('personal_quotes', where: 'id = ?', whereArgs: [id]);
+  }
+
   /// 导出全部数据为 JSON（用于本地备份）。
   Future<Map<String, Object?>> exportAll() async {
     final db = await database;
@@ -336,6 +387,10 @@ class DbHelper {
         'weekly_reports',
         orderBy: 'week_start ASC',
       ),
+      'personal_quotes': await db.query(
+        'personal_quotes',
+        orderBy: 'created_at ASC',
+      ),
     };
   }
 
@@ -348,6 +403,7 @@ class DbHelper {
     final diaries = (data['diaries'] as List?) ?? const [];
     final analyses = (data['ai_analyses'] as List?) ?? const [];
     final reports = (data['weekly_reports'] as List?) ?? const [];
+    final personalQuotes = (data['personal_quotes'] as List?) ?? const [];
     var imported = 0;
 
     await db.transaction((txn) async {
@@ -355,6 +411,7 @@ class DbHelper {
         await txn.delete('ai_analyses');
         await txn.delete('diaries');
         await txn.delete('weekly_reports');
+        await txn.delete('personal_quotes');
       }
       for (final raw in diaries) {
         if (raw is! Map) continue;
@@ -397,6 +454,26 @@ class DbHelper {
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
+      for (final raw in personalQuotes) {
+        if (raw is! Map) continue;
+        final map = Map<String, Object?>.from(raw);
+        final diaryId = map['diary_id'];
+        final exists = await txn.query(
+          'diaries',
+          columns: ['id'],
+          where: 'id = ?',
+          whereArgs: [diaryId],
+          limit: 1,
+        );
+        if (exists.isEmpty) continue;
+        await txn.insert(
+          'personal_quotes',
+          map,
+          conflictAlgorithm: replace
+              ? ConflictAlgorithm.replace
+              : ConflictAlgorithm.ignore,
+        );
+      }
     });
     return imported;
   }
@@ -407,6 +484,7 @@ class DbHelper {
       await txn.delete('ai_analyses');
       await txn.delete('diaries');
       await txn.delete('weekly_reports');
+      await txn.delete('personal_quotes');
     });
   }
 }

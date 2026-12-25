@@ -32,6 +32,7 @@ class MainActivity : FlutterActivity() {
         startupExecutor.execute {
             runCatching { DailyReminder.ensureChannel(this) }
             runCatching { DailyReminder.rescheduleIfEnabled(this) }
+            runCatching { XinguangWidgetProvider.scheduleDailyRefresh(this) }
             runCatching { XinguangWidgetProvider.refreshAll(this) }
         }
 
@@ -96,17 +97,21 @@ class MainActivity : FlutterActivity() {
                 runCatching {
                     when (call.method) {
                         "updateQuote" -> {
-                            val quote = call.argument<String>("quote").orEmpty()
+                            // V3.4：APP 只同步「主屏今日句」与「用户自有心语池」，
+                            // 绝不直接覆盖桌面组件句，保证桌面每天独立随机且与主页不同。
+                            val appQuote = call.argument<String>("app_quote")
+                                ?: call.argument<String>("quote").orEmpty()
+                            val personalQuotes = call.argument<List<String>>("personal_quotes")
+                            val json = org.json.JSONArray().apply {
+                                personalQuotes?.forEach { put(it) }
+                            }
                             val prefs = getSharedPreferences(
                                 XinguangWidgetProvider.PREF_NAME,
                                 Context.MODE_PRIVATE,
                             )
                             prefs.edit()
-                                .putString(XinguangWidgetProvider.KEY_QUOTE, quote)
-                                .putString(
-                                    XinguangWidgetProvider.KEY_MANUAL_DATE,
-                                    LocalDate.now().toString(),
-                                )
+                                .putString(XinguangWidgetProvider.KEY_APP_QUOTE, appQuote)
+                                .putString(XinguangWidgetProvider.KEY_PERSONAL_QUOTES, json.toString())
                                 .apply()
                             XinguangWidgetProvider.refreshAll(this)
                             result.success(null)

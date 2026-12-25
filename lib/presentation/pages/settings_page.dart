@@ -486,9 +486,12 @@ class _SettingsPageState extends State<SettingsPage> {
                             Expanded(
                               child: Text(
                                 '桌面心语小组件（4×1 单层折射材质，无叠加边框）：'
-                                '在手机桌面长按 → 添加小组件 → 心光，每天自动更新一句温柔的话'
-                                '（3829 条本地心语库，无需联网）。打开 APP 主屏也会显示今日心语，'
-                                '点右侧刷新可换一句；收藏并固定心语后会同步到桌面组件。',
+                                '在手机桌面长按 → 添加小组件 → 心光，每天 00:05 自动换一句，'
+                                '由 3829 条本地心语与你从笔记设为心语的句子独立随机组成，'
+                                '且不会与 APP 主屏当天的句子重复（无需联网）。'
+                                '主屏「今日心语」点星标可收藏、点刷新可换一句；'
+                                '在任意日记右上角「⋮」中选「设为我的心语」，'
+                                '它就会偶尔回到桌面或主屏，给自己一个惊喜。',
                                 style: TextStyle(
                                     fontSize: 11,
                                     height: 1.6,
@@ -635,7 +638,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '${XgConstants.disclaimer}\n\n心光 V3.3.2 · 本地优先 · 无账号无云端 · MIT 开源',
+                '${XgConstants.disclaimer}\n\n心光 V3.4.0 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: const TextStyle(
                     fontSize: 11, height: 1.7, color: XgTheme.textSub),
               ),

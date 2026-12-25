@@ -219,6 +219,35 @@ class DailyMood {
   });
 }
 
+/// 用户从自己的笔记里选出的「心语」（V3.4）：进入今日心语与桌面组件随机池。
+class PersonalQuote {
+  final String id;
+  final String diaryId;
+  final String text;
+  final int createdAt;
+
+  const PersonalQuote({
+    required this.id,
+    required this.diaryId,
+    required this.text,
+    required this.createdAt,
+  });
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'diary_id': diaryId,
+        'text': text,
+        'created_at': createdAt,
+      };
+
+  factory PersonalQuote.fromMap(Map<String, Object?> map) => PersonalQuote(
+        id: map['id'] as String,
+        diaryId: map['diary_id'] as String,
+        text: (map['text'] as String?) ?? '',
+        createdAt: (map['created_at'] as num).toInt(),
+      );
+}
+
 /// AI 周报总结（仅在用户显式授权后生成）。
 class WeeklyReport {
   final String id;

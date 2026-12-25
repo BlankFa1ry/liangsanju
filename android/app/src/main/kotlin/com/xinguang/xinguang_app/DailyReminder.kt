@@ -283,7 +283,7 @@ object DailyReminder {
         return false
     }
 
-    /** 从本地心语库取今天的一句温柔话（与小组件同源，失败时回退内置句）。 */
+    /** V3.4：取桌面组件当日独立随机句（含用户自有心语，与主屏当日句不同）。 */
     private fun warmQuote(context: Context): String = try {
         val quote = XinguangWidgetProvider.dailyQuote(context)
         if (quote.isBlank()) "今天也请温柔地对待自己。" else quote

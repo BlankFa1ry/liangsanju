@@ -31,13 +31,21 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- 透明文字桌面小组件：每天自动更新一句心语 -->
+        <!-- 透明文字桌面小组件：每天独立随机更新一句心语（与主屏不重复） -->
         <receiver
             android:name=".XinguangWidgetProvider"
             android:exported="false"
             android:label="心光 · 今日心语">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.xinguang.xinguang_app.WIDGET_DAILY_REFRESH" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
                 <action android:name="android.intent.action.WALLPAPER_CHANGED" />
             </intent-filter>
             <meta-data

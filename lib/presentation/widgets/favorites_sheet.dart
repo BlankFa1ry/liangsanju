@@ -52,7 +52,8 @@ class FavoritesSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    '收藏的句子只存在本机；设为固定句后，主屏与桌面 4×1 组件会一直显示它。',
+                    '收藏的句子只存在本机；设为固定句仅作用于 APP 主屏，'
+                    '桌面 4×1 组件每天独立随机换一句，并可能抽到你从笔记存下的心语。',
                     style:
                         TextStyle(fontSize: 11, height: 1.5, color: XgTheme.textSub),
                   ),
@@ -65,7 +66,7 @@ class FavoritesSheet extends StatelessWidget {
                         const SizedBox(width: 6),
                         const Expanded(
                           child: Text(
-                            '已固定一句，桌面组件同步显示',
+                            '已固定主屏一句，桌面组件仍每日随机',
                             style: TextStyle(
                                 fontSize: 11, color: XgTheme.primary),
                           ),
@@ -81,6 +82,88 @@ class FavoritesSheet extends StatelessWidget {
                               style: TextStyle(fontSize: 11)),
                         ),
                       ],
+                    ),
+                  ],
+                  if (state.personalQuotes.isNotEmpty) ...[
+                    const Divider(height: 14, color: XgTheme.divider),
+                    Row(
+                      children: [
+                        Icon(Icons.auto_awesome_outlined,
+                            size: 15, color: XgTheme.primary),
+                        const SizedBox(width: 6),
+                        Text(
+                          '我的心语 · ${state.personalQuotes.length}',
+                          style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: XgTheme.textMain),
+                        ),
+                        const Spacer(),
+                        const Text(
+                          '来自你的笔记',
+                          style:
+                              TextStyle(fontSize: 10, color: XgTheme.textSub),
+                        ),
+                      ],
+                    ),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 170),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            for (final item in state.personalQuotes) ...[
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 6),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        item.text,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          height: 1.5,
+                                          color: state.pinnedQuote == item.text
+                                              ? XgTheme.primary
+                                              : XgTheme.textMain,
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: state.pinnedQuote == item.text
+                                          ? '取消固定'
+                                          : '固定到主屏',
+                                      visualDensity: VisualDensity.compact,
+                                      icon: Icon(
+                                        state.pinnedQuote == item.text
+                                            ? Icons.push_pin
+                                            : Icons.push_pin_outlined,
+                                        size: 17,
+                                        color: state.pinnedQuote == item.text
+                                            ? XgTheme.primary
+                                            : XgTheme.textSub,
+                                      ),
+                                      onPressed: () => state.pinQuote(
+                                          state.pinnedQuote == item.text
+                                              ? null
+                                              : item.text),
+                                    ),
+                                    IconButton(
+                                      tooltip: '移除这条心语',
+                                      visualDensity: VisualDensity.compact,
+                                      icon: const Icon(Icons.delete_outline,
+                                          size: 17, color: XgTheme.textSub),
+                                      onPressed: () =>
+                                          state.deletePersonalQuote(item.id),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Divider(height: 1, color: XgTheme.divider),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                   const Divider(height: 14, color: XgTheme.divider),

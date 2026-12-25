@@ -2,7 +2,7 @@
 class XgConstants {
   static const String appName = '心光';
   static const String dbName = 'xinguang.db';
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
 
   /// 情绪等级 1~5 的展示文案与表情符号（纯文本，避免依赖字体）。
   static const Map<int, String> moodLabels = {

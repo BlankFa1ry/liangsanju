@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../core/constants.dart';
 import '../core/diary_filter.dart';
 import '../core/keyword_extractor.dart';
+import '../core/quote_selector.dart';
 import '../data/affirmation_service.dart';
 import '../data/ai_service.dart';
 import '../data/backup_service.dart';
@@ -29,6 +30,7 @@ class AppState extends ChangeNotifier {
   List<Diary> _diaries = [];
   final Map<String, AiAnalysis> _analyses = {};
   List<WeeklyReport> _weeklyReports = [];
+  List<PersonalQuote> _personalQuotes = [];
   AiConfig _aiConfig = const AiConfig(
     baseUrl: '',
     apiKey: '',
@@ -51,6 +53,16 @@ class AppState extends ChangeNotifier {
 
   List<Diary> get diaries => _diaries;
   List<WeeklyReport> get weeklyReports => _weeklyReports;
+  List<PersonalQuote> get personalQuotes => _personalQuotes;
+  List<String> get personalQuoteTexts =>
+      _personalQuotes.map((e) => e.text).toList();
+
+  PersonalQuote? personalQuoteFor(String diaryId) {
+    for (final q in _personalQuotes) {
+      if (q.diaryId == diaryId) return q;
+    }
+    return null;
+  }
 
   /// 是否有任一筛选/搜索条件生效。
   bool get hasActiveFilter =>
@@ -118,6 +130,7 @@ class AppState extends ChangeNotifier {
         _config.load(),
         _db.queryAnalysesWithDiary(),
         _db.queryWeeklyReports(),
+        _db.queryPersonalQuotes(),
       ]);
       _diaries = results[0] as List<Diary>;
       _aiConfig = results[1] as AiConfig;
@@ -130,6 +143,10 @@ class AppState extends ChangeNotifier {
           ),
         );
       _weeklyReports = results[3] as List<WeeklyReport>;
+      _personalQuotes = results[4] as List<PersonalQuote>;
+      try {
+        await AffirmationService.setPersonalQuotes(personalQuoteTexts);
+      } catch (_) {}
     } catch (_) {
       lastNotice = '本地数据读取失败，请重启应用';
     } finally {
@@ -171,6 +188,43 @@ class AppState extends ChangeNotifier {
   Future<void> deleteDiary(String id) async {
     await _db.deleteDiary(id);
     await loadAll();
+  }
+
+  // ── 笔记 → 自有心语（V3.4）──
+  /// 把某篇笔记里的一句设为/更新为心语；同一篇笔记只保留一条自有心语。
+  Future<PersonalQuote> savePersonalQuote({
+    required String diaryId,
+    required String text,
+  }) async {
+    final clean = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (clean.length < QuoteSelector.minLength ||
+        clean.length > QuoteSelector.maxLength) {
+      throw ArgumentError('心语需 ${QuoteSelector.minLength}~${QuoteSelector.maxLength} 个字');
+    }
+    final existing = personalQuoteFor(diaryId);
+    final quote = PersonalQuote(
+      id: existing?.id ?? _uuid.v4(),
+      diaryId: diaryId,
+      text: clean,
+      createdAt: existing?.createdAt ?? DateTime.now().millisecondsSinceEpoch,
+    );
+    if (existing == null) {
+      await _db.insertPersonalQuote(quote);
+    } else {
+      await _db.updatePersonalQuote(quote);
+    }
+    await loadAll();
+    return quote;
+  }
+
+  Future<void> deletePersonalQuote(String id) async {
+    await _db.deletePersonalQuote(id);
+    await loadAll();
+  }
+
+  Future<void> removePersonalQuoteForDiary(String diaryId) async {
+    final quote = personalQuoteFor(diaryId);
+    if (quote != null) await deletePersonalQuote(quote.id);
   }
 
   Future<AiResult> analyzeDiary(Diary diary) async {
@@ -289,6 +343,7 @@ class AppState extends ChangeNotifier {
   bool get isTodayQuoteFavorite => favoriteQuotes.contains(todayQuote);
   bool get isTodayQuotePinned =>
       pinnedQuote != null && pinnedQuote == todayQuote;
+  bool get isTodayQuotePersonal => personalQuoteTexts.contains(todayQuote);
 
   Future<void> toggleFavoriteQuote([String? quote]) async {
     final q = quote ?? todayQuote;
