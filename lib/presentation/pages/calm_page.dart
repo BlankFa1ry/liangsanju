@@ -3,14 +3,16 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/emotion_model.dart';
+import '../../core/constants.dart';
 import '../../core/motion.dart';
 import '../../core/regulation.dart';
+import '../../core/self_care.dart';
 import '../../core/theme.dart';
+import '../../data/exercise_feedback.dart';
 import '../providers.dart';
 import 'editor_page.dart';
 
-/// 情绪急救箱（V3.2，V3.3.2 加入完整动效）：按当前情绪坐标推荐的即时调节练习。
+/// 情绪急救箱（V3.2，V3.3.2 动效，V3.6「此刻三步」与「我的有效工具」）：
 /// 完全本地、无计时上传，定位为自我照顾工具而非诊疗。
 class CalmPage extends StatefulWidget {
   const CalmPage({super.key});
@@ -21,6 +23,20 @@ class CalmPage extends StatefulWidget {
 
 class _CalmPageState extends State<CalmPage> {
   String? _activeKey;
+  ExerciseFeedback _feedback = const ExerciseFeedback();
+
+  @override
+  void initState() {
+    super.initState();
+    ExerciseFeedback.load().then((f) {
+      if (mounted) setState(() => _feedback = f);
+    });
+  }
+
+  Future<void> _recordFeedback(String key, bool helpful) async {
+    final next = await _feedback.record(key, markedHelpful: helpful);
+    if (mounted) setState(() => _feedback = next);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,9 +62,11 @@ class _CalmPageState extends State<CalmPage> {
               key: ValueKey<String>(active.key),
               exercise: active,
               onBack: () => setState(() => _activeKey = null),
+              onFeedback: (helpful) => _recordFeedback(active.key, helpful),
             )
           : _CalmHome(
               key: const ValueKey<String>('calm-home'),
+              feedback: _feedback,
               onSelect: (key) => setState(() => _activeKey = key),
             ),
     );
@@ -56,23 +74,25 @@ class _CalmPageState extends State<CalmPage> {
 }
 
 class _CalmHome extends StatelessWidget {
+  final ExerciseFeedback feedback;
   final ValueChanged<String> onSelect;
 
-  const _CalmHome({super.key, required this.onSelect});
+  const _CalmHome({
+    super.key,
+    required this.feedback,
+    required this.onSelect,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Consumer<AppState>(
       builder: (context, state, _) {
         final latest = state.diaries.isEmpty ? null : state.diaries.first;
-        final valence = latest?.valence ??
-            EmotionCatalog.valenceFromMood(latest?.moodScore ?? 3);
-        final arousal = latest?.arousal ?? 45;
-        final rec = RegulationCatalog.recommend(
-          valence: valence,
-          arousal: arousal,
+        final steps = SelfCare.threeSteps(latest);
+        final ranked = SelfCare.rankExercises(
+          RegulationCatalog.exercises,
+          feedback.helpful,
         );
-        final recommended = RegulationCatalog.byKey(rec.key);
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
@@ -95,7 +115,9 @@ class _CalmHome extends StatelessWidget {
                             size: 18, color: XgTheme.primary),
                         const SizedBox(width: 8),
                         Text(
-                          latest == null ? '此刻推荐' : '按最近一篇心情推荐',
+                          latest == null
+                              ? '此刻三步 · 先陪陪身体'
+                              : '此刻三步 · 按最近一篇心情',
                           style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -103,23 +125,28 @@ class _CalmHome extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      recommended?.title ?? '4-7-8 放松呼吸',
-                      style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: XgTheme.textMain),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      rec.reason,
-                      style: const TextStyle(
-                          fontSize: 12, height: 1.6, color: XgTheme.textSub),
+                    const SizedBox(height: 10),
+                    _StepLine(
+                      index: '①',
+                      label: '先让身体松一点',
+                      content: steps.exerciseTitle,
+                      hint: steps.reason,
                     ),
                     const SizedBox(height: 10),
+                    _StepLine(
+                      index: '②',
+                      label: '给这份感受一点空间',
+                      content: steps.empathy,
+                    ),
+                    const SizedBox(height: 10),
+                    _StepLine(
+                      index: '③',
+                      label: '记下此刻',
+                      content: '练习结束后，随手写下两三句就好，不必写得完整。',
+                    ),
+                    const SizedBox(height: 12),
                     FilledButton.icon(
-                      onPressed: () => onSelect(rec.key),
+                      onPressed: () => onSelect(steps.exerciseKey),
                       icon: const Icon(Icons.play_arrow, size: 17),
                       label: const Text('现在开始', style: TextStyle(fontSize: 13)),
                       style: FilledButton.styleFrom(
@@ -136,7 +163,7 @@ class _CalmHome extends StatelessWidget {
             const XgEntrance(
               order: 1,
               child: Text(
-                '全部练习',
+                '我的练习工具',
                 style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -144,12 +171,17 @@ class _CalmHome extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            for (var i = 0; i < RegulationCatalog.exercises.length; i++)
+            for (var i = 0; i < ranked.length; i++)
               XgEntrance(
                 order: i + 2,
                 child: _ExerciseCard(
-                  exercise: RegulationCatalog.exercises[i],
-                  onTap: () => onSelect(RegulationCatalog.exercises[i].key),
+                  exercise: ranked[i],
+                  badge: SelfCare.toolBadge(
+                    ranked[i].key,
+                    feedback.helpful,
+                    feedback.used,
+                  ),
+                  onTap: () => onSelect(ranked[i].key),
                 ),
               ),
             const Padding(
@@ -161,6 +193,16 @@ class _CalmHome extends StatelessWidget {
                     TextStyle(fontSize: 11, height: 1.6, color: XgTheme.textSub),
               ),
             ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                '如果此刻很难撑住，请尽快联系身边信任的人，'
+                '或拨打 ${XgConstants.crisisHotline} 获得专业支持。',
+                style: const TextStyle(
+                    fontSize: 11, height: 1.6, color: XgTheme.textSub),
+              ),
+            ),
           ],
         );
       },
@@ -168,11 +210,65 @@ class _CalmHome extends StatelessWidget {
   }
 }
 
+class _StepLine extends StatelessWidget {
+  final String index;
+  final String label;
+  final String content;
+  final String? hint;
+
+  const _StepLine({
+    required this.index,
+    required this.label,
+    required this.content,
+    this.hint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(index,
+            style: const TextStyle(
+                fontSize: 14, fontWeight: FontWeight.w600, color: XgTheme.primary)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label,
+                  style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: XgTheme.primary)),
+              const SizedBox(height: 2),
+              Text(content,
+                  style: const TextStyle(
+                      fontSize: 14, height: 1.5, color: XgTheme.textMain)),
+              if (hint != null && hint!.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(hint!,
+                    style: const TextStyle(
+                        fontSize: 11, height: 1.5, color: XgTheme.textSub)),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _ExerciseCard extends StatefulWidget {
   final RegulationExercise exercise;
+  final String? badge;
   final VoidCallback onTap;
 
-  const _ExerciseCard({required this.exercise, required this.onTap});
+  const _ExerciseCard({
+    required this.exercise,
+    this.badge,
+    required this.onTap,
+  });
 
   @override
   State<_ExerciseCard> createState() => _ExerciseCardState();
@@ -233,6 +329,16 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                         style: const TextStyle(
                             fontSize: 11, color: XgTheme.textSub),
                       ),
+                      if (widget.badge != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.badge!,
+                          style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: XgTheme.primary),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -250,11 +356,13 @@ class _ExerciseCardState extends State<_ExerciseCard> {
 class _ExerciseSession extends StatefulWidget {
   final RegulationExercise exercise;
   final VoidCallback onBack;
+  final ValueChanged<bool> onFeedback;
 
   const _ExerciseSession({
     super.key,
     required this.exercise,
     required this.onBack,
+    required this.onFeedback,
   });
 
   @override
@@ -265,6 +373,7 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
   Timer? _timer;
   int _elapsed = 0;
   bool _paused = false;
+  bool _feedbackGiven = false;
   final Set<int> _checked = {};
 
   @override
@@ -382,6 +491,40 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
                           backgroundColor: XgTheme.primary,
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      if (_feedbackGiven)
+                        const Text(
+                          '已记下，下次会优先推荐你觉得有用的练习。',
+                          style: TextStyle(fontSize: 11, color: XgTheme.primary),
+                        )
+                      else ...[
+                        const Text(
+                          '这个练习对你有帮助吗？只记在本机，不打分。',
+                          style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            OutlinedButton(
+                              onPressed: () {
+                                setState(() => _feedbackGiven = true);
+                                widget.onFeedback(true);
+                              },
+                              child: const Text('对我有用',
+                                  style: TextStyle(fontSize: 12)),
+                            ),
+                            const SizedBox(width: 8),
+                            TextButton(
+                              onPressed: () {
+                                setState(() => _feedbackGiven = true);
+                                widget.onFeedback(false);
+                              },
+                              child: const Text('先不用',
+                                  style: TextStyle(fontSize: 12)),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

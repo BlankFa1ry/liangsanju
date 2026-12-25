@@ -53,7 +53,8 @@ class CooccurrenceCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const Text(
-              '只看你本机写下的记录，同一种搭配至少出现 2 次才展示',
+              '只看你本机写下的记录，同一种搭配至少出现 2 次、'
+              '且占该场景记录一半以上才展示',
               style: TextStyle(fontSize: 11, color: XgTheme.textSub),
             ),
             const SizedBox(height: 12),

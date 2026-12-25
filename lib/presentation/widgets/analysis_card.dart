@@ -118,7 +118,9 @@ class AnalysisCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
-          if (analysis.riskFlag != 1) ...[
+          // V3.6 核查：无坐标的旧分析不臆造「一句话读懂此刻」，与上方白话维度同口径。
+          if (analysis.riskFlag != 1 &&
+              (analysis.valence != null || analysis.arousal != null)) ...[
             Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               decoration: BoxDecoration(

@@ -126,7 +126,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('此刻推荐'), findsOneWidget);
+      expect(find.textContaining('此刻三步'), findsOneWidget);
       expect(find.text('4-7-8 放松呼吸'), findsWidgets);
 
       await tester.tap(find.text('5-4-3-2-1 感官着陆'));

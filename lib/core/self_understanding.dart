@@ -30,28 +30,33 @@ class SelfUnderstanding {
     return '身体绷得有点紧';
   }
 
+  /// 「身体绷得有点紧 / 节奏偏快」的统一阈值，与 RegulationCatalog.recommend 一致。
+  /// V3.6 核查修复：此前 oneLine 用 55、recommend 用 60，导致 55~59 区间
+  /// 文案说「先做呼吸」但推荐的是感官着陆，方向不一致。
+  static const int highArousal = 60;
+
   /// 一句话白话解释：把二维坐标翻成「感受 → 所以先做什么」。
   /// 四个象限产出四种不同解释，且方向与 RegulationCatalog.recommend 一致。
   static String oneLine(int valence, int arousal) {
     final comfort = comfortLabel(valence);
     final energy = energyLabel(arousal);
-    if (valence < 50 && arousal >= 55) {
+    if (valence < 50 && arousal >= highArousal) {
       return '$comfort、$energy → 先让身体慢下来，再处理事情。';
     }
     if (valence < 50) {
       return '$comfort、$energy → 先补一点休息，不必急着振作。';
     }
-    if (arousal >= 55) {
+    if (arousal >= highArousal) {
       return '$comfort、$energy → 把这份亮色稳稳托住，慢慢品味。';
     }
     return '$comfort、$energy → 就这样待一会儿，不必打扰它。';
   }
 
-  /// 与 oneLine 配套的调节方向短句（不出现术语）。
+  /// 与 oneLine 配套的调节方向短句（不出现术语），与推荐练习一一对应。
   static String nextStep(int valence, int arousal) {
-    if (valence < 50 && arousal >= 55) return '先做一次呼吸练习';
-    if (valence < 50) return '先做一件轻量的小事';
-    if (arousal >= 55) return '留十秒记住这一刻';
+    if (valence < 50 && arousal >= highArousal) return '先做一次呼吸练习';
+    if (valence < 50) return '先用五感轻轻回到当下';
+    if (arousal >= highArousal) return '用等长呼吸把节奏稳住';
     return '保持现在的节奏就好';
   }
 
@@ -68,16 +73,38 @@ class SelfUnderstanding {
     '天气', '下雨', '晴天', '看病', '体检', '医院', '吃药', '结账', '搬家',
   ];
 
-  /// 从单篇日记提取场景词（标签 + 正文，去重，最多 4 个）。
+  /// 不属于「生活场景」的情绪词与泛描述词，避免标签污染共现统计
+  /// （例如「『疲惫』出现的 3 篇里有 2 篇写到了『疲惫』」这类同义反复）。
+  static final Set<String> _nonSceneWords = {
+    for (final e in EmotionCatalog.all) e.label,
+    for (final m in EmotionCatalog.macros) m.label,
+    '情绪', '心情', '感受', '状态', '难受', '不舒服', '累', '紧绷', '低落',
+    '沮丧', '压抑', '心累', '崩溃', '开心', '难过', '焦虑', '平静', '放松',
+    '压力', '烦躁', '委屈', '生气', '害怕', '孤独', '内疚', '失落', '麻木',
+    '想念', '期待', '满足', '感恩', '释然', '自豪', '意外', '踏实', '松弛',
+    '安全', '疲惫',
+  };
+
+  /// 从单篇日记提取场景词（标签优先，正文按出现位置补齐，去重，最多 4 个）。
   static List<String> scenesOf(Diary diary) {
     final scenes = <String>{};
     for (final raw in diary.tags) {
-      final t = raw.trim().replaceAll('#', '');
-      if (t.length >= 2 && t.length <= 8) scenes.add(t);
-    }
-    for (final word in sceneWords) {
       if (scenes.length >= 4) break;
-      if (diary.content.contains(word)) scenes.add(word);
+      final t = raw.trim().replaceAll('#', '');
+      if (t.length >= 2 && t.length <= 8 && !_nonSceneWords.contains(t)) {
+        scenes.add(t);
+      }
+    }
+    final positions = <String, int>{};
+    for (final word in sceneWords) {
+      final idx = diary.content.indexOf(word);
+      if (idx >= 0 && !_nonSceneWords.contains(word)) positions[word] = idx;
+    }
+    final byOrder = positions.entries.toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    for (final entry in byOrder) {
+      if (scenes.length >= 4) break;
+      scenes.add(entry.key);
     }
     return scenes.toList()..sort();
   }
@@ -121,15 +148,17 @@ class SelfUnderstanding {
       }
     }
 
-    final result = <CoOccurrence>[];
+    final sorted = <CoOccurrence>[];
     for (final entry in pairDocs.entries) {
       final parts = entry.key.split('|');
       final scene = parts[0];
       final emotion = parts[1];
+      // 场景与情绪同名（如标签「疲惫」+ 情绪 fatigue）不是发现，跳过。
+      if (scene == EmotionCatalog.labelOf(emotion)) continue;
       final total = sceneDocs[scene] ?? 0;
       final count = entry.value;
       if (count < minCount || total < minCount || count * 2 < total) continue;
-      result.add(
+      sorted.add(
         CoOccurrence(
           scene: scene,
           emotion: emotion,
@@ -139,14 +168,22 @@ class SelfUnderstanding {
         ),
       );
     }
-    result.sort((a, b) {
+    sorted.sort((a, b) {
       final byCount = b.count.compareTo(a.count);
       if (byCount != 0) return byCount;
       final byRatio = b.ratio.compareTo(a.ratio);
       if (byRatio != 0) return byRatio;
       return a.scene.compareTo(b.scene);
     });
-    return result.take(limit).toList();
+    // 同一场景最多保留一条最强搭配，避免一个「加班」刷屏、也避免过度解读。
+    final result = <CoOccurrence>[];
+    final seenScenes = <String>{};
+    for (final item in sorted) {
+      if (!seenScenes.add(item.scene)) continue;
+      result.add(item);
+      if (result.length >= limit) break;
+    }
+    return result;
   }
 
   /// 一分钟情绪小课：4 张卡片，尽量用用户自己的真实日记举例。
@@ -202,12 +239,15 @@ class SelfUnderstanding {
       if (d.valence == null || d.arousal == null) continue;
       if (d.content.trim().length < 6 || d.content.trim().length > 90) continue;
       final snippet = d.content.trim().replaceAll(RegExp(r'\s+'), ' ');
-      final emotionKey = d.emotions.isNotEmpty
+      final inferred = LocalEmotion.assess(d.content, moodScore: d.moodScore)
+          .analysis
+          .emotions;
+      final rawKey = d.emotions.isNotEmpty
           ? d.emotions.first
-          : LocalEmotion.assess(d.content, moodScore: d.moodScore)
-              .analysis
-              .emotions
-              .first;
+          : (inferred.isEmpty ? null : inferred.first);
+      final emotionKey = EmotionCatalog.byKey.containsKey(rawKey ?? '')
+          ? rawKey!
+          : EmotionCatalog.fallbackKey(d.moodScore);
       return (snippet, EmotionCatalog.labelOf(emotionKey), d.valence!, d.arousal!);
     }
     return null;

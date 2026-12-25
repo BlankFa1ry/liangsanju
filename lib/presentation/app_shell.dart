@@ -9,9 +9,11 @@ import 'pages/settings_page.dart';
 import 'pages/stats_page.dart';
 import 'pages/timeline_page.dart';
 
-/// 主框架：5 个 Tab + 全页常驻「写日记」入口。
-/// V3.5 HCI 整改：顶部标题与底部导航完全同名（一致性与可识别性），
-/// 写日记作为核心动作在任意 Tab 都可一步触达（Fitts 定律）。
+/// 主框架：5 个 Tab + 全页可达「写日记」入口（V3.6 起随滚动方向智能避让）。
+/// - 顶部标题与底部导航完全同名（一致性与可识别性）；
+/// - 写日记在任意 Tab 都可一步触达，但向下浏览内容时自动缩到右下角边缘，
+///   上滑回看或回到顶部时再浮现，避免悬浮按钮遮挡列表与表单；
+/// - 切 Tab 时复位为显示，尊重系统「减少动态效果」。
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -19,26 +21,65 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell>
-    with SingleTickerProviderStateMixin {
+class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   int _index = 0;
+  bool _fabVisible = true;
   late final AnimationController _tabFade = AnimationController(
     vsync: this,
     duration: XgMotion.normal,
     value: 1,
+  );
+  late final AnimationController _fabAnim = AnimationController(
+    vsync: this,
+    duration: XgMotion.normal,
+    value: 1,
+  );
+  late final CurvedAnimation _fabCurve = CurvedAnimation(
+    parent: _fabAnim,
+    curve: XgMotion.standard,
+    reverseCurve: XgMotion.standard,
   );
 
   static const _titles = ['心光', '趋势', '急救', '洞察', '设置'];
 
   @override
   void dispose() {
+    _fabCurve.dispose();
+    _fabAnim.dispose();
     _tabFade.dispose();
     super.dispose();
+  }
+
+  /// 向下浏览（内容上移，delta > 0）隐藏；向上回看（delta < 0）或回顶显示。
+  /// 返回 false，不拦截页面自身的滚动监听。
+  bool _onScroll(ScrollNotification n) {
+    if (n is ScrollUpdateNotification) {
+      final delta = n.scrollDelta ?? 0;
+      if (n.metrics.extentBefore <= 8) {
+        _setFab(true);
+      } else if (delta.abs() > 1.5) {
+        _setFab(delta < 0);
+      }
+    } else if (n is ScrollEndNotification && n.metrics.extentBefore <= 8) {
+      _setFab(true);
+    }
+    return false;
+  }
+
+  void _setFab(bool visible) {
+    if (_fabVisible == visible) return;
+    setState(() => _fabVisible = visible);
+    if (visible) {
+      _fabAnim.forward();
+    } else {
+      _fabAnim.reverse();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     _tabFade.duration = XgMotion.duration(context, XgMotion.normal);
+    _fabAnim.duration = XgMotion.duration(context, XgMotion.normal);
     final pages = <Widget>[
       const TimelinePage(),
       const StatsPage(),
@@ -58,20 +99,43 @@ class _AppShellState extends State<AppShell>
           ),
         ),
       ),
-      body: FadeTransition(
-        opacity: _tabFade,
-        child: IndexedStack(index: _index, children: pages),
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: FadeTransition(
+          opacity: _tabFade,
+          child: IndexedStack(index: _index, children: pages),
+        ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openEditor(context),
-        icon: const Icon(Icons.edit_outlined),
-        label: const Text('写日记'),
+      floatingActionButton: IgnorePointer(
+        ignoring: !_fabVisible,
+        child: AnimatedBuilder(
+          animation: _fabCurve,
+          builder: (context, child) {
+            final t = _fabCurve.value;
+            return Transform.translate(
+              offset: Offset(56 * (1 - t), 0),
+              child: Opacity(
+                opacity: t,
+                child: Transform.scale(
+                  scale: 0.78 + 0.22 * t,
+                  child: child,
+                ),
+              ),
+            );
+          },
+          child: FloatingActionButton.extended(
+            onPressed: () => _openEditor(context),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('写日记'),
+          ),
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) {
           if (i == _index) return;
           setState(() => _index = i);
+          _setFab(true);
           // 切 Tab 时整页轻微淡入，保留 IndexedStack 的各页状态。
           _tabFade.forward(from: 0.35);
         },

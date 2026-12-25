@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/emotion_model.dart';
 import '../../core/local_emotion.dart';
+import '../../core/motion.dart';
+import '../../core/quote_selector.dart';
+import '../../core/self_care.dart';
 import '../../core/theme.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
@@ -37,6 +40,9 @@ class _EditorPageState extends State<EditorPage> {
   late int _arousal;
   final TextEditingController _customTagCtrl = TextEditingController();
   bool _saving = false;
+  // V3.6：写作引导默认折叠，不增加日常记录成本；「留一句给未来的自己」复用自有心语池。
+  bool _showPrompts = false;
+  bool _keepForFuture = false;
 
   @override
   void initState() {
@@ -118,6 +124,19 @@ class _EditorPageState extends State<EditorPage> {
         valence: valence,
         arousal: arousal,
       );
+      if (_keepForFuture && state.personalQuoteFor(saved.id) == null) {
+        final candidates = QuoteSelector.extractCandidates(text);
+        if (candidates.isNotEmpty) {
+          try {
+            await state.savePersonalQuote(
+              diaryId: saved.id,
+              text: candidates.first,
+            );
+          } catch (_) {
+            // 抽句不满足心语长度时静默跳过，不影响日记保存。
+          }
+        }
+      }
       if (!mounted) return;
       if (config.autoAnalyze && config.isConfigured) {
         await showAnalyzeFlow(context, saved);
@@ -171,7 +190,23 @@ class _EditorPageState extends State<EditorPage> {
                 contentPadding: EdgeInsets.zero,
               ),
             ),
-            const Divider(color: XgTheme.divider, height: 32),
+            const SizedBox(height: 8),
+            _WritingGuide(
+              expanded: _showPrompts,
+              onToggle: () => setState(() => _showPrompts = !_showPrompts),
+              onPick: (prompt) {
+                final current = _contentCtrl.text;
+                final prefix = current.isEmpty
+                    ? ''
+                    : (current.endsWith('\n') ? '' : '\n');
+                final next = '$current$prefix$prompt ';
+                _contentCtrl.text = next;
+                _contentCtrl.selection =
+                    TextSelection.collapsed(offset: next.length);
+                setState(() => _showPrompts = false);
+              },
+            ),
+            const Divider(color: XgTheme.divider, height: 24),
             // V3.3.2：写完正文后的第一个操作就是识别，不需要手动点任何评分。
             DetectEmotionBar(
               contentCtrl: _contentCtrl,
@@ -315,6 +350,46 @@ class _EditorPageState extends State<EditorPage> {
                 ),
               ],
             ),
+            const SizedBox(height: 16),
+            InkWell(
+              onTap: () => setState(() => _keepForFuture = !_keepForFuture),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                child: Row(
+                  children: [
+                    Icon(
+                      _keepForFuture
+                          ? Icons.check_box
+                          : Icons.check_box_outline_blank,
+                      size: 20,
+                      color: XgTheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '留一句给未来的自己',
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: XgTheme.textMain),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            '从这篇里挑一句存进「我的心语」，日后随机出现',
+                            style:
+                                TextStyle(fontSize: 11, color: XgTheme.textSub),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -326,5 +401,102 @@ class _EditorPageState extends State<EditorPage> {
     if (tag.isEmpty) return;
     setState(() => _tags.add(tag));
     _customTagCtrl.clear();
+  }
+}
+
+/// 三分钟写作引导（V3.6）：默认折叠，点开只提供三问，
+/// 点任一问即插入正文，不强制回答、不打断自由书写。
+class _WritingGuide extends StatelessWidget {
+  final bool expanded;
+  final VoidCallback onToggle;
+  final ValueChanged<String> onPick;
+
+  const _WritingGuide({
+    required this.expanded,
+    required this.onToggle,
+    required this.onPick,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: XgMotion.duration(context, XgMotion.fast),
+      curve: XgMotion.standard,
+      decoration: BoxDecoration(
+        color: expanded ? XgTheme.primarySoft : XgTheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: XgTheme.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onToggle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  const Icon(Icons.help_outline,
+                      size: 16, color: XgTheme.primary),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      '不知道写什么？三问引导',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: XgTheme.primary),
+                    ),
+                  ),
+                  Icon(
+                    expanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    size: 18,
+                    color: XgTheme.primary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (expanded) ...[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
+              child: Text(
+                '点一句插进正文，接着写就好，不必全部回答。',
+                style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+              ),
+            ),
+            for (final prompt in SelfCare.writingPrompts)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => onPick(prompt),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 8),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.add_circle_outline,
+                            size: 15, color: XgTheme.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            prompt,
+                            style: const TextStyle(
+                                fontSize: 12, color: XgTheme.textMain),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
   }
 }

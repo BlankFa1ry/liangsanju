@@ -28,7 +28,7 @@ void main() {
 
     // 首页推荐卡、标题、练习卡错落淡入
     expect(find.byType(XgEntrance), findsWidgets);
-    expect(find.text('此刻推荐'), findsOneWidget);
+    expect(find.textContaining('此刻三步'), findsOneWidget);
 
     await tester.tap(find.text('现在开始'));
     await tester.pump(const Duration(milliseconds: 600));

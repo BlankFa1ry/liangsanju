@@ -10,7 +10,7 @@ import '../widgets/analysis_card.dart';
 import '../widgets/cooccurrence_card.dart';
 import '../widgets/emotion_lesson_sheet.dart';
 
-/// 洞察页：AI 周报总结 + 历史情绪解读回看。
+/// 洞察页：读懂自己（本地场景与情绪共现、一分钟小课） + 周报 + 逐篇解读回看。
 class InsightsPage extends StatefulWidget {
   const InsightsPage({super.key});
 
