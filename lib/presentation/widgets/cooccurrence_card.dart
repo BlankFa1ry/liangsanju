@@ -1,0 +1,126 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/emotion_model.dart';
+import '../../core/self_understanding.dart';
+import '../../core/theme.dart';
+
+/// 情绪—场景共现复盘卡（V3.5）：纯本地统计，最多 3 条，不下结论。
+class CooccurrenceCard extends StatelessWidget {
+  final List<CoOccurrence> items;
+  final VoidCallback onOpenLesson;
+
+  const CooccurrenceCard({
+    super.key,
+    required this.items,
+    required this.onOpenLesson,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.insights_outlined,
+                    size: 18, color: XgTheme.primary),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    '读懂自己 · 场景与情绪',
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: XgTheme.textMain),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onOpenLesson,
+                  icon: const Icon(Icons.menu_book_outlined, size: 15),
+                  label: const Text('一分钟小课',
+                      style: TextStyle(fontSize: 12)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: XgTheme.primary,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 40),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              '只看你本机写下的记录，同一种搭配至少出现 2 次才展示',
+              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+            ),
+            const SizedBox(height: 12),
+            if (items.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: XgTheme.primarySoft.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  '再多记几天，心光会慢慢帮你发现：哪些日常场景最容易牵动你的情绪。',
+                  style: TextStyle(
+                      fontSize: 13, height: 1.6, color: XgTheme.textSub),
+                ),
+              )
+            else
+              for (final item in items) ...[
+                _CooccurrenceRow(item: item),
+                const SizedBox(height: 10),
+              ],
+            const SizedBox(height: 2),
+            const Text(
+              '这只是记录里的共现，不是因果，也不构成诊断，供你温柔参考。',
+              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CooccurrenceRow extends StatelessWidget {
+  final CoOccurrence item;
+
+  const _CooccurrenceRow({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = EmotionCatalog.colorOf(item.emotion);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: XgTheme.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: XgTheme.divider),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.only(top: 6),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              item.sentence,
+              style: const TextStyle(
+                  fontSize: 13, height: 1.55, color: XgTheme.textMain),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

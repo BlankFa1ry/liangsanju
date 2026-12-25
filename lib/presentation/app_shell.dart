@@ -9,7 +9,9 @@ import 'pages/settings_page.dart';
 import 'pages/stats_page.dart';
 import 'pages/timeline_page.dart';
 
-/// 主框架：4 个 Tab + 统一新建日记入口。
+/// 主框架：5 个 Tab + 全页常驻「写日记」入口。
+/// V3.5 HCI 整改：顶部标题与底部导航完全同名（一致性与可识别性），
+/// 写日记作为核心动作在任意 Tab 都可一步触达（Fitts 定律）。
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -26,7 +28,7 @@ class _AppShellState extends State<AppShell>
     value: 1,
   );
 
-  static const _titles = ['心光', '情绪趋势', '情绪急救', '洞察', '设置'];
+  static const _titles = ['心光', '趋势', '急救', '洞察', '设置'];
 
   @override
   void dispose() {
@@ -60,13 +62,11 @@ class _AppShellState extends State<AppShell>
         opacity: _tabFade,
         child: IndexedStack(index: _index, children: pages),
       ),
-      floatingActionButton: _index <= 1
-          ? FloatingActionButton.extended(
-              onPressed: () => _openEditor(context),
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('写日记'),
-            )
-          : null,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openEditor(context),
+        icon: const Icon(Icons.edit_outlined),
+        label: const Text('写日记'),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) {
@@ -81,12 +81,12 @@ class _AppShellState extends State<AppShell>
           NavigationDestination(
             icon: Icon(Icons.timeline_outlined),
             selectedIcon: Icon(Icons.timeline),
-            label: '时间轴',
+            label: '心光',
           ),
           NavigationDestination(
             icon: Icon(Icons.show_chart_outlined),
             selectedIcon: Icon(Icons.show_chart),
-            label: '统计',
+            label: '趋势',
           ),
           NavigationDestination(
             icon: Icon(Icons.spa_outlined),

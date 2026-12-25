@@ -36,7 +36,15 @@ class TimelinePage extends StatelessWidget {
             _DailyQuoteCard(state: state),
             _FilterBar(state: state),
             if (diaries.isEmpty)
-              _EmptyView(hasFilter: state.hasActiveFilter)
+              _EmptyView(
+                hasFilter: state.hasActiveFilter,
+                onStart: () async {
+                  await Navigator.push<void>(
+                    context,
+                    XgPageRoute(builder: (_) => const EditorPage()),
+                  );
+                },
+              )
             else
               for (final diary in diaries)
                 _DiaryTile(
@@ -101,9 +109,8 @@ class _DailyQuoteCard extends StatelessWidget {
                       ),
                     TextButton(
                       style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 40),
                       ),
                       onPressed: () => showFavoritesSheet(context),
                       child: Text(
@@ -171,16 +178,18 @@ class _DailyQuoteCard extends StatelessWidget {
                   color: XgTheme.primary,
                 ),
                 onPressed: () => state.toggleFavoriteQuote(),
-                padding: const EdgeInsets.all(4),
-                constraints: const BoxConstraints(),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                visualDensity: VisualDensity.compact,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 2),
               IconButton(
                 tooltip: '换一句',
                 icon: const Icon(Icons.refresh, size: 18, color: XgTheme.primary),
                 onPressed: () => state.nextQuote(),
-                padding: const EdgeInsets.all(4),
-                constraints: const BoxConstraints(),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
@@ -207,6 +216,7 @@ class _FilterBarState extends State<_FilterBar> {
   void initState() {
     super.initState();
     _searchCtrl = TextEditingController(text: widget.state.searchQuery);
+    _searchCtrl.addListener(() => setState(() {}));
   }
 
   @override
@@ -241,6 +251,18 @@ class _FilterBarState extends State<_FilterBar> {
               hintText: '搜索日记正文、标签或情绪词…',
               hintStyle: const TextStyle(fontSize: 12, color: XgTheme.textSub),
               prefixIcon: const Icon(Icons.search, size: 18, color: XgTheme.textSub),
+              suffixIcon: _searchCtrl.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: '清空搜索',
+                      icon: const Icon(Icons.close, size: 16),
+                      color: XgTheme.textSub,
+                      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        state.setSearchQuery('');
+                      },
+                    ),
               filled: true,
               fillColor: XgTheme.surface,
               contentPadding:
@@ -271,9 +293,8 @@ class _FilterBarState extends State<_FilterBar> {
                 const Spacer(),
                 TextButton(
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 40),
                   ),
                   onPressed: () {
                     _searchCtrl.clear();
@@ -585,8 +606,14 @@ class _DiaryTile extends StatelessWidget {
                     const PopupMenuItem(value: 'edit', child: Text('编辑')),
                     const PopupMenuItem(value: 'delete', child: Text('删除')),
                   ],
-                  child: const Icon(Icons.more_horiz,
-                      size: 20, color: XgTheme.textSub),
+                  child: const SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Center(
+                      child: Icon(Icons.more_horiz,
+                          size: 20, color: XgTheme.textSub),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -660,7 +687,7 @@ class _DiaryTile extends StatelessWidget {
                     size: 16,
                   ),
                   label: Text(
-                    hasAnalysis ? '重新解读' : 'AI 解读',
+                    hasAnalysis ? '再看解读' : '读懂这篇',
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
@@ -681,8 +708,12 @@ class _DiaryTile extends StatelessWidget {
 
 class _EmptyView extends StatelessWidget {
   final bool hasFilter;
+  final VoidCallback onStart;
 
-  const _EmptyView({required this.hasFilter});
+  const _EmptyView({
+    required this.hasFilter,
+    required this.onStart,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -713,6 +744,14 @@ class _EmptyView extends StatelessWidget {
             style: const TextStyle(
                 fontSize: 13, height: 1.6, color: XgTheme.textSub),
           ),
+          if (!hasFilter) ...[
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: onStart,
+              icon: const Icon(Icons.edit_outlined, size: 16),
+              label: const Text('写下第一篇'),
+            ),
+          ],
         ],
       ),
     );

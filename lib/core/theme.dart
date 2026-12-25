@@ -7,7 +7,7 @@ class XgTheme {
   static const Color primary = Color(0xFF5B9A8B);
   static const Color primarySoft = Color(0xFFE6F1ED);
   static const Color textMain = Color(0xFF2F3A38);
-  static const Color textSub = Color(0xFF7A8783);
+  static const Color textSub = Color(0xFF5C6B66);
   static const Color divider = Color(0xFFEDE8E0);
   static const Color danger = Color(0xFFC96A5B);
   static const Color warning = Color(0xFFD99A4E);

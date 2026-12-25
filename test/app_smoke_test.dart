@@ -39,11 +39,18 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('时间轴'), findsOneWidget);
-    expect(find.text('统计'), findsOneWidget);
-    expect(find.text('急救'), findsOneWidget);
-    expect(find.text('洞察'), findsOneWidget);
-    expect(find.text('设置'), findsOneWidget);
+    for (final label in ['心光', '趋势', '急救', '洞察', '设置']) {
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
+    }
+    // V3.5 HCI：顶部标题与底部导航同名，避免「情绪趋势 / 统计」两套叫法。
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('心光')),
+        findsOneWidget);
     // 默认落在时间轴，页面真实渲染（不是 ErrorWidget 灰屏）
     expect(find.byType(TimelinePage), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
@@ -63,23 +70,27 @@ void main() {
     await mountApp(tester);
 
     final expectedPages = <String, Type>{
-      '统计': StatsPage,
+      '趋势': StatsPage,
       '急救': CalmPage,
       '洞察': InsightsPage,
       '设置': SettingsPage,
-      '时间轴': TimelinePage,
+      '心光': TimelinePage,
     };
     for (final entry in expectedPages.entries) {
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text(entry.key),
-        ),
+      final navItem = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(entry.key),
       );
+      await tester.tap(navItem);
       await tester.pump(const Duration(milliseconds: 250));
       expect(tester.takeException(), isNull, reason: '切到「${entry.key}」时抛异常');
       expect(find.byType(entry.value), findsOneWidget,
           reason: '「${entry.key}」对应页面未渲染');
+      // V3.5 HCI：写日记核心入口在每个 Tab 都常驻，一步可触达。
+      expect(find.byType(FloatingActionButton), findsOneWidget,
+          reason: '「${entry.key}」缺少写日记入口');
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text(entry.key)),
+          findsOneWidget, reason: '顶部标题与底部「${entry.key}」不一致');
       expect(find.byType(ErrorWidget), findsNothing);
     }
   });

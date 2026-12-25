@@ -213,7 +213,7 @@ class _SettingsPageState extends State<SettingsPage> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
           children: [
-            _SectionTitle('AI 情绪解读（选填）'),
+            _SectionTitle('AI 语言润色（选填）'),
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
@@ -222,8 +222,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      '心光不内置任何服务商密钥。填写你自己的 OpenAI 兼容接口后启用远端解读；'
-                      '留空时使用本地 Plutchik 情绪引擎，全程离线。',
+                      '「读懂自己」的全部统计、坐标与规律始终由本地引擎离线计算，不依赖 AI。'
+                      '填写你自己的 OpenAI 兼容接口，仅让 AI 对单篇共情与周报措辞做润色；'
+                      '留空时全程离线、同样完整可用。',
                       style: TextStyle(
                           fontSize: 12, height: 1.6, color: XgTheme.textSub),
                     ),
@@ -544,7 +545,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   SwitchListTile(
                     title: const Text('保存后自动解读'),
                     subtitle: const Text(
-                        '关闭时可手动点「AI 解读」，更省额度、更可控'),
+                        '关闭时可手动点「读懂这篇」；未配置接口时始终由本地引擎离线解读'),
                     activeThumbColor: XgTheme.primary,
                     value: cfg.autoAnalyze,
                     onChanged: (v) =>
@@ -638,7 +639,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '${XgConstants.disclaimer}\n\n心光 V3.4.0 · 本地优先 · 无账号无云端 · MIT 开源',
+                '${XgConstants.disclaimer}\n\n心光 V3.5.0 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: const TextStyle(
                     fontSize: 11, height: 1.7, color: XgTheme.textSub),
               ),

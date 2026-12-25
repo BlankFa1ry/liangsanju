@@ -11,6 +11,7 @@ import '../providers.dart';
 import '../widgets/circumplex_chart.dart';
 import '../widgets/habit_stats.dart';
 import '../widgets/keyword_cloud.dart';
+import '../widgets/mood_calendar.dart';
 
 /// 统计页：情绪走势、Plutchik 分布、二维雷达、关键词云、写作习惯。
 class StatsPage extends StatefulWidget {
@@ -22,6 +23,7 @@ class StatsPage extends StatefulWidget {
 
 class _StatsPageState extends State<StatsPage> {
   int _range = 7;
+  bool _calendarMode = false;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +35,7 @@ class _StatsPageState extends State<StatsPage> {
           );
         }
         return FutureBuilder<List<DailyMood>>(
-          future: state.dailyStats(_range),
+          future: _calendarMode ? null : state.dailyStats(_range),
           builder: (context, snapshot) {
             final points = snapshot.data ?? const <DailyMood>[];
             return ListView(
@@ -43,21 +45,37 @@ class _StatsPageState extends State<StatsPage> {
                   children: [
                     _RangeButton(
                       label: '近 7 天',
-                      selected: _range == 7,
-                      onTap: () => setState(() => _range = 7),
+                      selected: !_calendarMode && _range == 7,
+                      onTap: () => setState(() {
+                        _calendarMode = false;
+                        _range = 7;
+                      }),
                     ),
                     const SizedBox(width: 8),
                     _RangeButton(
                       label: '近 30 天',
-                      selected: _range == 30,
-                      onTap: () => setState(() => _range = 30),
+                      selected: !_calendarMode && _range == 30,
+                      onTap: () => setState(() {
+                        _calendarMode = false;
+                        _range = 30;
+                      }),
+                    ),
+                    const SizedBox(width: 8),
+                    _RangeButton(
+                      label: '月历',
+                      selected: _calendarMode,
+                      onTap: () => setState(() => _calendarMode = true),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 _SummaryRow(state: state),
-                const SizedBox(height: 16),
-                Card(
+                if (_calendarMode) ...[
+                  const SizedBox(height: 16),
+                  MoodCalendar(diaries: state.diaries),
+                ] else ...[
+                  const SizedBox(height: 16),
+                  Card(
                   margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
@@ -234,6 +252,7 @@ class _StatsPageState extends State<StatsPage> {
                   heatmap: state.heatmap30Days,
                   hourDistribution: state.writingHourDistribution,
                 ),
+                ],
               ],
             );
           },

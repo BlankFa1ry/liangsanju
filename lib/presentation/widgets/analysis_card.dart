@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants.dart';
 import '../../core/emotion_model.dart';
+import '../../core/self_understanding.dart';
 import '../../core/theme.dart';
 import '../../domain/entities.dart';
 
@@ -76,17 +77,18 @@ class AnalysisCard extends StatelessWidget {
           ],
           if (analysis.valence != null || analysis.arousal != null) ...[
             const SizedBox(height: 10),
+            // V3.5：把 Russell 二维坐标翻成日常白话，不再让用户先看「效价/唤醒」数字。
             Row(
               children: [
-                _AxisTag(
-                  label: '效价',
-                  value: analysis.valence ?? 50,
+                _PlainAxis(
+                  label: '心里',
+                  text: SelfUnderstanding.comfortLabel(analysis.valence ?? 50),
                   color: XgTheme.primary,
                 ),
-                const SizedBox(width: 10),
-                _AxisTag(
-                  label: '唤醒',
-                  value: analysis.arousal ?? 45,
+                const SizedBox(width: 8),
+                _PlainAxis(
+                  label: '身体',
+                  text: SelfUnderstanding.energyLabel(analysis.arousal ?? 45),
                   color: XgTheme.warning,
                 ),
               ],
@@ -116,7 +118,46 @@ class AnalysisCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
-          if (analysis.suggestionText.isNotEmpty)
+          if (analysis.riskFlag != 1) ...[
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: BoxDecoration(
+                color: XgTheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: XgTheme.divider),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.self_improvement_outlined,
+                          size: 15, color: XgTheme.primary),
+                      const SizedBox(width: 6),
+                      const Text(
+                        '一句话读懂此刻',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: XgTheme.primary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    SelfUnderstanding.oneLine(
+                      analysis.valence ?? 50,
+                      analysis.arousal ?? 45,
+                    ),
+                    style: const TextStyle(
+                        fontSize: 13, height: 1.55, color: XgTheme.textMain),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (analysis.suggestionText.isNotEmpty) ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -135,6 +176,7 @@ class AnalysisCard extends StatelessWidget {
                 ),
               ],
             ),
+          ],
           if (fallbackReason != null && fallbackReason!.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
@@ -177,28 +219,30 @@ class AnalysisCard extends StatelessWidget {
   }
 }
 
-class _AxisTag extends StatelessWidget {
+class _PlainAxis extends StatelessWidget {
   final String label;
-  final int value;
+  final String text;
   final Color color;
 
-  const _AxisTag({
+  const _PlainAxis({
     required this.label,
-    required this.value,
+    required this.text,
     required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        '$label $value',
-        style: TextStyle(fontSize: 11, color: color),
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          '$label：$text',
+          style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w500),
+        ),
       ),
     );
   }

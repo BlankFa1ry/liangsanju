@@ -2,10 +2,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/self_understanding.dart';
 import '../../core/theme.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
 import '../widgets/analysis_card.dart';
+import '../widgets/cooccurrence_card.dart';
+import '../widgets/emotion_lesson_sheet.dart';
 
 /// 洞察页：AI 周报总结 + 历史情绪解读回看。
 class InsightsPage extends StatefulWidget {
@@ -128,6 +131,15 @@ class _InsightsPageState extends State<InsightsPage> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
+            // V3.5 信息层级：先「读懂自己」，再「周报」，最后「逐篇回看」。
+            CooccurrenceCard(
+              items: SelfUnderstanding.coOccurrences(state.diaries),
+              onOpenLesson: () => showEmotionLessonSheet(
+                context,
+                lessons: SelfUnderstanding.lessons(state.diaries),
+              ),
+            ),
+            const SizedBox(height: 12),
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
@@ -164,7 +176,7 @@ class _InsightsPageState extends State<InsightsPage> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      '按自然周（周一至周日）统计；仅在点击授权后发送摘要，不授权则绝不联网。',
+                      '按自然周由本地统计篇数与均分；只有授权后才把摘要发给自配接口润色，不授权则绝不联网。',
                       style: TextStyle(fontSize: 11, color: XgTheme.textSub),
                     ),
                   ],
@@ -227,12 +239,23 @@ class _InsightsPageState extends State<InsightsPage> {
               ),
             ],
             const SizedBox(height: 20),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                '逐篇解读回看',
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: XgTheme.textMain),
+              ),
+            ),
+            const SizedBox(height: 8),
             if (state.analyses.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(
                   child: Text(
-                    '还没有情绪解读。在时间轴点开任意日记，选择「AI 解读」。',
+                    '还没有逐篇解读。在时间轴任意日记点「读懂这篇」，本地引擎会给出白话解释。',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: XgTheme.textSub),
                   ),
