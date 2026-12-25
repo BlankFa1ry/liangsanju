@@ -141,7 +141,7 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      '写下几句后点这里，自动判断整体心情与情绪坐标',
+                      '边写边自动识别，也可点这里重新判断',
                       style: TextStyle(fontSize: 11, color: XgTheme.textSub),
                     ),
                   ],

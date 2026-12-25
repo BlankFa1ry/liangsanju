@@ -244,7 +244,7 @@ void main() {
       await settle(tester);
       final field = tester.widget<TextField>(find.byType(TextField).first);
       expect(field.controller!.text, contains(SelfCare.writingPrompts.first));
-      expect(find.text('留一句给未来的自己'), findsOneWidget);
+      expect(find.text('补充：标签（可选）'), findsOneWidget);
     });
 
     testWidgets('急救练习完成后「对我有用」写入本地反馈', (tester) async {
@@ -282,7 +282,7 @@ void main() {
       expect(feedback.helpful['grounding54321'], 1);
     });
 
-    testWidgets('勾选「留一句给未来的自己」后保存会写入自有心语池', (tester) async {
+    testWidgets('保存后弹窗选「留一句给未来」会写入自有心语池', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(() {
@@ -302,9 +302,13 @@ void main() {
         find.byType(TextField).first,
         '今天给自己煮了一杯热茶。慢慢坐下来，心里松了一点。',
       );
-      await tester.tap(find.text('留一句给未来的自己'));
       await settle(tester);
       await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(find.text('给未来的自己留一句？'), findsOneWidget);
+      expect(find.text('留一句给未来'), findsOneWidget);
+      expect(find.text('不用了，返回'), findsOneWidget);
+      await tester.tap(find.text('留一句给未来'));
       await settle(tester);
       expect(state.savedQuotes, isNotEmpty);
       expect(state.savedQuotes.first, '今天给自己煮了一杯热茶');

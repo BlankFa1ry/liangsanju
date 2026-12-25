@@ -369,7 +369,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       leading: const Icon(Icons.refresh_outlined,
                           color: XgTheme.primary),
                       title: const Text('重新校准定时闹钟'),
-                      subtitle: const Text('换机、重启或关闭电池优化后点一次'),
+                      subtitle: const Text('换机、重启后点一次'),
                       onTap: () async {
                         final msg = await state.setReminder(
                           enabled: true,
@@ -393,7 +393,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         final s = snap.data ?? const {};
                         final notif = s['notificationsEnabled'] == true;
                         final exact = s['exactAllowed'] == true;
-                        final batt = s['batteryOptimizationIgnored'] != false;
                         final nativeOn = s['enabled'] == true;
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,7 +408,6 @@ class _SettingsPageState extends State<SettingsPage> {
                             _StatusLine('系统通知权限', notif),
                             _StatusLine('原生闹钟已启用', nativeOn),
                             _StatusLine('精确闹钟权限', exact),
-                            _StatusLine('电池优化白名单', batt),
                             const SizedBox(height: 8),
                             Wrap(
                               spacing: 8,
@@ -430,15 +428,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                       _refreshReminderStatus(state);
                                     },
                                     child: const Text('授权精确闹钟'),
-                                  ),
-                                if (!batt)
-                                  OutlinedButton(
-                                    onPressed: () async {
-                                      await state
-                                          .openBatteryOptimizationSettings();
-                                      _refreshReminderStatus(state);
-                                    },
-                                    child: const Text('关闭电池优化'),
                                   ),
                               ],
                             ),
@@ -465,7 +454,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     leading: const Icon(Icons.tune_outlined,
                         color: XgTheme.primary),
                     title: const Text('通知系统设置'),
-                    subtitle: const Text('国产手机若收不到提醒，可在此检查权限与电池优化'),
+                    subtitle: const Text(
+                        '国产手机若收不到提醒，可在此检查通知权限；必要时在系统设置中允许心光后台运行'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () async {
                       await state.openNotificationSettings();
@@ -639,7 +629,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '${XgConstants.disclaimer}\n\n心光 V3.6.0 · 本地优先 · 无账号无云端 · MIT 开源',
+                '${XgConstants.disclaimer}\n\n心光 V3.7.0 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: const TextStyle(
                     fontSize: 11, height: 1.7, color: XgTheme.textSub),
               ),

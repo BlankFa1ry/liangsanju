@@ -16,7 +16,35 @@ import 'editor_page.dart';
 /// 无 locale 依赖的中文月日格式，避免 release 包出现 LocaleDataException 灰屏。
 String _monthDay(DateTime time) => '${time.month}月${time.day}日';
 
-/// 时间轴首页：顶部今日心语 + 全文检索 + 情绪/标签筛选 + 日记时间轴。
+/// 按天分组标题（今天 / 昨天 / 月日 周几），不依赖 intl 本地化。
+String _dayHeading(DateTime day) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final diff = today.difference(day).inDays;
+  if (diff == 0) return '今天 · ${_monthDay(day)}';
+  if (diff == 1) return '昨天 · ${_monthDay(day)}';
+  const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+  return '${_monthDay(day)} 周${weekdays[day.weekday - 1]}';
+}
+
+class _DayGroupData {
+  final DateTime day;
+  final List<Diary> diaries;
+
+  const _DayGroupData(this.day, this.diaries);
+}
+
+List<_DayGroupData> _groupByDay(List<Diary> diaries) {
+  final map = <DateTime, List<Diary>>{};
+  for (final d in diaries) {
+    final day = DateTime(d.createdTime.year, d.createdTime.month, d.createdTime.day);
+    map.putIfAbsent(day, () => []).add(d);
+  }
+  final keys = map.keys.toList()..sort((a, b) => b.compareTo(a));
+  return [for (final k in keys) _DayGroupData(k, map[k]!)];
+}
+
+/// 时间轴首页：顶部今日心语 + 全文检索 + 情绪/标签筛选 + 按天折叠的日记时间轴。
 class TimelinePage extends StatelessWidget {
   const TimelinePage({super.key});
 
@@ -30,6 +58,7 @@ class TimelinePage extends StatelessWidget {
           );
         }
         final diaries = state.filteredDiaries;
+        final groups = _groupByDay(diaries);
         return ListView(
           padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
           children: [
@@ -46,13 +75,18 @@ class TimelinePage extends StatelessWidget {
                 },
               )
             else
-              for (final diary in diaries)
-                _DiaryTile(
-                  diary: diary,
-                  hasAnalysis: state.analysisFor(diary.id) != null,
+              for (var i = 0; i < groups.length; i++) ...[
+                if (i > 0) const SizedBox(height: 6),
+                _DayGroup(
+                  key: ValueKey<String>(
+                      '${groups[i].day.millisecondsSinceEpoch}'
+                      '-${state.hasActiveFilter}'),
+                  data: groups[i],
+                  initiallyExpanded: state.hasActiveFilter || i == 0,
                   searchQuery: state.searchQuery,
                   state: state,
                 ),
+              ],
           ],
         );
       },
@@ -485,6 +519,93 @@ class _HighlightText extends StatelessWidget {
         style: TextStyle(fontSize: fontSize, height: height, color: XgTheme.textMain),
         children: spans,
       ),
+    );
+  }
+}
+
+/// V3.7：按天分组折叠，默认展开最近一天，其余一天一行；有筛选时全部展开。
+class _DayGroup extends StatefulWidget {
+  final _DayGroupData data;
+  final bool initiallyExpanded;
+  final String searchQuery;
+  final AppState state;
+
+  const _DayGroup({
+    super.key,
+    required this.data,
+    required this.initiallyExpanded,
+    required this.searchQuery,
+    required this.state,
+  });
+
+  @override
+  State<_DayGroup> createState() => _DayGroupState();
+}
+
+class _DayGroupState extends State<_DayGroup> {
+  late bool _expanded = widget.initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final avg = widget.data.diaries
+            .map((d) => d.moodScore)
+            .reduce((a, b) => a + b) /
+        widget.data.diaries.length;
+    final color = XgTheme.moodColor(avg.round());
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 16, 6),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration:
+                        BoxDecoration(color: color, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    _dayHeading(widget.data.day),
+                    style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: XgTheme.textMain),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${widget.data.diaries.length} 篇',
+                    style:
+                        const TextStyle(fontSize: 11, color: XgTheme.textSub),
+                  ),
+                  const Spacer(),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: XgMotion.duration(context, XgMotion.fast),
+                    curve: XgMotion.standard,
+                    child: const Icon(Icons.keyboard_arrow_down,
+                        size: 18, color: XgTheme.textSub),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_expanded)
+          for (final diary in widget.data.diaries)
+            _DiaryTile(
+              diary: diary,
+              hasAnalysis: widget.state.analysisFor(diary.id) != null,
+              searchQuery: widget.searchQuery,
+              state: widget.state,
+            ),
+      ],
     );
   }
 }

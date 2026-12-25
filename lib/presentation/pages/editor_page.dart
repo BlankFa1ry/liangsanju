@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -15,8 +17,9 @@ import '../widgets/detect_emotion_bar.dart';
 import '../widgets/emotion_picker.dart';
 import '../widgets/mood_selector.dart';
 
-/// 日记编辑页：正文 → 按正文识别 → 只读整体心情 → 一次性情绪选择 → 可选标签。
+/// 日记编辑页：正文 → 按正文识别（自动/手动）→ 只读整体心情 → 一次性情绪选择 → 可选补充标签。
 /// 1~5 级整体评分完全由正文识别/所选情绪自动推断，仅作展示与时间轴筛选口径。
+/// V3.7 减压：正文停顿自动识别，标签默认折叠，「留一句给未来的自己」移到保存后弹窗。
 class EditorPage extends StatefulWidget {
   final Diary? diary;
 
@@ -40,14 +43,18 @@ class _EditorPageState extends State<EditorPage> {
   late int _arousal;
   final TextEditingController _customTagCtrl = TextEditingController();
   bool _saving = false;
-  // V3.6：写作引导默认折叠，不增加日常记录成本；「留一句给未来的自己」复用自有心语池。
+  // V3.6：写作引导默认折叠，不增加日常记录成本。
   bool _showPrompts = false;
-  bool _keepForFuture = false;
+  // V3.7：标签默认折叠；正文停顿自动识别，用户手改过情绪后不再自动覆盖。
+  bool _showTags = false;
+  bool _userTouchedEmotions = false;
+  Timer? _autoDetectTimer;
 
   @override
   void initState() {
     super.initState();
     _contentCtrl = TextEditingController(text: widget.diary?.content ?? '');
+    _contentCtrl.addListener(_onContentChanged);
     _moodScore = widget.diary?.moodScore ?? 3;
     _tags = Set<String>.from(widget.diary?.tags ?? const []);
     _emotions = Set<String>.from(widget.diary?.emotions ?? const []);
@@ -66,9 +73,36 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   void dispose() {
+    _autoDetectTimer?.cancel();
     _contentCtrl.dispose();
     _customTagCtrl.dispose();
     super.dispose();
+  }
+
+  /// 正文停顿 1.2 秒后静默识别一次：情绪不好时连「按正文识别」也不必点。
+  /// 用户手动改过大方向/细项词后停止自动覆盖，按钮仍可随时手动重算。
+  void _onContentChanged() {
+    _autoDetectTimer?.cancel();
+    if (_userTouchedEmotions) return;
+    final text = _contentCtrl.text.trim();
+    if (text.length < 4) return;
+    _autoDetectTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (!mounted || _userTouchedEmotions) return;
+      final latest = _contentCtrl.text.trim();
+      if (latest.length < 4) return;
+      final result = LocalEmotion.assess(
+        latest,
+        moodScore: _moodScore,
+        seed: 'draft|$latest',
+      );
+      setState(() {
+        _macroKey = result.macroKey;
+        _emotions = result.topEmotions.take(3).toSet();
+        _valence = result.analysis.valence ?? 50;
+        _arousal = result.analysis.arousal ?? 45;
+        _moodScore = ((_valence - 10) / 20).round().clamp(1, 5);
+      });
+    });
   }
 
   /// 大方向/具体词变化时，自动同步 1~5 级评分，保证筛选口径一致。
@@ -124,19 +158,9 @@ class _EditorPageState extends State<EditorPage> {
         valence: valence,
         arousal: arousal,
       );
-      if (_keepForFuture && state.personalQuoteFor(saved.id) == null) {
-        final candidates = QuoteSelector.extractCandidates(text);
-        if (candidates.isNotEmpty) {
-          try {
-            await state.savePersonalQuote(
-              diaryId: saved.id,
-              text: candidates.first,
-            );
-          } catch (_) {
-            // 抽句不满足心语长度时静默跳过，不影响日记保存。
-          }
-        }
-      }
+      if (!mounted) return;
+      // V3.7：保存已完成，再温和问一句是否额外留作心语，避免把「留一句」误读成保存条件。
+      await _askKeepForFuture(context, state, saved);
       if (!mounted) return;
       if (config.autoAnalyze && config.isConfigured) {
         await showAnalyzeFlow(context, saved);
@@ -144,6 +168,95 @@ class _EditorPageState extends State<EditorPage> {
       if (mounted) Navigator.pop(context);
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _askKeepForFuture(
+    BuildContext context,
+    AppState state,
+    Diary saved,
+  ) async {
+    if (state.personalQuoteFor(saved.id) != null) return;
+    final candidates = QuoteSelector.extractCandidates(saved.content);
+    if (candidates.isEmpty) return;
+    var picked = candidates.first;
+    final keep = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('给未来的自己留一句？'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '日记已经保存好了。挑一句存进「我的心语」，'
+                '以后会偶尔回到主屏和桌面，像一份小惊喜。',
+                style: TextStyle(fontSize: 13, height: 1.6, color: XgTheme.textSub),
+              ),
+              const SizedBox(height: 12),
+              for (final item in candidates.take(3))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setLocal(() => picked = item),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: picked == item
+                            ? XgTheme.primarySoft
+                            : XgTheme.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: picked == item
+                              ? XgTheme.primary
+                              : XgTheme.divider,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            picked == item
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            size: 16,
+                            color: XgTheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              item,
+                              style: const TextStyle(
+                                  fontSize: 12, color: XgTheme.textMain),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('不用了，返回'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('留一句给未来'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (keep != true || !mounted) return;
+    try {
+      await state.savePersonalQuote(diaryId: saved.id, text: picked);
+    } catch (_) {
+      // 抽句不满足心语长度时静默跳过，不影响已保存的日记。
     }
   }
 
@@ -177,7 +290,7 @@ class _EditorPageState extends State<EditorPage> {
             TextField(
               controller: _contentCtrl,
               maxLines: null,
-              minLines: 7,
+              minLines: 5,
               style: const TextStyle(
                 fontSize: 15,
                 height: 1.75,
@@ -268,10 +381,14 @@ class _EditorPageState extends State<EditorPage> {
               valence: _valence,
               arousal: _arousal,
               onMacroChanged: (v) => setState(() {
+                _userTouchedEmotions = true;
+                _autoDetectTimer?.cancel();
                 _macroKey = v;
                 _syncMoodFromEmotion(v, _emotions);
               }),
               onEmotionsChanged: (v) => setState(() {
+                _userTouchedEmotions = true;
+                _autoDetectTimer?.cancel();
                 _emotions = v;
                 _syncMoodFromEmotion(_macroKey, v);
               }),
@@ -279,115 +396,130 @@ class _EditorPageState extends State<EditorPage> {
               onArousalChanged: (v) => setState(() => _arousal = v),
             ),
             const SizedBox(height: 20),
-            const Text(
-              '标签（可选）',
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: XgTheme.textMain),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final tag in XgConstants.quickTags)
-                  ChoiceChip(
-                    label: Text('#$tag'),
-                    selected: _tags.contains(tag),
-                    showCheckmark: false,
-                    labelStyle: TextStyle(
-                      fontSize: 12,
-                      color: _tags.contains(tag)
-                          ? Colors.white
-                          : XgTheme.textSub,
-                    ),
-                    selectedColor: XgTheme.primary,
-                    backgroundColor: XgTheme.surface,
-                    side: BorderSide(
-                      color: _tags.contains(tag)
-                          ? XgTheme.primary
-                          : XgTheme.divider,
-                    ),
-                    onSelected: (sel) => setState(() {
-                      if (sel) {
-                        _tags.add(tag);
-                      } else {
-                        _tags.remove(tag);
-                      }
-                    }),
-                  ),
-                for (final tag in _tags.where(
-                    (t) => !XgConstants.quickTags.contains(t)))
-                  InputChip(
-                    label: Text('#$tag'),
-                    onDeleted: () => setState(() => _tags.remove(tag)),
-                    labelStyle: const TextStyle(
-                        fontSize: 12, color: XgTheme.primary),
-                    backgroundColor: XgTheme.primarySoft,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _customTagCtrl,
-                    textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(
-                      hintText: '自定义标签，回车添加',
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
-                    onSubmitted: (_) => _addCustomTag(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: _addCustomTag,
-                  child: const Text('添加'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            InkWell(
-              onTap: () => setState(() => _keepForFuture = !_keepForFuture),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-                child: Row(
-                  children: [
-                    Icon(
-                      _keepForFuture
-                          ? Icons.check_box
-                          : Icons.check_box_outline_blank,
-                      size: 20,
-                      color: XgTheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+            // V3.7：标签默认折叠，情绪低落时不必再面对一整片可选控件。
+            AnimatedContainer(
+              duration: XgMotion.duration(context, XgMotion.fast),
+              curve: XgMotion.standard,
+              decoration: BoxDecoration(
+                color: XgTheme.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: XgTheme.divider),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => setState(() => _showTags = !_showTags),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      child: Row(
                         children: [
-                          Text(
-                            '留一句给未来的自己',
-                            style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: XgTheme.textMain),
+                          const Icon(Icons.label_outline,
+                              size: 16, color: XgTheme.primary),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _tags.isEmpty
+                                  ? '补充：标签（可选）'
+                                  : '补充：标签（已选 ${_tags.length}）',
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: XgTheme.textMain),
+                            ),
                           ),
-                          SizedBox(height: 2),
-                          Text(
-                            '从这篇里挑一句存进「我的心语」，日后随机出现',
-                            style:
-                                TextStyle(fontSize: 11, color: XgTheme.textSub),
+                          Icon(
+                            _showTags
+                                ? Icons.keyboard_arrow_up
+                                : Icons.keyboard_arrow_down,
+                            size: 18,
+                            color: XgTheme.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_showTags) ...[
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
+                      child: Text(
+                        '标记「工作 / 睡眠」等场景，洞察页会据此复盘哪些场景常伴随哪些情绪；不填完全不影响使用。',
+                        style:
+                            TextStyle(fontSize: 11, height: 1.5, color: XgTheme.textSub),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final tag in XgConstants.quickTags)
+                            ChoiceChip(
+                              label: Text('#$tag'),
+                              selected: _tags.contains(tag),
+                              showCheckmark: false,
+                              labelStyle: TextStyle(
+                                fontSize: 12,
+                                color: _tags.contains(tag)
+                                    ? Colors.white
+                                    : XgTheme.textSub,
+                              ),
+                              selectedColor: XgTheme.primary,
+                              backgroundColor: XgTheme.background,
+                              side: BorderSide(
+                                color: _tags.contains(tag)
+                                    ? XgTheme.primary
+                                    : XgTheme.divider,
+                              ),
+                              onSelected: (sel) => setState(() {
+                                if (sel) {
+                                  _tags.add(tag);
+                                } else {
+                                  _tags.remove(tag);
+                                }
+                              }),
+                            ),
+                          for (final tag in _tags.where(
+                              (t) => !XgConstants.quickTags.contains(t)))
+                            InputChip(
+                              label: Text('#$tag'),
+                              onDeleted: () => setState(() => _tags.remove(tag)),
+                              labelStyle: const TextStyle(
+                                  fontSize: 12, color: XgTheme.primary),
+                              backgroundColor: XgTheme.primarySoft,
+                            ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _customTagCtrl,
+                              textInputAction: TextInputAction.done,
+                              decoration: const InputDecoration(
+                                hintText: '自定义标签，回车添加',
+                                contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 10),
+                              ),
+                              onSubmitted: (_) => _addCustomTag(),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: _addCustomTag,
+                            child: const Text('添加'),
                           ),
                         ],
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
             ),
           ],

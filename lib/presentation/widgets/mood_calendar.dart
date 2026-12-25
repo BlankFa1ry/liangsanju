@@ -94,7 +94,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
             ),
             const SizedBox(height: 6),
             const Text(
-              '颜色对应当天心情，浅灰为未记录；点一天可回看当天写了什么',
+              '颜色对应当天心情（当天多篇取平均），浅灰为未记录；点一天可回看当天写了什么',
               style: TextStyle(fontSize: 11, color: XgTheme.textSub),
             ),
             const SizedBox(height: 12),
@@ -148,8 +148,8 @@ class _MoodCalendarState extends State<MoodCalendar> {
                       duration: const Duration(milliseconds: 180),
                       decoration: BoxDecoration(
                         color: color == null
-                            ? XgTheme.background
-                            : color.withValues(alpha: 0.24),
+                            ? const Color(0xFFF0EDE8)
+                            : color.withValues(alpha: 0.28),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: isSelected

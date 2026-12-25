@@ -262,14 +262,17 @@ object DailyReminder {
 
     fun openBatteryOptimizationSettings(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            try {
-                context.startActivity(
-                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                        .setData(Uri.parse("package:${context.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-                return true
-            } catch (_: Exception) {
+            // 部分国产 ROM 不支持 ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS，
+            // 会静默忽略而不是抛异常；先 resolveActivity 再决定是否使用，避免按钮「点了没反应」。
+            val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                .setData(Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (direct.resolveActivity(context.packageManager) != null) {
+                try {
+                    context.startActivity(direct)
+                    return true
+                } catch (_: Exception) {
+                }
             }
             try {
                 context.startActivity(

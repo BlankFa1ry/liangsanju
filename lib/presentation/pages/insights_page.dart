@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/motion.dart';
 import '../../core/self_understanding.dart';
 import '../../core/theme.dart';
 import '../../domain/entities.dart';
@@ -25,6 +26,39 @@ class _InsightsPageState extends State<InsightsPage> {
     final start = DateTime.fromMillisecondsSinceEpoch(weekStart);
     final end = start.add(const Duration(days: 6));
     return '${start.month}月${start.day}日–${end.month}月${end.day}日';
+  }
+
+  /// 当前自然周（周一至周日）的显示区间，避免「本周」含糊不清。
+  static String _currentWeekRange() {
+    final now = DateTime.now();
+    final monday = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: now.weekday - 1));
+    return _weekRange(monday.millisecondsSinceEpoch);
+  }
+
+  static String _weekTag(int weekStart) {
+    final now = DateTime.now();
+    final thisMonday = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: now.weekday - 1));
+    final target = DateTime.fromMillisecondsSinceEpoch(weekStart);
+    final diff = thisMonday.difference(target).inDays ~/ 7;
+    if (diff == 0) return '本周';
+    if (diff == 1) return '上周';
+    return '';
+  }
+
+  /// 把逐篇解读按自然周（周一为起点）分组，最新周在前。
+  static List<(int, List<AiAnalysis>)> _groupAnalysesByWeek(
+      List<AiAnalysis> analyses) {
+    final map = <int, List<AiAnalysis>>{};
+    for (final item in analyses) {
+      final time = DateTime.fromMillisecondsSinceEpoch(item.createdAt);
+      final monday = DateTime(time.year, time.month, time.day)
+          .subtract(Duration(days: time.weekday - 1));
+      map.putIfAbsent(monday.millisecondsSinceEpoch, () => []).add(item);
+    }
+    final keys = map.keys.toList()..sort((a, b) => b.compareTo(a));
+    return [for (final k in keys) (k, map[k]!)];
   }
 
   Future<void> _confirmDelete(
@@ -64,7 +98,8 @@ class _InsightsPageState extends State<InsightsPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('生成本周情绪周报？'),
         content: Text(
-          '将把本周（周一至今）日记摘要（每条最多 80 字）发送到你配置的接口：\n'
+          '本周指 ${_currentWeekRange()}（周一至周日），'
+          '将把本周已写日记的摘要（每条最多 80 字）发送到你配置的接口：\n'
           '${state.aiConfig.completionsUrl}\n\n'
           '同一周重复生成会覆盖旧版周报；未配置接口时仅生成本地统计周报，不联网。',
           style: const TextStyle(fontSize: 13, height: 1.6),
@@ -128,6 +163,7 @@ class _InsightsPageState extends State<InsightsPage> {
             child: CircularProgressIndicator(color: XgTheme.primary),
           );
         }
+        final weeks = _groupAnalysesByWeek(state.analyses);
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
@@ -175,9 +211,11 @@ class _InsightsPageState extends State<InsightsPage> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      '按自然周由本地统计篇数与均分；只有授权后才把摘要发给自配接口润色，不授权则绝不联网。',
-                      style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+                    Text(
+                      '本周指周一至周日（${_currentWeekRange()}），'
+                      '按本地统计篇数与均分；只有授权后才把摘要发给自配接口润色，'
+                      '不授权则绝不联网。同一周重复生成会覆盖旧版。',
+                      style: const TextStyle(fontSize: 11, color: XgTheme.textSub),
                     ),
                   ],
                 ),
@@ -197,6 +235,7 @@ class _InsightsPageState extends State<InsightsPage> {
                           Expanded(
                             child: Text(
                               '${_weekRange(report.weekStart)}'
+                              '${_weekTag(report.weekStart).isEmpty ? '' : ' · ${_weekTag(report.weekStart)}'}'
                               ' · ${report.diaryCount} 篇 · 均分 ${report.averageMood.toStringAsFixed(1)}',
                               style: const TextStyle(
                                   fontSize: 11, color: XgTheme.textSub),
@@ -262,48 +301,128 @@ class _InsightsPageState extends State<InsightsPage> {
                 ),
               )
             else
-              for (final item in state.analyses) ...[
-                Card(
-                  margin: const EdgeInsets.symmetric(vertical: 6),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          DateFormat('M月d日 HH:mm').format(
-                            DateTime.fromMillisecondsSinceEpoch(item.createdAt),
-                          ),
-                          style: const TextStyle(
-                              fontSize: 11, color: XgTheme.textSub),
-                        ),
-                        if (state.diaries
-                            .where((d) => d.id == item.diaryId)
-                            .isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            state.diaries
-                                .firstWhere((d) => d.id == item.diaryId)
-                                .content,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              height: 1.5,
-                              color: XgTheme.textSub,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        AnalysisCard(analysis: item),
-                      ],
-                    ),
-                  ),
+              for (var i = 0; i < weeks.length; i++) ...[
+                if (i > 0) const SizedBox(height: 6),
+                _InsightWeekGroup(
+                  key: ValueKey<int>(weeks[i].$1),
+                  weekStart: weeks[i].$1,
+                  items: weeks[i].$2,
+                  diaries: state.diaries,
+                  initiallyExpanded: i == 0,
+                  weekRange: _weekRange(weeks[i].$1),
+                  weekTag: _weekTag(weeks[i].$1),
                 ),
               ],
           ],
         );
       },
+    );
+  }
+}
+
+/// V3.7：洞察页逐篇解读按周折叠，默认展开最近一周，避免长列表一路下滑。
+class _InsightWeekGroup extends StatefulWidget {
+  final int weekStart;
+  final List<AiAnalysis> items;
+  final List<Diary> diaries;
+  final bool initiallyExpanded;
+  final String weekRange;
+  final String weekTag;
+
+  const _InsightWeekGroup({
+    super.key,
+    required this.weekStart,
+    required this.items,
+    required this.diaries,
+    required this.initiallyExpanded,
+    required this.weekRange,
+    required this.weekTag,
+  });
+
+  @override
+  State<_InsightWeekGroup> createState() => _InsightWeekGroupState();
+}
+
+class _InsightWeekGroupState extends State<_InsightWeekGroup> {
+  late bool _expanded = widget.initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            child: Row(
+              children: [
+                Icon(Icons.date_range_outlined,
+                    size: 15, color: XgTheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${widget.weekRange}'
+                    '${widget.weekTag.isEmpty ? '' : ' · ${widget.weekTag}'}'
+                    ' · ${widget.items.length} 篇解读',
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: XgTheme.textMain),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _expanded ? 0.5 : 0,
+                  duration: XgMotion.duration(context, XgMotion.fast),
+                  child: const Icon(Icons.keyboard_arrow_down,
+                      size: 18, color: XgTheme.textSub),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_expanded)
+          for (final item in widget.items) ...[
+            Card(
+              margin: const EdgeInsets.symmetric(vertical: 6),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      DateFormat('M月d日 HH:mm').format(
+                        DateTime.fromMillisecondsSinceEpoch(item.createdAt),
+                      ),
+                      style: const TextStyle(
+                          fontSize: 11, color: XgTheme.textSub),
+                    ),
+                    if (widget.diaries
+                        .where((d) => d.id == item.diaryId)
+                        .isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.diaries
+                            .firstWhere((d) => d.id == item.diaryId)
+                            .content,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          height: 1.5,
+                          color: XgTheme.textSub,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    AnalysisCard(analysis: item),
+                  ],
+                ),
+              ),
+            ),
+          ],
+      ],
     );
   }
 }
