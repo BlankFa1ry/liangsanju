@@ -61,8 +61,10 @@ void main() {
     test('维度白话化覆盖舒服与力气两端', () {
       expect(SelfUnderstanding.comfortLabel(20), '心里不太舒服');
       expect(SelfUnderstanding.comfortLabel(80), '心里挺舒服');
-      expect(SelfUnderstanding.energyLabel(20), '没什么力气');
-      expect(SelfUnderstanding.energyLabel(80), '身体绷得有点紧');
+      expect(SelfUnderstanding.energyLabel(20, valence: 25), '没什么力气');
+      expect(SelfUnderstanding.energyLabel(80, valence: 25), '身体绷得有点紧');
+      expect(SelfUnderstanding.energyLabel(80, valence: 82), '亮起来、节奏偏快');
+      expect(SelfUnderstanding.energyLabel(20, valence: 82), '比较松弛');
     });
 
     test('情绪—场景共现：至少 2 篇且占该场景一半以上才展示', () {

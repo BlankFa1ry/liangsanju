@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/emotion_model.dart';
+import '../../core/emotion_scale.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 
@@ -20,6 +21,8 @@ class EmotionPicker extends StatelessWidget {
   final ValueChanged<Set<String>> onEmotionsChanged;
   final ValueChanged<int> onValenceChanged;
   final ValueChanged<int> onArousalChanged;
+  /// V3.8：区分「引擎自动识别填入」与「用户手动点选」，避免文案误导。
+  final bool autoDetected;
 
   const EmotionPicker({
     super.key,
@@ -33,6 +36,7 @@ class EmotionPicker extends StatelessWidget {
     required this.onEmotionsChanged,
     required this.onValenceChanged,
     required this.onArousalChanged,
+    this.autoDetected = false,
   });
 
   /// 纯函数：由大方向与具体词一次性换算 Russell 坐标，无需用户再回答任何问题。
@@ -63,16 +67,10 @@ class EmotionPicker extends StatelessWidget {
     );
   }
 
-  /// 把抽象坐标翻译成一句人话。
-  static String describe(int valence, int arousal) {
-    final vText = valence >= 68
-        ? '轻快'
-        : (valence >= 42 ? '还算平' : '有点沉');
-    final aText = arousal >= 66
-        ? '有点紧绷'
-        : (arousal >= 36 ? '缓急适中' : '比较松弛');
-    return '$vText · $aText';
-  }
+  /// 把抽象坐标翻译成一句人话；V3.8 统一委托 EmotionScale，
+  /// 高唤醒正效价不再误写成「有点紧绷」。
+  static String describe(int valence, int arousal) =>
+      EmotionScale.describe(valence, arousal);
 
   void _apply(String? nextMacro, Set<String> nextEmotions) {
     final coords = deriveCoordinates(
@@ -175,7 +173,8 @@ class EmotionPicker extends StatelessWidget {
                     ? (activeMacro == null
                         ? '也可以直接挑具体的感受（最多 6 个，可跨类多选）'
                         : '${activeMacro.label} · 再挑更贴切的词（可不选，最多 6 个）')
-                    : '已选 ${selected.length} 个：'
+                    : '${autoDetected ? '识别到' : '已选'} ${selected.length} 个'
+                        '${autoDetected ? '（自动）' : ''}：'
                         '${selected.map(EmotionCatalog.labelOf).join(' · ')}',
                 style: const TextStyle(
                     fontSize: 12,

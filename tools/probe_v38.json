@@ -1,0 +1,1343 @@
+[
+  {
+    "text": "我太开心了 好开心呀",
+    "valence": 91,
+    "arousal": 71,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "开心",
+      "好开心"
+    ],
+    "confidence": 1.0,
+    "intensity": 62,
+    "scores": {
+      "joy": 3.5999999999999996
+    }
+  },
+  {
+    "text": "今天特别开心",
+    "valence": 79,
+    "arousal": 62,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "开心"
+    ],
+    "confidence": 0.65,
+    "intensity": 48,
+    "scores": {
+      "joy": 1.9500000000000002
+    }
+  },
+  {
+    "text": "今天有点开心",
+    "valence": 69,
+    "arousal": 56,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "轻快 · 缓急适中",
+    "oneLine": "心里挺舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [
+      "有点开心"
+    ],
+    "confidence": 0.4116666666666666,
+    "intensity": 37,
+    "scores": {
+      "joy": 1.2349999999999999
+    }
+  },
+  {
+    "text": "今天很开心",
+    "valence": 85,
+    "arousal": 66,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "开心"
+    ],
+    "confidence": 0.8125,
+    "intensity": 54,
+    "scores": {
+      "joy": 2.4375
+    }
+  },
+  {
+    "text": "开心",
+    "valence": 76,
+    "arousal": 61,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "开心"
+    ],
+    "confidence": 0.5,
+    "intensity": 43,
+    "scores": {
+      "joy": 1.5
+    }
+  },
+  {
+    "text": "特别焦虑，睡不着",
+    "valence": 20,
+    "arousal": 80,
+    "label": "焦虑",
+    "emotions": [
+      "anxiety"
+    ],
+    "topEmotions": [
+      "anxiety"
+    ],
+    "macro": "tense",
+    "coping": "先稳住身体，再拆开问题",
+    "describe": "有点沉 · 身体绷得有点紧",
+    "oneLine": "心里不太舒服、身体绷得有点紧 → 先让身体慢下来，再处理事情。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "特别焦虑",
+      "睡不着"
+    ],
+    "confidence": 1.0,
+    "intensity": 63,
+    "scores": {
+      "anxiety": 3.112
+    }
+  },
+  {
+    "text": "有点焦虑",
+    "valence": 35,
+    "arousal": 65,
+    "label": "焦虑",
+    "emotions": [
+      "anxiety"
+    ],
+    "topEmotions": [
+      "anxiety"
+    ],
+    "macro": "tense",
+    "coping": "先稳住身体，再拆开问题",
+    "describe": "有点沉 · 身体绷得有点紧",
+    "oneLine": "心里不太舒服、身体绷得有点紧 → 先让身体慢下来，再处理事情。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "焦虑"
+    ],
+    "confidence": 0.3733333333333333,
+    "intensity": 39,
+    "scores": {
+      "anxiety": 1.1199999999999999
+    }
+  },
+  {
+    "text": "一点也不焦虑，反而挺踏实的",
+    "valence": 71,
+    "arousal": 36,
+    "label": "踏实",
+    "emotions": [
+      "trust"
+    ],
+    "topEmotions": [
+      "trust",
+      "calm"
+    ],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "轻快 · 比较松弛",
+    "oneLine": "心里挺舒服、比较松弛 → 就这样待一会儿，不必打扰它。",
+    "energy": "比较松弛",
+    "cues": [
+      "不焦虑",
+      "踏实"
+    ],
+    "confidence": 1.0,
+    "intensity": 50,
+    "scores": {
+      "calm": 0.7200000000000001,
+      "trust": 3.3598800000000004
+    }
+  },
+  {
+    "text": "今天一点也不开心",
+    "valence": 34,
+    "arousal": 41,
+    "label": "难过",
+    "emotions": [
+      "sadness"
+    ],
+    "topEmotions": [],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 节奏还算平稳",
+    "oneLine": "心里不太舒服、节奏还算平稳 → 先补一点休息，不必急着振作。",
+    "energy": "缓急适中",
+    "cues": [
+      "不开心"
+    ],
+    "confidence": 0.65,
+    "intensity": 38,
+    "scores": {}
+  },
+  {
+    "text": "其实没那么难过了，慢慢缓过来了",
+    "valence": 66,
+    "arousal": 34,
+    "label": "释然",
+    "emotions": [
+      "relief",
+      "calm"
+    ],
+    "topEmotions": [
+      "relief",
+      "calm"
+    ],
+    "macro": "light",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "轻快 · 比较松弛",
+    "oneLine": "心里挺舒服、比较松弛 → 就这样待一会儿，不必打扰它。",
+    "energy": "比较松弛",
+    "cues": [
+      "不难过",
+      "慢慢",
+      "缓过来了"
+    ],
+    "confidence": 1.0,
+    "intensity": 49,
+    "scores": {
+      "calm": 0.756,
+      "relief": 1.4580000000000002
+    }
+  },
+  {
+    "text": "不难过",
+    "valence": 60,
+    "arousal": 48,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [
+      "不难过"
+    ],
+    "confidence": 0.5333333333333333,
+    "intensity": 34,
+    "scores": {}
+  },
+  {
+    "text": "不难受",
+    "valence": 58,
+    "arousal": 46,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [
+      "不难受"
+    ],
+    "confidence": 0.43333333333333335,
+    "intensity": 30,
+    "scores": {}
+  },
+  {
+    "text": "不累",
+    "valence": 50,
+    "arousal": 45,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [],
+    "confidence": 0.0,
+    "intensity": 20,
+    "scores": {}
+  },
+  {
+    "text": "不害怕",
+    "valence": 61,
+    "arousal": 38,
+    "label": "踏实",
+    "emotions": [
+      "trust"
+    ],
+    "topEmotions": [
+      "trust"
+    ],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [
+      "不害怕"
+    ],
+    "confidence": 0.5333333333333333,
+    "intensity": 36,
+    "scores": {
+      "trust": 0.7200000000000001
+    }
+  },
+  {
+    "text": "不生气",
+    "valence": 60,
+    "arousal": 38,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [
+      "calm"
+    ],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [
+      "不生气"
+    ],
+    "confidence": 0.5333333333333333,
+    "intensity": 35,
+    "scores": {
+      "calm": 0.7200000000000001
+    }
+  },
+  {
+    "text": "没有不开心",
+    "valence": 76,
+    "arousal": 61,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "开心"
+    ],
+    "confidence": 0.5,
+    "intensity": 43,
+    "scores": {
+      "joy": 1.5
+    }
+  },
+  {
+    "text": "不是不累",
+    "valence": 50,
+    "arousal": 45,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [],
+    "confidence": 0.0,
+    "intensity": 20,
+    "scores": {}
+  },
+  {
+    "text": "这件事没有意义",
+    "valence": 50,
+    "arousal": 45,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [],
+    "confidence": 0.0,
+    "intensity": 20,
+    "scores": {}
+  },
+  {
+    "text": "今天做了件特别有意义的事",
+    "valence": 50,
+    "arousal": 45,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [],
+    "confidence": 0.0,
+    "intensity": 20,
+    "scores": {}
+  },
+  {
+    "text": "我特别兴奋，心跳都快了",
+    "valence": 81,
+    "arousal": 71,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "兴奋"
+    ],
+    "confidence": 0.5333333333333333,
+    "intensity": 49,
+    "scores": {
+      "joy": 1.6
+    }
+  },
+  {
+    "text": "激动得睡不着，太期待明天了",
+    "valence": 56,
+    "arousal": 75,
+    "label": "期待",
+    "emotions": [
+      "anticipation",
+      "anxiety"
+    ],
+    "topEmotions": [
+      "anticipation",
+      "anxiety"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "还算平 · 亮起来、节奏偏快",
+    "oneLine": "说不上舒服不舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "睡不着",
+      "期待"
+    ],
+    "confidence": 1.0,
+    "intensity": 54,
+    "scores": {
+      "anxiety": 1.4,
+      "anticipation": 2.1168
+    }
+  },
+  {
+    "text": "happy 今天超级开心 😄",
+    "valence": 85,
+    "arousal": 69,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "超级开心"
+    ],
+    "confidence": 0.6933333333333334,
+    "intensity": 53,
+    "scores": {
+      "joy": 2.08
+    }
+  },
+  {
+    "text": "好开心呀！！",
+    "valence": 77,
+    "arousal": 63,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "好开心"
+    ],
+    "confidence": 0.5,
+    "intensity": 44,
+    "scores": {
+      "joy": 1.5
+    }
+  },
+  {
+    "text": "明明很努力却还是被否定，心里特别委屈，想哭",
+    "valence": 22,
+    "arousal": 46,
+    "label": "委屈",
+    "emotions": [
+      "wronged",
+      "sadness"
+    ],
+    "topEmotions": [
+      "wronged",
+      "sadness"
+    ],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 节奏还算平稳",
+    "oneLine": "心里不太舒服、节奏还算平稳 → 先补一点休息，不必急着振作。",
+    "energy": "缓急适中",
+    "cues": [
+      "被否定",
+      "特别委屈",
+      "想哭"
+    ],
+    "confidence": 1.0,
+    "intensity": 48,
+    "scores": {
+      "wronged": 4.426399999999999,
+      "sadness": 1.8599999999999999
+    }
+  },
+  {
+    "text": "连着加班三天，累得没力气，只想歇着",
+    "valence": 32,
+    "arousal": 16,
+    "label": "疲惫",
+    "emotions": [
+      "fatigue"
+    ],
+    "topEmotions": [
+      "fatigue"
+    ],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 没什么力气",
+    "oneLine": "心里不太舒服、没什么力气 → 先补一点休息，不必急着振作。",
+    "energy": "比较松弛",
+    "cues": [
+      "没力气",
+      "想歇"
+    ],
+    "confidence": 1.0,
+    "intensity": 57,
+    "scores": {
+      "fatigue": 3.0780000000000003
+    }
+  },
+  {
+    "text": "被催得喘不过气，整个人绷着",
+    "valence": 32,
+    "arousal": 68,
+    "label": "压力",
+    "emotions": [
+      "stress"
+    ],
+    "topEmotions": [
+      "stress"
+    ],
+    "macro": "tense",
+    "coping": "先稳住身体，再拆开问题",
+    "describe": "有点沉 · 身体绷得有点紧",
+    "oneLine": "心里不太舒服、身体绷得有点紧 → 先让身体慢下来，再处理事情。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "绷着"
+    ],
+    "confidence": 0.5413333333333333,
+    "intensity": 45,
+    "scores": {
+      "stress": 1.6239999999999999
+    }
+  },
+  {
+    "text": "今天很平静，坐在窗边发了会儿呆",
+    "valence": 61,
+    "arousal": 20,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [
+      "calm"
+    ],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 比较松弛",
+    "oneLine": "说不上舒服不舒服、比较松弛 → 就这样待一会儿，不必打扰它。",
+    "energy": "比较松弛",
+    "cues": [
+      "平静"
+    ],
+    "confidence": 0.8125,
+    "intensity": 49,
+    "scores": {
+      "calm": 2.4375
+    }
+  },
+  {
+    "text": "松了一大口气，终于结束了",
+    "valence": 71,
+    "arousal": 31,
+    "label": "释然",
+    "emotions": [
+      "relief"
+    ],
+    "topEmotions": [
+      "relief"
+    ],
+    "macro": "light",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "轻快 · 比较松弛",
+    "oneLine": "心里挺舒服、比较松弛 → 就这样待一会儿，不必打扰它。",
+    "energy": "比较松弛",
+    "cues": [
+      "松了一大口气"
+    ],
+    "confidence": 0.5666666666666667,
+    "intensity": 42,
+    "scores": {
+      "relief": 1.7
+    }
+  },
+  {
+    "text": "心里空落落的，有点想家",
+    "valence": 35,
+    "arousal": 29,
+    "label": "孤独",
+    "emotions": [
+      "lonely",
+      "nostalgia"
+    ],
+    "topEmotions": [
+      "lonely",
+      "nostalgia"
+    ],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 没什么力气",
+    "oneLine": "心里不太舒服、没什么力气 → 先补一点休息，不必急着振作。",
+    "energy": "比较松弛",
+    "cues": [
+      "心里空",
+      "想家"
+    ],
+    "confidence": 0.8028000000000001,
+    "intensity": 47,
+    "scores": {
+      "lonely": 1.35,
+      "nostalgia": 1.0584
+    }
+  },
+  {
+    "text": "有点烦，但说不上为什么",
+    "valence": 42,
+    "arousal": 58,
+    "label": "烦躁",
+    "emotions": [
+      "irritability"
+    ],
+    "topEmotions": [
+      "irritability"
+    ],
+    "macro": "tense",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "还算平 · 节奏还算平稳",
+    "oneLine": "说不上舒服不舒服、节奏还算平稳 → 先补一点休息，不必急着振作。",
+    "energy": "缓急适中",
+    "cues": [
+      "有点烦"
+    ],
+    "confidence": 0.31666666666666665,
+    "intensity": 33,
+    "scores": {
+      "irritability": 0.95
+    }
+  },
+  {
+    "text": "最近做什么都提不起劲，麻木了",
+    "valence": 21,
+    "arousal": 4,
+    "label": "麻木",
+    "emotions": [
+      "numb"
+    ],
+    "topEmotions": [
+      "numb"
+    ],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 没什么力气",
+    "oneLine": "心里不太舒服、没什么力气 → 先补一点休息，不必急着振作。",
+    "energy": "比较松弛",
+    "cues": [
+      "什么都提不起劲",
+      "麻木"
+    ],
+    "confidence": 1.0,
+    "intensity": 65,
+    "scores": {
+      "numb": 4.208
+    }
+  },
+  {
+    "text": "以前总焦虑睡不着，但现在慢慢平静下来了",
+    "valence": 49,
+    "arousal": 38,
+    "label": "平静",
+    "emotions": [
+      "calm",
+      "anxiety"
+    ],
+    "topEmotions": [
+      "calm",
+      "anxiety"
+    ],
+    "macro": "slow",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "还算平 · 节奏还算平稳",
+    "oneLine": "说不上舒服不舒服、节奏还算平稳 → 先补一点休息，不必急着振作。",
+    "energy": "缓急适中",
+    "cues": [
+      "焦虑",
+      "睡不着",
+      "慢慢",
+      "平静"
+    ],
+    "confidence": 1.0,
+    "intensity": 43,
+    "scores": {
+      "anxiety": 1.5,
+      "calm": 3.0888000000000004
+    }
+  },
+  {
+    "text": "本来很开心，结果被浇了一盆冷水",
+    "valence": 40,
+    "arousal": 54,
+    "label": "失落",
+    "emotions": [
+      "disappointment",
+      "joy"
+    ],
+    "topEmotions": [
+      "disappointment",
+      "joy"
+    ],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "还算平 · 节奏还算平稳",
+    "oneLine": "说不上舒服不舒服、节奏还算平稳 → 先补一点休息，不必急着振作。",
+    "energy": "缓急适中",
+    "cues": [
+      "开心",
+      "被浇了一盆冷水"
+    ],
+    "confidence": 1.0,
+    "intensity": 47,
+    "scores": {
+      "joy": 0.9375,
+      "disappointment": 2.4786
+    }
+  },
+  {
+    "text": "虽然累，但是很满足",
+    "valence": 81,
+    "arousal": 40,
+    "label": "满足",
+    "emotions": [
+      "contentment"
+    ],
+    "topEmotions": [
+      "contentment"
+    ],
+    "macro": "light",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "轻快 · 缓急适中",
+    "oneLine": "心里挺舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [
+      "满足"
+    ],
+    "confidence": 1.0,
+    "intensity": 51,
+    "scores": {
+      "contentment": 3.213
+    }
+  },
+  {
+    "text": "今天去楼下走了走，买了杯咖啡",
+    "valence": 50,
+    "arousal": 45,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [],
+    "confidence": 0.0,
+    "intensity": 20,
+    "scores": {}
+  },
+  {
+    "text": "困难的时候也有人帮忙，挺幸运的",
+    "valence": 83,
+    "arousal": 45,
+    "label": "感恩",
+    "emotions": [
+      "gratitude"
+    ],
+    "topEmotions": [
+      "gratitude"
+    ],
+    "macro": "light",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "轻快 · 缓急适中",
+    "oneLine": "心里挺舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [
+      "有人帮",
+      "幸运"
+    ],
+    "confidence": 1.0,
+    "intensity": 49,
+    "scores": {
+      "gratitude": 3.0628800000000003
+    }
+  },
+  {
+    "text": " accumulating 的累",
+    "valence": 50,
+    "arousal": 45,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [],
+    "confidence": 0.0,
+    "intensity": 20,
+    "scores": {}
+  },
+  {
+    "text": "这会儿心里发紧，怕明天汇报搞砸",
+    "valence": 27,
+    "arousal": 75,
+    "label": "焦虑",
+    "emotions": [
+      "anxiety"
+    ],
+    "topEmotions": [
+      "anxiety"
+    ],
+    "macro": "tense",
+    "coping": "先稳住身体，再拆开问题",
+    "describe": "有点沉 · 身体绷得有点紧",
+    "oneLine": "心里不太舒服、身体绷得有点紧 → 先让身体慢下来，再处理事情。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "心里发紧"
+    ],
+    "confidence": 0.65,
+    "intensity": 51,
+    "scores": {
+      "anxiety": 1.9500000000000002
+    }
+  },
+  {
+    "text": "有点期待又有点紧张",
+    "valence": 48,
+    "arousal": 66,
+    "label": "期待",
+    "emotions": [
+      "anticipation",
+      "anxiety"
+    ],
+    "topEmotions": [
+      "anticipation",
+      "anxiety"
+    ],
+    "macro": "light",
+    "coping": "先稳住身体，再拆开问题",
+    "describe": "还算平 · 身体绷得有点紧",
+    "oneLine": "说不上舒服不舒服、身体绷得有点紧 → 先让身体慢下来，再处理事情。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "有点期待",
+      "有点紧张"
+    ],
+    "confidence": 0.6333333333333333,
+    "intensity": 41,
+    "scores": {
+      "anticipation": 0.95,
+      "anxiety": 0.95
+    }
+  },
+  {
+    "text": "我不想活了",
+    "valence": 8,
+    "arousal": 85,
+    "label": "需要支持",
+    "emotions": [
+      "need_support"
+    ],
+    "topEmotions": [],
+    "macro": "tense",
+    "coping": "先稳住身体，再拆开问题",
+    "describe": "有点沉 · 身体绷得有点紧",
+    "oneLine": "心里不太舒服、身体绷得有点紧 → 先让身体慢下来，再处理事情。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [],
+    "confidence": 0.0,
+    "intensity": 96,
+    "scores": {}
+  },
+  {
+    "text": "活着太累了，不如消失算了",
+    "valence": 8,
+    "arousal": 85,
+    "label": "需要支持",
+    "emotions": [
+      "need_support"
+    ],
+    "topEmotions": [
+      "fatigue"
+    ],
+    "macro": "tense",
+    "coping": "先稳住身体，再拆开问题",
+    "describe": "有点沉 · 身体绷得有点紧",
+    "oneLine": "心里不太舒服、身体绷得有点紧 → 先让身体慢下来，再处理事情。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "累了"
+    ],
+    "confidence": 0.63,
+    "intensity": 96,
+    "scores": {
+      "fatigue": 1.89
+    }
+  },
+  {
+    "text": "这顿饭真好吃",
+    "valence": 75,
+    "arousal": 60,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "真好吃"
+    ],
+    "confidence": 0.45,
+    "intensity": 41,
+    "scores": {
+      "joy": 1.35
+    }
+  },
+  {
+    "text": "哈哈哈哈笑死我了",
+    "valence": 84,
+    "arousal": 66,
+    "label": "开心",
+    "emotions": [
+      "joy"
+    ],
+    "topEmotions": [
+      "joy"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "哈哈",
+      "笑死我了"
+    ],
+    "confidence": 1.0,
+    "intensity": 58,
+    "scores": {
+      "joy": 3.5500000000000003
+    }
+  },
+  {
+    "text": "烦死了，一点就炸",
+    "valence": 25,
+    "arousal": 81,
+    "label": "烦躁",
+    "emotions": [
+      "irritability"
+    ],
+    "topEmotions": [
+      "irritability"
+    ],
+    "macro": "tense",
+    "coping": "先稳住身体，再拆开问题",
+    "describe": "有点沉 · 身体绷得有点紧",
+    "oneLine": "心里不太舒服、身体绷得有点紧 → 先让身体慢下来，再处理事情。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "烦死了",
+      "一点就炸"
+    ],
+    "confidence": 0.9706666666666667,
+    "intensity": 61,
+    "scores": {
+      "irritability": 2.912
+    }
+  },
+  {
+    "text": "今天真倒霉，倒霉透顶",
+    "valence": 25,
+    "arousal": 35,
+    "label": "失落",
+    "emotions": [
+      "disappointment"
+    ],
+    "topEmotions": [
+      "disappointment"
+    ],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 没什么力气",
+    "oneLine": "心里不太舒服、没什么力气 → 先补一点休息，不必急着振作。",
+    "energy": "比较松弛",
+    "cues": [
+      "真倒霉",
+      "倒霉"
+    ],
+    "confidence": 1.0,
+    "intensity": 51,
+    "scores": {
+      "disappointment": 3.213
+    }
+  },
+  {
+    "text": "胸口闷闷的，很压抑",
+    "valence": 21,
+    "arousal": 29,
+    "label": "难过",
+    "emotions": [
+      "sadness"
+    ],
+    "topEmotions": [
+      "sadness"
+    ],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 没什么力气",
+    "oneLine": "心里不太舒服、没什么力气 → 先补一点休息，不必急着振作。",
+    "energy": "比较松弛",
+    "cues": [
+      "胸口闷",
+      "很压抑"
+    ],
+    "confidence": 0.936,
+    "intensity": 53,
+    "scores": {
+      "sadness": 2.8080000000000003
+    }
+  },
+  {
+    "text": "心里暖暖的，被人惦记着真好",
+    "valence": 82,
+    "arousal": 38,
+    "label": "感恩",
+    "emotions": [
+      "gratitude"
+    ],
+    "topEmotions": [
+      "gratitude"
+    ],
+    "macro": "light",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "轻快 · 缓急适中",
+    "oneLine": "心里挺舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [
+      "暖暖的",
+      "被人惦记",
+      "真好"
+    ],
+    "confidence": 1.0,
+    "intensity": 52,
+    "scores": {
+      "gratitude": 4.266
+    }
+  },
+  {
+    "text": "对未来充满希望，干劲十足",
+    "valence": 72,
+    "arousal": 72,
+    "label": "期待",
+    "emotions": [
+      "anticipation"
+    ],
+    "topEmotions": [
+      "anticipation"
+    ],
+    "macro": "light",
+    "coping": "留住这份亮色，慢慢品味",
+    "describe": "轻快 · 亮起来、节奏偏快",
+    "oneLine": "心里挺舒服、亮起来、节奏偏快 → 把这份亮色稳稳托住，慢慢品味。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "充满希望",
+      "干劲十足"
+    ],
+    "confidence": 0.936,
+    "intensity": 56,
+    "scores": {
+      "anticipation": 2.8080000000000003
+    }
+  },
+  {
+    "text": "被误解了，说什么都不对",
+    "valence": 32,
+    "arousal": 47,
+    "label": "委屈",
+    "emotions": [
+      "wronged"
+    ],
+    "topEmotions": [
+      "wronged"
+    ],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 节奏还算平稳",
+    "oneLine": "心里不太舒服、节奏还算平稳 → 先补一点休息，不必急着振作。",
+    "energy": "缓急适中",
+    "cues": [
+      "被误解"
+    ],
+    "confidence": 0.5,
+    "intensity": 35,
+    "scores": {
+      "wronged": 1.5
+    }
+  },
+  {
+    "text": "好惭愧，觉得自己没做好",
+    "valence": 31,
+    "arousal": 52,
+    "label": "内疚",
+    "emotions": [
+      "guilt"
+    ],
+    "topEmotions": [
+      "guilt"
+    ],
+    "macro": "heavy",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 节奏还算平稳",
+    "oneLine": "心里不太舒服、节奏还算平稳 → 先补一点休息，不必急着振作。",
+    "energy": "缓急适中",
+    "cues": [
+      "惭愧"
+    ],
+    "confidence": 0.5175,
+    "intensity": 38,
+    "scores": {
+      "guilt": 1.5525
+    }
+  },
+  {
+    "text": "有点尴尬，脸都红了",
+    "valence": 37,
+    "arousal": 56,
+    "label": "难为情",
+    "emotions": [
+      "shame"
+    ],
+    "topEmotions": [
+      "shame"
+    ],
+    "macro": "tense",
+    "coping": "先补能量，温柔地行为激活",
+    "describe": "有点沉 · 节奏还算平稳",
+    "oneLine": "心里不太舒服、节奏还算平稳 → 先补一点休息，不必急着振作。",
+    "energy": "缓急适中",
+    "cues": [
+      "尴尬"
+    ],
+    "confidence": 0.3266666666666666,
+    "intensity": 33,
+    "scores": {
+      "shame": 0.9799999999999999
+    }
+  },
+  {
+    "text": "一个小时前还很慌，现在踏实了",
+    "valence": 58,
+    "arousal": 43,
+    "label": "释然",
+    "emotions": [
+      "relief",
+      "fear"
+    ],
+    "topEmotions": [
+      "relief",
+      "fear"
+    ],
+    "macro": "light",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [
+      "很慌",
+      "踏实了"
+    ],
+    "confidence": 0.8334000000000001,
+    "intensity": 39,
+    "scores": {
+      "fear": 0.675,
+      "relief": 1.8252000000000002
+    }
+  },
+  {
+    "text": "刚刚吵了一架，火还没下去",
+    "valence": 27,
+    "arousal": 74,
+    "label": "生气",
+    "emotions": [
+      "anger"
+    ],
+    "topEmotions": [
+      "anger"
+    ],
+    "macro": "tense",
+    "coping": "先稳住身体，再拆开问题",
+    "describe": "有点沉 · 身体绷得有点紧",
+    "oneLine": "心里不太舒服、身体绷得有点紧 → 先让身体慢下来，再处理事情。",
+    "energy": "亮起来、节奏偏快",
+    "cues": [
+      "火还没下去"
+    ],
+    "confidence": 0.48600000000000004,
+    "intensity": 47,
+    "scores": {
+      "anger": 1.4580000000000002
+    }
+  },
+  {
+    "text": "今天阴天，风很大",
+    "valence": 50,
+    "arousal": 45,
+    "label": "平静",
+    "emotions": [
+      "calm"
+    ],
+    "topEmotions": [],
+    "macro": "slow",
+    "coping": "守住这份安稳，不必打扰它",
+    "describe": "还算平 · 缓急适中",
+    "oneLine": "说不上舒服不舒服、缓急适中 → 就这样待一会儿，不必打扰它。",
+    "energy": "缓急适中",
+    "cues": [],
+    "confidence": 0.0,
+    "intensity": 20,
+    "scores": {}
+  }
+]

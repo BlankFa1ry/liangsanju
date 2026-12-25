@@ -170,7 +170,7 @@ void main() {
       expect(high.$2, greaterThan(45));
       expect(onlyMacro.$1, greaterThan(55));
       expect(onlyMacro.$2, lessThan(30));
-      expect(EmotionPicker.describe(low.$1, low.$2), contains('紧绷'));
+      expect(EmotionPicker.describe(low.$1, low.$2), contains('绷得有点紧'));
       expect(EmotionPicker.describe(high.$1, high.$2), contains('轻快'));
     });
 

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/emotion_model.dart';
+import '../../core/emotion_scale.dart';
 import '../../core/local_emotion.dart';
 import '../../core/motion.dart';
 import '../../core/quote_selector.dart';
@@ -32,6 +33,9 @@ class EditorPage extends StatefulWidget {
 class _EditorPageState extends State<EditorPage> {
   late final TextEditingController _contentCtrl;
   late int _moodScore;
+  // V3.8：固定先验锚点，绝不把上一轮引擎推断出的 _moodScore 回灌给下一轮，
+  // 杜绝「越写越极端」的正反馈漂移，保证同一段文字重测结果稳定。
+  late int _baseMoodScore;
   late Set<String> _tags;
   // V3.2.1 修复：必须是可重新赋值的 late（非 late final），
   // 否则 initState 首次赋值后，每次点击细项情绪触发 onEmotionsChanged 都会抛
@@ -48,6 +52,7 @@ class _EditorPageState extends State<EditorPage> {
   // V3.7：标签默认折叠；正文停顿自动识别，用户手改过情绪后不再自动覆盖。
   bool _showTags = false;
   bool _userTouchedEmotions = false;
+  bool _autoDetected = false;
   Timer? _autoDetectTimer;
 
   @override
@@ -56,6 +61,7 @@ class _EditorPageState extends State<EditorPage> {
     _contentCtrl = TextEditingController(text: widget.diary?.content ?? '');
     _contentCtrl.addListener(_onContentChanged);
     _moodScore = widget.diary?.moodScore ?? 3;
+    _baseMoodScore = _moodScore;
     _tags = Set<String>.from(widget.diary?.tags ?? const []);
     _emotions = Set<String>.from(widget.diary?.emotions ?? const []);
     // 旧日记按首个情绪反推大方向，保证升级后仍可继续编辑。
@@ -92,15 +98,16 @@ class _EditorPageState extends State<EditorPage> {
       if (latest.length < 4) return;
       final result = LocalEmotion.assess(
         latest,
-        moodScore: _moodScore,
+        moodScore: _baseMoodScore,
         seed: 'draft|$latest',
       );
       setState(() {
         _macroKey = result.macroKey;
-        _emotions = result.topEmotions.take(3).toSet();
+        _emotions = result.suggestedEmotions.take(3).toSet();
         _valence = result.analysis.valence ?? 50;
         _arousal = result.analysis.arousal ?? 45;
-        _moodScore = ((_valence - 10) / 20).round().clamp(1, 5);
+        _moodScore = EmotionScale.moodFromValence(_valence);
+        _autoDetected = true;
       });
     });
   }
@@ -115,7 +122,7 @@ class _EditorPageState extends State<EditorPage> {
     _valence = coords.$1;
     _arousal = coords.$2;
     if (macroKey != null || emotions.isNotEmpty) {
-      _moodScore = ((coords.$1 - 10) / 20).round().clamp(1, 5);
+      _moodScore = EmotionScale.moodFromValence(coords.$1);
     }
   }
 
@@ -139,7 +146,7 @@ class _EditorPageState extends State<EditorPage> {
         final inferred = LocalEmotion.estimate(
           text,
           widget.diary?.id ?? 'draft',
-          moodScore: _moodScore,
+          moodScore: _baseMoodScore,
         );
         emotions = inferred.emotions.take(3).toList();
         valence = inferred.valence ?? valence;
@@ -382,18 +389,21 @@ class _EditorPageState extends State<EditorPage> {
               arousal: _arousal,
               onMacroChanged: (v) => setState(() {
                 _userTouchedEmotions = true;
+                _autoDetected = false;
                 _autoDetectTimer?.cancel();
                 _macroKey = v;
                 _syncMoodFromEmotion(v, _emotions);
               }),
               onEmotionsChanged: (v) => setState(() {
                 _userTouchedEmotions = true;
+                _autoDetected = false;
                 _autoDetectTimer?.cancel();
                 _emotions = v;
                 _syncMoodFromEmotion(_macroKey, v);
               }),
               onValenceChanged: (v) => setState(() => _valence = v),
               onArousalChanged: (v) => setState(() => _arousal = v),
+              autoDetected: _autoDetected,
             ),
             const SizedBox(height: 20),
             // V3.7：标签默认折叠，情绪低落时不必再面对一整片可选控件。

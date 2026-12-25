@@ -112,7 +112,8 @@ void main() {
       await settle(tester);
       final after = tester.widget<MoodSelector>(find.byType(MoodSelector)).value;
       expect(after, isNot(before));
-      expect(find.textContaining('已选 '), findsWidgets);
+      expect(find.textContaining('识别到 '), findsWidgets);
+      expect(find.textContaining('（自动）'), findsWidgets);
     });
 
     testWidgets('标签默认折叠，点开才显示用途说明与快捷标签', (tester) async {

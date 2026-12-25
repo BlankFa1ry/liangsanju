@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/emotion_model.dart';
+import '../../core/emotion_scale.dart';
 import '../../core/local_emotion.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -63,21 +64,23 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
     widget.onDetected(
       EmotionDetection(
         macroKey: result.macroKey,
-        emotions: result.topEmotions.take(3).toSet(),
+        emotions: result.suggestedEmotions.toSet(),
         valence: valence,
         arousal: arousal,
         // 与 _syncMoodFromEmotion 的口径一致：整体心情完全由引擎判断。
-        moodScore: ((valence - 10) / 20).round().clamp(1, 5),
+        moodScore: EmotionScale.moodFromValence(valence),
       ),
     );
     final cueText = result.cues.take(3).join('、');
-    final label = result.analysis.emotions.isEmpty
-        ? '此刻'
-        : EmotionCatalog.labelOf(result.analysis.emotions.first);
+    final names = result.suggestedEmotions
+        .map(EmotionCatalog.labelOf)
+        .take(3)
+        .join('、');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '已识别：$label · ${EmotionPicker.describe(valence, arousal)}'
+          '识别到${names.isEmpty ? '此刻的状态' : '「$names」'} · '
+          '${EmotionPicker.describe(valence, arousal)}'
           '${cueText.isEmpty ? '' : '（线索：$cueText）'}',
         ),
       ),

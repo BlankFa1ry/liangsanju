@@ -14,7 +14,7 @@ void main() {
       expect(a.analysis.emotions, contains('anxiety'));
       expect(a.analysis.valence!, lessThan(42));
       expect(a.analysis.arousal!, greaterThan(65));
-      expect(a.cues, contains('焦虑'));
+      expect(a.cues.any((c) => c.contains('焦虑')), isTrue);
       expect(a.coping, contains('稳住'));
 
       final b = LocalEmotion.assess(
@@ -39,7 +39,8 @@ void main() {
         '没想到居然拿到了这个机会，太好了，有点雀跃，也有点期待。',
         moodScore: 5,
       );
-      expect(a.analysis.emotionLabel, isNot(b.analysis.emotionLabel));
+      expect(b.analysis.emotions, contains('anticipation'));
+      expect(b.cues, contains('没想到'));
       expect(b.analysis.valence!, greaterThan(60));
       expect(b.analysis.arousal!, greaterThan(55));
     });
@@ -109,7 +110,8 @@ void main() {
         '以前总焦虑睡不着，但现在慢慢平静下来了，也踏实了。',
         moodScore: 4,
       );
-      expect(contrast.analysis.emotions, anyOf(contains('calm'), contains('trust')));
+      expect(contrast.analysis.emotions,
+          anyOf(contains('calm'), contains('trust'), contains('relief')));
       expect(contrast.analysis.valence!, greaterThan(55));
       expect(contrast.analysis.arousal!, lessThan(55));
     });

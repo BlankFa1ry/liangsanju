@@ -1,4 +1,6 @@
-/// 情绪急救与即时调节模型（V3.2）。
+import 'emotion_scale.dart';
+
+/// 情绪急救与即时调节模型（V3.2，V3.8 统一刻度）。
 ///
 /// 理论依据：
 /// - Gross(1998) 情绪调节过程模型：本模块聚焦「反应调节」（呼吸、感官锚定）
@@ -144,19 +146,19 @@ class RegulationCatalog {
     required int valence,
     required int arousal,
   }) {
-    if (valence < 50 && arousal >= 60) {
+    if (valence < EmotionScale.valenceCenter && arousal >= EmotionScale.highArousal) {
       return (
         key: 'breathing478',
         reason: '此刻偏紧绷，先让呼气把身体从高唤醒里带下来，再处理事情。',
       );
     }
-    if (valence < 50) {
+    if (valence < EmotionScale.valenceCenter) {
       return (
         key: 'grounding54321',
         reason: '能量偏低时不必强求振作，先用五感轻轻回到当下就够了。',
       );
     }
-    if (arousal >= 60) {
+    if (arousal >= EmotionScale.highArousal) {
       return (
         key: 'breathingBox',
         reason: '心里亮但节奏偏快，用等长呼吸把这份劲稳稳托住。',

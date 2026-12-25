@@ -88,7 +88,10 @@ class AnalysisCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 _PlainAxis(
                   label: '身体',
-                  text: SelfUnderstanding.energyLabel(analysis.arousal ?? 45),
+                  text: SelfUnderstanding.energyLabel(
+                    analysis.arousal ?? 45,
+                    valence: analysis.valence ?? 50,
+                  ),
                   color: XgTheme.warning,
                 ),
               ],

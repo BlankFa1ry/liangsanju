@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'emotion_scale.dart';
+
 /// 情绪分类与心理学对应体系（V3）。
 ///
 /// 理论依据：
@@ -377,12 +379,9 @@ class EmotionCatalog {
       (((moodScore.clamp(1, 5) - 1) / 4) * 80 + 10).round();
 
   /// 按 Russell 象限给出应对策略标签（Lazarus / Gross 对应）。
-  static String copingLabel(int valence, int arousal) {
-    if (valence < 50 && arousal >= 55) return '先稳住身体，再拆开问题';
-    if (valence < 50) return '先补能量，温柔地行为激活';
-    if (arousal >= 55) return '留住这份亮色，慢慢品味';
-    return '守住这份安稳，不必打扰它';
-  }
+  /// V3.8：统一委托 EmotionScale，避免 55/60/66 多套刻度各自为政。
+  static String copingLabel(int valence, int arousal) =>
+      EmotionScale.copingLabel(valence, arousal);
 
   /// 每条情绪 3 组差异化共情与建议，按日记内容哈希轮换，避免千篇一律。
   static const Map<String, List<List<String>>> scripts = {

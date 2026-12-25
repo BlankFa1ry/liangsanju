@@ -1,3 +1,5 @@
+import 'emotion_lexicon.dart';
+import 'emotion_scale.dart';
 import '../domain/entities.dart';
 import 'emotion_model.dart';
 import 'local_emotion.dart';
@@ -17,39 +19,32 @@ class SelfUnderstanding {
   SelfUnderstanding._();
 
   /// 心里舒不舒服（对应效价 valence，0~100）。
-  static String comfortLabel(int valence) {
-    if (valence < 38) return '心里不太舒服';
-    if (valence < 62) return '说不上舒服不舒服';
-    return '心里挺舒服';
-  }
+  static String comfortLabel(int valence) => EmotionScale.comfortWord(valence);
 
   /// 有没有力气 / 身体节奏（对应唤醒 arousal，0~100）。
-  static String energyLabel(int arousal) {
-    if (arousal < 38) return '没什么力气';
-    if (arousal < 62) return '节奏还算平稳';
-    return '身体绷得有点紧';
-  }
+  /// V3.8：唤醒必须与效价联合解释——高唤醒正效价是「亮起来、节奏偏快」，
+  /// 不是「身体绷得有点紧」；未传 valence 时默认中性 50，保留旧调用兼容。
+  static String energyLabel(int arousal, {int valence = 50}) =>
+      EmotionScale.energyWord(valence, arousal);
 
   /// 「身体绷得有点紧 / 节奏偏快」的统一阈值，与 RegulationCatalog.recommend 一致。
-  /// V3.6 核查修复：此前 oneLine 用 55、recommend 用 60，导致 55~59 区间
-  /// 文案说「先做呼吸」但推荐的是感官着陆，方向不一致。
-  static const int highArousal = 60;
+  static const int highArousal = EmotionScale.highArousal;
 
   /// 一句话白话解释：把二维坐标翻成「感受 → 所以先做什么」。
   /// 四个象限产出四种不同解释，且方向与 RegulationCatalog.recommend 一致。
   static String oneLine(int valence, int arousal) {
     final comfort = comfortLabel(valence);
-    final energy = energyLabel(arousal);
-    if (valence < 50 && arousal >= highArousal) {
-      return '$comfort、$energy → 先让身体慢下来，再处理事情。';
+    final energy = energyLabel(arousal, valence: valence);
+    switch (EmotionScale.quadrant(valence, arousal)) {
+      case 'tense':
+        return '$comfort、$energy → 先让身体慢下来，再处理事情。';
+      case 'heavyLow':
+        return '$comfort、$energy → 先补一点休息，不必急着振作。';
+      case 'brightActive':
+        return '$comfort、$energy → 把这份亮色稳稳托住，慢慢品味。';
+      default:
+        return '$comfort、$energy → 就这样待一会儿，不必打扰它。';
     }
-    if (valence < 50) {
-      return '$comfort、$energy → 先补一点休息，不必急着振作。';
-    }
-    if (arousal >= highArousal) {
-      return '$comfort、$energy → 把这份亮色稳稳托住，慢慢品味。';
-    }
-    return '$comfort、$energy → 就这样待一会儿，不必打扰它。';
   }
 
   /// 与 oneLine 配套的调节方向短句（不出现术语），与推荐练习一一对应。
@@ -61,16 +56,10 @@ class SelfUnderstanding {
   }
 
   /// 生活场景词典（正文识别用；标签优先）。
-  /// 只收录具体、可复盘的场景词，不收录情绪词本身。
-  static const List<String> sceneWords = [
-    '加班', '开会', '汇报', '出差', '通勤', '上班', '下班', '排队', '截止',
-    '考试', '面试', '项目', '绩效', '客户', '同事', '领导', '老板', '工作',
-    '做饭', '吃饭', '外卖', '喝咖啡', '购物', '逛街', '取快递', '收拾房间',
-    '睡觉', '熬夜', '失眠', '早起', '午睡', '起床', '洗漱', '洗澡',
-    '运动', '跑步', '散步', '健身', '瑜伽', '打球', '爬山', '骑车',
-    '家人', '爸妈', '父母', '孩子', '伴侣', '朋友', '聚会', '约会', '吵架',
-    '独处', '一个人', '看电影', '听歌', '看书', '刷手机', '旅行', '周末',
-    '天气', '下雨', '晴天', '看病', '体检', '医院', '吃药', '结账', '搬家',
+  /// V3.8：直接复用词典构建器中的情境线索表，与情绪词严格分离。
+  static final List<String> sceneWords = [
+    ...EmotionLexicon.contextCues,
+    '取快递', '收拾房间', '出差', '周末', '天气', '下雨', '晴天', '体检', '结账',
   ];
 
   /// 不属于「生活场景」的情绪词与泛描述词，避免标签污染共现统计
