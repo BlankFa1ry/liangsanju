@@ -171,7 +171,7 @@ void main() {
     }
 
     testWidgets('向下浏览收起写日记按钮，向上回看或切 Tab 恢复', (tester) async {
-      tester.view.physicalSize = const Size(1080, 1400);
+      tester.view.physicalSize = const Size(1080, 560);
       tester.view.devicePixelRatio = 1;
       addTearDown(() {
         tester.view.resetPhysicalSize();
@@ -199,15 +199,15 @@ void main() {
           ).ignoring;
 
       expect(ignoring(), isFalse);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -200));
       await settle(tester);
       expect(ignoring(), isTrue, reason: '向下浏览时写日记按钮应避让');
 
-      await tester.drag(find.byType(ListView).first, const Offset(0, 420));
+      await tester.drag(find.byType(ListView).first, const Offset(0, 200));
       await settle(tester);
       expect(ignoring(), isFalse, reason: '向上回看时写日记按钮应恢复');
 
-      await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -200));
       await settle(tester);
       await tester.tap(find.descendant(
         of: find.byType(NavigationBar),

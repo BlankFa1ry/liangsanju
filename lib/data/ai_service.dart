@@ -23,18 +23,27 @@ class AiResult {
 class AiService {
   static const Uuid _uuid = Uuid();
 
-  final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 12),
-      receiveTimeout: const Duration(seconds: 25),
-      sendTimeout: const Duration(seconds: 12),
-      responseType: ResponseType.json,
-    ),
-  );
+  AiService({HttpClientAdapter? adapter}) : _dio = _buildDio(adapter);
+
+  static Dio _buildDio(HttpClientAdapter? adapter) {
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 12),
+        receiveTimeout: const Duration(seconds: 25),
+        sendTimeout: const Duration(seconds: 12),
+        responseType: ResponseType.json,
+      ),
+    );
+    if (adapter != null) dio.httpClientAdapter = adapter;
+    return dio;
+  }
+
+  final Dio _dio;
 
   Future<AiResult> analyze({
     required Diary diary,
     required AiConfig config,
+    String? phaseContext,
   }) async {
     AiResult fallback(String reason) => AiResult(
           analysis: LocalEmotion.estimate(
@@ -69,10 +78,13 @@ class AiService {
             {'role': 'system', 'content': XgConstants.aiSystemPrompt},
             {
               'role': 'user',
-              'content': '我的日记（自评情绪 ${diary.moodScore}/5，'
-                  '已选情绪 ${diary.emotions.join(",")}，'
-                  '二维自评 效价=${diary.valence ?? 50} 唤醒=${diary.arousal ?? 45}）：\n'
-                  '${diary.content}',
+              'content': [
+                '【系统标注（非用户原话）】自评情绪 ${diary.moodScore}/5；'
+                '已选情绪 key=[${diary.emotions.join(",")}]；'
+                '二维自评 效价=${diary.valence ?? 50} 唤醒=${diary.arousal ?? 45}',
+                if (phaseContext != null && phaseContext.isNotEmpty) phaseContext,
+                '【日记原文】\n${diary.content}',
+              ].join('\n\n'),
             },
           ],
         },
@@ -171,6 +183,7 @@ class AiService {
     required AiConfig config,
     required int weekStart,
     required int weekEnd,
+    String? phaseContext,
   }) async {
     final count = diaries.length;
     final avg = count == 0
@@ -214,18 +227,23 @@ class AiService {
     if (!config.isConfigured || count == 0) return localReport();
 
     final digest = diaries
-        .map(
-          (d) => '[${DateTime.fromMillisecondsSinceEpoch(d.createdAt).month}/${DateTime.fromMillisecondsSinceEpoch(d.createdAt).day}] '
-              '自评${d.moodScore}/5 情绪:${d.emotions.map(EmotionCatalog.labelOf).join("/")} '
-              '${d.content.length > 80 ? '${d.content.substring(0, 80)}…' : d.content}',
-        )
+        .map((d) {
+          final dt = DateTime.fromMillisecondsSinceEpoch(d.createdAt);
+          final snippet = d.content.length > 80
+              ? '${d.content.substring(0, 80)}…'
+              : d.content;
+          return '[${dt.month}/${dt.day}] 系统标注: 自评${d.moodScore}/5, '
+              '情绪标签=[${d.emotions.map(EmotionCatalog.labelOf).join("/")}]'
+              '\n          日记原文: 「$snippet」';
+        })
         .join('\n');
     final startDate = DateTime.fromMillisecondsSinceEpoch(weekStart);
     final endDate = DateTime.fromMillisecondsSinceEpoch(weekEnd);
     final rangeLabel =
         '${startDate.month}/${startDate.day}–${endDate.month}/${endDate.day}';
     final statsAnchor =
-        '统计基准（不可违背）：$rangeLabel 共 $count 篇日记，平均自评 ${avg.toStringAsFixed(1)} 分。';
+        '【统计基准 · 本地精确统计 · 非用户原话 · 不可违背】'
+        '$rangeLabel 共 $count 篇日记，平均自评 ${avg.toStringAsFixed(1)} 分。';
 
     try {
       final resp = await _dio.post(
@@ -244,7 +262,11 @@ class AiService {
             {'role': 'system', 'content': XgConstants.weeklyReportPrompt},
             {
               'role': 'user',
-              'content': '$statsAnchor\n本周日记摘要：\n$digest',
+              'content': [
+                statsAnchor,
+                if (phaseContext != null && phaseContext.isNotEmpty) phaseContext,
+                '【本周逐篇材料】系统标注与日记原文已分行，禁止把系统标注当成用户原话：\n$digest',
+              ].join('\n\n'),
             },
           ],
         },

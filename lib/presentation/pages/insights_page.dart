@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/motion.dart';
+import '../../core/phase_profile.dart';
 import '../../core/self_understanding.dart';
 import '../../core/theme.dart';
 import '../../domain/entities.dart';
@@ -10,8 +11,9 @@ import '../providers.dart';
 import '../widgets/analysis_card.dart';
 import '../widgets/cooccurrence_card.dart';
 import '../widgets/emotion_lesson_sheet.dart';
+import 'phase_profile_page.dart';
 
-/// 洞察页：读懂自己（本地场景与情绪共现、一分钟小课） + 周报 + 逐篇解读回看。
+/// 洞察页：这一阶段的你 + 读懂自己 + 情绪周报 + 按自然周合并的周报与逐篇解读。
 class InsightsPage extends StatefulWidget {
   const InsightsPage({super.key});
 
@@ -47,18 +49,29 @@ class _InsightsPageState extends State<InsightsPage> {
     return '';
   }
 
-  /// 把逐篇解读按自然周（周一为起点）分组，最新周在前。
-  static List<(int, List<AiAnalysis>)> _groupAnalysesByWeek(
-      List<AiAnalysis> analyses) {
-    final map = <int, List<AiAnalysis>>{};
-    for (final item in analyses) {
-      final time = DateTime.fromMillisecondsSinceEpoch(item.createdAt);
-      final monday = DateTime(time.year, time.month, time.day)
-          .subtract(Duration(days: time.weekday - 1));
-      map.putIfAbsent(monday.millisecondsSinceEpoch, () => []).add(item);
+  static int _mondayOf(int timestamp) {
+    final t = DateTime.fromMillisecondsSinceEpoch(timestamp);
+    return DateTime(t.year, t.month, t.day)
+        .subtract(Duration(days: t.weekday - 1))
+        .millisecondsSinceEpoch;
+  }
+
+  /// V3.8.1：把周报与当周逐篇解读归入同一个自然周分组，最新周在前。
+  static List<_WeekBucket> _groupByWeek(
+    List<WeeklyReport> reports,
+    List<AiAnalysis> analyses,
+  ) {
+    final map = <int, _WeekBucket>{};
+    for (final r in reports) {
+      final key = _mondayOf(r.weekStart);
+      map.putIfAbsent(key, () => _WeekBucket(key)).report = r;
+    }
+    for (final a in analyses) {
+      final key = _mondayOf(a.createdAt);
+      map.putIfAbsent(key, () => _WeekBucket(key)).analyses.add(a);
     }
     final keys = map.keys.toList()..sort((a, b) => b.compareTo(a));
-    return [for (final k in keys) (k, map[k]!)];
+    return [for (final k in keys) map[k]!];
   }
 
   Future<void> _confirmDelete(
@@ -163,11 +176,23 @@ class _InsightsPageState extends State<InsightsPage> {
             child: CircularProgressIndicator(color: XgTheme.primary),
           );
         }
-        final weeks = _groupAnalysesByWeek(state.analyses);
+        final profile = state.phaseProfile;
+        final buckets = _groupByWeek(state.weeklyReports, state.analyses);
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
-            // V3.5 信息层级：先「读懂自己」，再「周报」，最后「逐篇回看」。
+            // V3.8.1：不新增底部 Tab，从洞察页顶部进入「这一阶段的你」二级页。
+            _PhaseEntryCard(
+              summary: profile.summary,
+              diaryCount: profile.diaryCount,
+              isMature: profile.isMature,
+              rangeLabel: profile.rangeLabel,
+              onOpen: () => Navigator.push<void>(
+                context,
+                XgPageRoute(builder: (_) => const PhaseProfilePage()),
+              ),
+            ),
+            const SizedBox(height: 12),
             CooccurrenceCard(
               items: SelfUnderstanding.coOccurrences(state.diaries),
               onOpenLesson: () => showEmotionLessonSheet(
@@ -203,8 +228,9 @@ class _InsightsPageState extends State<InsightsPage> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 8),
                           ),
-                          onPressed:
-                              _generating ? null : () => _generateReport(context, state),
+                          onPressed: _generating
+                              ? null
+                              : () => _generateReport(context, state),
                           child: const Text('生成本周总结',
                               style: TextStyle(fontSize: 12)),
                         ),
@@ -214,74 +240,19 @@ class _InsightsPageState extends State<InsightsPage> {
                     Text(
                       '本周指周一至周日（${_currentWeekRange()}），'
                       '按本地统计篇数与均分；只有授权后才把摘要发给自配接口润色，'
-                      '不授权则绝不联网。同一周重复生成会覆盖旧版。',
+                      '不授权则绝不联网。同一周重复生成会覆盖旧版。'
+                      '周报与当周逐篇解读已归入同一周分组。',
                       style: const TextStyle(fontSize: 11, color: XgTheme.textSub),
                     ),
                   ],
                 ),
               ),
             ),
-            for (final report in state.weeklyReports) ...[
-              const SizedBox(height: 12),
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${_weekRange(report.weekStart)}'
-                              '${_weekTag(report.weekStart).isEmpty ? '' : ' · ${_weekTag(report.weekStart)}'}'
-                              ' · ${report.diaryCount} 篇 · 均分 ${report.averageMood.toStringAsFixed(1)}',
-                              style: const TextStyle(
-                                  fontSize: 11, color: XgTheme.textSub),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: '删除这份周报',
-                            icon: const Icon(Icons.delete_outline,
-                                size: 18, color: XgTheme.textSub),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => _confirmDelete(context, state, report),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        report.summary,
-                        style: const TextStyle(
-                            fontSize: 14, height: 1.6, color: XgTheme.textMain),
-                      ),
-                      if (report.highlight.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          '✨ ${report.highlight}',
-                          style: const TextStyle(
-                              fontSize: 13, height: 1.5, color: XgTheme.primary),
-                        ),
-                      ],
-                      if (report.suggestion.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          '建议：${report.suggestion}',
-                          style: const TextStyle(
-                              fontSize: 13, height: 1.5, color: XgTheme.textSub),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
             const SizedBox(height: 20),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                '逐篇解读回看',
+                '按周回看',
                 style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -289,28 +260,29 @@ class _InsightsPageState extends State<InsightsPage> {
               ),
             ),
             const SizedBox(height: 8),
-            if (state.analyses.isEmpty)
+            if (buckets.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(
                   child: Text(
-                    '还没有逐篇解读。在时间轴任意日记点「读懂这篇」，本地引擎会给出白话解释。',
+                    '还没有周报或逐篇解读。在时间轴任意日记点「读懂这篇」，或在上方生成本周总结。',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: XgTheme.textSub),
                   ),
                 ),
               )
             else
-              for (var i = 0; i < weeks.length; i++) ...[
+              for (var i = 0; i < buckets.length; i++) ...[
                 if (i > 0) const SizedBox(height: 6),
                 _InsightWeekGroup(
-                  key: ValueKey<int>(weeks[i].$1),
-                  weekStart: weeks[i].$1,
-                  items: weeks[i].$2,
+                  key: ValueKey<int>(buckets[i].weekStart),
+                  bucket: buckets[i],
                   diaries: state.diaries,
                   initiallyExpanded: i == 0,
-                  weekRange: _weekRange(weeks[i].$1),
-                  weekTag: _weekTag(weeks[i].$1),
+                  weekRange: _weekRange(buckets[i].weekStart),
+                  weekTag: _weekTag(buckets[i].weekStart),
+                  onDeleteReport: (report) =>
+                      _confirmDelete(context, state, report),
                 ),
               ],
           ],
@@ -320,23 +292,103 @@ class _InsightsPageState extends State<InsightsPage> {
   }
 }
 
-/// V3.7：洞察页逐篇解读按周折叠，默认展开最近一周，避免长列表一路下滑。
-class _InsightWeekGroup extends StatefulWidget {
+class _WeekBucket {
   final int weekStart;
-  final List<AiAnalysis> items;
+  WeeklyReport? report;
+  final List<AiAnalysis> analyses = [];
+
+  _WeekBucket(this.weekStart);
+}
+
+class _PhaseEntryCard extends StatelessWidget {
+  final String summary;
+  final int diaryCount;
+  final bool isMature;
+  final String rangeLabel;
+  final VoidCallback onOpen;
+
+  const _PhaseEntryCard({
+    required this.summary,
+    required this.diaryCount,
+    required this.isMature,
+    required this.rangeLabel,
+    required this.onOpen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.auto_graph_outlined,
+                      color: XgTheme.primary),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      '这一阶段的你',
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: XgTheme.textMain),
+                    ),
+                  ),
+                  if (isMature)
+                    Text(
+                      rangeLabel,
+                      style:
+                          const TextStyle(fontSize: 11, color: XgTheme.textSub),
+                    ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right,
+                      size: 18, color: XgTheme.textSub),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isMature
+                    ? summary
+                    : '最近 28 天已记录 $diaryCount 篇，'
+                        '再写 ${PhaseProfile.minDiaries - diaryCount} 篇，'
+                        '就能看到这一阶段的自己。',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 12, height: 1.6, color: XgTheme.textSub),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// V3.8.1：按自然周折叠，组内先周报、再当周逐篇解读。
+class _InsightWeekGroup extends StatefulWidget {
+  final _WeekBucket bucket;
   final List<Diary> diaries;
   final bool initiallyExpanded;
   final String weekRange;
   final String weekTag;
+  final void Function(WeeklyReport) onDeleteReport;
 
   const _InsightWeekGroup({
     super.key,
-    required this.weekStart,
-    required this.items,
+    required this.bucket,
     required this.diaries,
     required this.initiallyExpanded,
     required this.weekRange,
     required this.weekTag,
+    required this.onDeleteReport,
   });
 
   @override
@@ -348,6 +400,12 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
 
   @override
   Widget build(BuildContext context) {
+    final report = widget.bucket.report;
+    final analyses = widget.bucket.analyses;
+    final label = [
+      if (report != null) '周报',
+      if (analyses.isNotEmpty) '${analyses.length} 篇解读',
+    ].join(' + ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -365,7 +423,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                   child: Text(
                     '${widget.weekRange}'
                     '${widget.weekTag.isEmpty ? '' : ' · ${widget.weekTag}'}'
-                    ' · ${widget.items.length} 篇解读',
+                    ' · $label',
                     style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -382,8 +440,67 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
             ),
           ),
         ),
-        if (_expanded)
-          for (final item in widget.items) ...[
+        if (_expanded) ...[
+          if (report != null)
+            Card(
+              margin: const EdgeInsets.symmetric(vertical: 6),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '本周总结 · ${report.diaryCount} 篇 · 均分 '
+                            '${report.averageMood.toStringAsFixed(1)}',
+                            style: const TextStyle(
+                                fontSize: 11, color: XgTheme.textSub),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: '删除这份周报',
+                          icon: const Icon(Icons.delete_outline,
+                              size: 18, color: XgTheme.textSub),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => widget.onDeleteReport(report),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      report.summary,
+                      style: const TextStyle(
+                          fontSize: 14,
+                          height: 1.6,
+                          color: XgTheme.textMain),
+                    ),
+                    if (report.highlight.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        '✨ ${report.highlight}',
+                        style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.5,
+                            color: XgTheme.primary),
+                      ),
+                    ],
+                    if (report.suggestion.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        '建议：${report.suggestion}',
+                        style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.5,
+                            color: XgTheme.textSub),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          for (final item in analyses) ...[
             Card(
               margin: const EdgeInsets.symmetric(vertical: 6),
               child: Padding(
@@ -422,6 +539,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
               ),
             ),
           ],
+        ],
       ],
     );
   }

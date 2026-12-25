@@ -802,20 +802,29 @@ class _DiaryTile extends StatelessWidget {
             Row(
               children: [
                 TextButton.icon(
-                  onPressed: () => showAnalyzeFlow(context, diary),
+                  onPressed: hasAnalysis
+                      ? () => showAnalysisDetailDialog(
+                            context,
+                            state.analysisFor(diary.id)!,
+                            diaryContent: diary.content,
+                            onReanalyze: () => showAnalyzeFlow(context, diary),
+                          )
+                      : () => showAnalyzeFlow(context, diary),
                   icon: Icon(
-                    hasAnalysis ? Icons.refresh : Icons.auto_awesome_outlined,
+                    hasAnalysis ? Icons.visibility_outlined : Icons.auto_awesome_outlined,
                     size: 16,
                   ),
                   label: Text(
-                    hasAnalysis ? '再看解读' : '读懂这篇',
+                    hasAnalysis ? '查看解读' : '读懂这篇',
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
                 if (hasAnalysis)
-                  const Text(
-                    '已有解读',
-                    style: TextStyle(fontSize: 11, color: XgTheme.primary),
+                  TextButton.icon(
+                    onPressed: () => showAnalyzeFlow(context, diary),
+                    icon: const Icon(Icons.refresh, size: 15),
+                    label: const Text('重新解读',
+                        style: TextStyle(fontSize: 12)),
                   ),
               ],
             ),

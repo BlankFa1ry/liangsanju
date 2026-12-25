@@ -20,6 +20,7 @@ class SecureConfig {
   static const _keyReminderEnabled = 'xg_reminder_enabled';
   static const _keyReminderHour = 'xg_reminder_hour';
   static const _keyReminderMinute = 'xg_reminder_minute';
+  static const _keyIncludePhaseProfile = 'xg_include_phase_profile';
 
   // v11 默认使用 AES-GCM + RSA OAEP (Android Keystore) 强安全存储
   final FlutterSecureStorage _secure = const FlutterSecureStorage(
@@ -38,6 +39,7 @@ class SecureConfig {
       reminderEnabled: prefs.getBool(_keyReminderEnabled) ?? false,
       reminderHour: prefs.getInt(_keyReminderHour) ?? 21,
       reminderMinute: prefs.getInt(_keyReminderMinute) ?? 0,
+      includePhaseProfile: prefs.getBool(_keyIncludePhaseProfile) ?? true,
     );
   }
 
@@ -52,6 +54,7 @@ class SecureConfig {
       prefs.setBool(_keyReminderEnabled, config.reminderEnabled),
       prefs.setInt(_keyReminderHour, config.reminderHour),
       prefs.setInt(_keyReminderMinute, config.reminderMinute),
+      prefs.setBool(_keyIncludePhaseProfile, config.includePhaseProfile),
     ]);
   }
 

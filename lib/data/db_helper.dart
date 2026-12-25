@@ -196,6 +196,24 @@ class DbHelper {
     await db.insert('ai_analyses', analysis.toMap());
   }
 
+  /// V3.8.1：保留同一篇日记的最近 [keep] 版解读，便于「重新解读」后回看旧版本。
+  /// ai_analyses 表无 diary_id 唯一约束，因此无需升级数据库版本。
+  Future<void> saveAnalysisVersioned(AiAnalysis analysis, {int keep = 5}) async {
+    final db = await database;
+    await db.insert('ai_analyses', analysis.toMap());
+    final rows = await db.query(
+      'ai_analyses',
+      columns: ['id'],
+      where: 'diary_id = ?',
+      whereArgs: [analysis.diaryId],
+      orderBy: 'created_at DESC',
+    );
+    final stale = rows.skip(keep).map((r) => r['id'] as String).toList();
+    for (final id in stale) {
+      await db.delete('ai_analyses', where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
   Future<AiAnalysis?> getAnalysisForDiary(String diaryId) async {
     final db = await database;
     final rows = await db.query(

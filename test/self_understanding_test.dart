@@ -233,7 +233,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       final co = tester.getCenter(find.text('读懂自己 · 场景与情绪')).dy;
       final weekly = tester.getCenter(find.text('情绪周报')).dy;
-      final history = tester.getCenter(find.text('逐篇解读回看')).dy;
+      final history = tester.getCenter(find.text('按周回看')).dy;
       expect(co, lessThan(weekly));
       expect(weekly, lessThan(history));
       expect(find.text('一分钟小课'), findsOneWidget);

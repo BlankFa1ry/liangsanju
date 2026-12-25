@@ -160,6 +160,7 @@ class AiConfig {
   final bool reminderEnabled;
   final int reminderHour;
   final int reminderMinute;
+  final bool includePhaseProfile; // V3.8.1：授权 AI 时是否附带「这一阶段的你」本地统计卡
 
   const AiConfig({
     required this.baseUrl,
@@ -170,6 +171,7 @@ class AiConfig {
     this.reminderEnabled = false,
     this.reminderHour = 21,
     this.reminderMinute = 0,
+    this.includePhaseProfile = true,
   });
 
   bool get isConfigured =>
@@ -184,6 +186,7 @@ class AiConfig {
     bool? reminderEnabled,
     int? reminderHour,
     int? reminderMinute,
+    bool? includePhaseProfile,
   }) =>
       AiConfig(
         baseUrl: baseUrl ?? this.baseUrl,
@@ -194,6 +197,7 @@ class AiConfig {
         reminderEnabled: reminderEnabled ?? this.reminderEnabled,
         reminderHour: reminderHour ?? this.reminderHour,
         reminderMinute: reminderMinute ?? this.reminderMinute,
+        includePhaseProfile: includePhaseProfile ?? this.includePhaseProfile,
       );
 
   /// 归一化为 chat/completions 完整地址。

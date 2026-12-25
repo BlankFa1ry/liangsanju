@@ -244,7 +244,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('本周指周一至周日'), findsOneWidget);
-      expect(find.text('逐篇解读回看'), findsOneWidget);
+      expect(find.text('按周回看'), findsOneWidget);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
@@ -255,6 +255,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('关闭电池优化'), findsNothing);
       expect(find.text('电池优化白名单'), findsNothing);
+      await tester.tap(find.text('提醒与小组件'));
+      await tester.pumpAndSettle();
       expect(find.text('提醒状态自检'), findsOneWidget);
       expect(find.textContaining('允许心光后台运行'), findsOneWidget);
     });

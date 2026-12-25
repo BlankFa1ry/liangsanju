@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../core/constants.dart';
 import '../core/diary_filter.dart';
 import '../core/keyword_extractor.dart';
+import '../core/phase_profile.dart';
 import '../core/quote_selector.dart';
 import '../data/affirmation_service.dart';
 import '../data/ai_service.dart';
@@ -28,9 +29,11 @@ class AppState extends ChangeNotifier {
   final Uuid _uuid = const Uuid();
 
   List<Diary> _diaries = [];
-  final Map<String, AiAnalysis> _analyses = {};
+  /// V3.8.1：同一篇日记保留最近若干版解读，对外仍只暴露最新一条。
+  final Map<String, List<AiAnalysis>> _analysisHistory = {};
   List<WeeklyReport> _weeklyReports = [];
   List<PersonalQuote> _personalQuotes = [];
+  PhaseProfile _phaseProfile = PhaseProfile.empty(diaryCount: 0);
   AiConfig _aiConfig = const AiConfig(
     baseUrl: '',
     apiKey: '',
@@ -79,11 +82,24 @@ class AppState extends ChangeNotifier {
         emotion: emotionFilter,
       );
 
-  List<AiAnalysis> get analyses => _analyses.values.toList()
+  /// 每篇只取最新一条解读，避免历史版本污染洞察页的「逐篇解读回看」。
+  List<AiAnalysis> get analyses => _analysisHistory.values
+      .map((list) => list.isEmpty ? null : list.first)
+      .whereType<AiAnalysis>()
+      .toList()
     ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
+  PhaseProfile get phaseProfile => _phaseProfile;
+
   AiConfig get aiConfig => _aiConfig;
-  AiAnalysis? analysisFor(String diaryId) => _analyses[diaryId];
+  AiAnalysis? analysisFor(String diaryId) {
+    final list = _analysisHistory[diaryId];
+    return (list == null || list.isEmpty) ? null : list.first;
+  }
+
+  /// 同一篇日记的历史解读（最新在前），供「查看解读」详情里切换回看。
+  List<AiAnalysis> analysisHistoryFor(String diaryId) =>
+      List<AiAnalysis>.unmodifiable(_analysisHistory[diaryId] ?? const []);
 
   List<String> get allTags {
     final set = <String>{};
@@ -135,15 +151,19 @@ class AppState extends ChangeNotifier {
       _diaries = results[0] as List<Diary>;
       _aiConfig = results[1] as AiConfig;
       final rows = results[2] as List<Map<String, Object?>>;
-      _analyses
-        ..clear()
-        ..addEntries(
-          rows.map(
-            (r) => MapEntry(r['diary_id'] as String, AiAnalysis.fromMap(r)),
-          ),
-        );
+      _analysisHistory.clear();
+      for (final r in rows) {
+        final item = AiAnalysis.fromMap(r);
+        _analysisHistory
+            .putIfAbsent(item.diaryId, () => [])
+            .add(item);
+      }
+      for (final list in _analysisHistory.values) {
+        list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      }
       _weeklyReports = results[3] as List<WeeklyReport>;
       _personalQuotes = results[4] as List<PersonalQuote>;
+      _phaseProfile = PhaseProfile.fromDiaries(_diaries);
       try {
         await AffirmationService.setPersonalQuotes(personalQuoteTexts);
       } catch (_) {}
@@ -231,9 +251,20 @@ class AppState extends ChangeNotifier {
     analyzing = true;
     notifyListeners();
     try {
-      final result = await _ai.analyze(diary: diary, config: _aiConfig);
-      await _db.saveAnalysis(result.analysis);
-      _analyses[diary.id] = result.analysis;
+      final result = await _ai.analyze(
+        diary: diary,
+        config: _aiConfig,
+        phaseContext:
+            _aiConfig.includePhaseProfile && _phaseProfile.aiContextCard.isNotEmpty
+                ? _phaseProfile.aiContextCard
+                : null,
+      );
+      await _db.saveAnalysisVersioned(result.analysis);
+      _analysisHistory
+          .putIfAbsent(diary.id, () => [])
+          .insert(0, result.analysis);
+      final kept = _analysisHistory[diary.id]!;
+      if (kept.length > 5) kept.removeRange(5, kept.length);
       return result;
     } finally {
       analyzing = false;
@@ -453,6 +484,10 @@ class AppState extends ChangeNotifier {
       config: _aiConfig,
       weekStart: weekStart,
       weekEnd: weekEnd,
+      phaseContext:
+          _aiConfig.includePhaseProfile && _phaseProfile.aiContextCard.isNotEmpty
+              ? _phaseProfile.aiContextCard
+              : null,
     );
     await _db.saveWeeklyReport(report);
     await loadAll();
