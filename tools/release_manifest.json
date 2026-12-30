@@ -1,0 +1,351 @@
+{
+  "schema_version": 1,
+  "repo": "D:/Dev/xinguang_app",
+  "delivery_root": "C:/Users/LXD10/Desktop/心光APP",
+  "latest_version": "3.8.3",
+  "versions": [
+    {
+      "version": "1.0.0",
+      "tag": null,
+      "commit": null,
+      "pubspec_version": null,
+      "version_code_arm64": null,
+      "version_code_universal": null,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v1.0.0.apk",
+      "sha256_universal": "a70eb5e8e4f257403a387170092864bb2d6ea11ce51b88abaf0fa463353f90d3",
+      "size_universal": 53532681,
+      "docs": [
+        "docs/02-开发交付与自测指南-V1.md"
+      ],
+      "note": "仓库历史自 V2.0.0 起始，本版无对应源码提交"
+    },
+    {
+      "version": "2.0.0",
+      "tag": "v2.0.0",
+      "commit": "a2da5d3c4884e1f85392e4f2a5fbf1ec72f94d6f",
+      "pubspec_version": null,
+      "version_code_arm64": null,
+      "version_code_universal": null,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v2.0.0.apk",
+      "sha256_universal": "0cc364a6d41acc379efc1a505f7507a7a7c4cecc58658062ada7497e0f86fae8",
+      "size_universal": 56850464,
+      "docs": [
+        "docs/03-V2迭代规格与交付说明.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "2.1.0",
+      "tag": "v2.1.0",
+      "commit": "54e0f4e87656556c093fee213683d9e5ccb0552b",
+      "pubspec_version": null,
+      "version_code_arm64": null,
+      "version_code_universal": null,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v2.1.0.apk",
+      "sha256_universal": "aa00ee383d8146fe470bbf5b21bdd904e593a1a78df69997199eff3826fc2933",
+      "size_universal": 57311196,
+      "docs": [
+        "docs/04-V2.1缺陷修复与迭代说明.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.0.0",
+      "tag": "v3.0.0",
+      "commit": "5878405c5385da971b4be7f76289d09a3a86d3e0",
+      "pubspec_version": null,
+      "version_code_arm64": null,
+      "version_code_universal": null,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v3.0.0.apk",
+      "sha256_universal": "3d4c84a13ab744f167bf980f361b49f10e9117e017a82fc74728d9c79d307b29",
+      "size_universal": 56510824,
+      "docs": [
+        "docs/05-V3情绪引擎与交互重构说明.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.1.0",
+      "tag": "v3.1.0",
+      "commit": "c6a265abd7075c349a5fa422a4a42091aee16694",
+      "pubspec_version": null,
+      "version_code_arm64": null,
+      "version_code_universal": null,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v3.1.0.apk",
+      "sha256_universal": "24f6d72517f0a44eecb620fb005655475ac17686164dd88ddc437f8bea0d0d9d",
+      "size_universal": 56623300,
+      "docs": [
+        "docs/06-V3.1缺陷修复与PC回归说明.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.1.1",
+      "tag": "v3.1.1",
+      "commit": "66987e1438a4713fe888a4bf9e8243eaafd99b31",
+      "pubspec_version": null,
+      "version_code_arm64": null,
+      "version_code_universal": null,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v3.1.1.apk",
+      "sha256_universal": "9c05b7b77b9b3db808cd4a5f8426f0632e5c3bbb8bf651558445646e39b4cf7d",
+      "size_universal": 56640876,
+      "docs": [
+        "docs/07-V3.1.1覆盖安装与组件加载修复说明.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.2.0",
+      "tag": "v3.2.0",
+      "commit": "a06a59442aeb7d013093bdafae56f269fb034212",
+      "pubspec_version": null,
+      "version_code_arm64": null,
+      "version_code_universal": null,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v3.2.0.apk",
+      "sha256_universal": "0996a4e189967655db2a5026288141c6e6a75ea9254f51019a6f7438f19af991",
+      "size_universal": 56985976,
+      "docs": [
+        "docs/08-V3.2功能迭代规格与路线.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.2.1",
+      "tag": "v3.2.1",
+      "commit": "8ea93ed0277047b1440db24ff1f474686c569fba",
+      "pubspec_version": null,
+      "version_code_arm64": null,
+      "version_code_universal": null,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v3.2.1.apk",
+      "sha256_universal": "54b2dacb3d39210d9cc7f646767c53c5ddb76aea808f89f1a73f16319f17d23d",
+      "size_universal": 57012416,
+      "docs": [
+        "docs/09-V3.2.1细项情绪选择根因修复.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.3.0",
+      "tag": "v3.3.0",
+      "commit": "4ac1272fb8e4387e709ac727d9472f96988c1fc2",
+      "pubspec_version": null,
+      "version_code_arm64": null,
+      "version_code_universal": null,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v3.3.0.apk",
+      "sha256_universal": "795801e29dc7458c6c041d3bf2fd9fd3cc7081217ff718c703f0effbccc60d33",
+      "size_universal": 56914004,
+      "docs": [
+        "docs/10-V3.3体验打磨与动效规范.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.3.1",
+      "tag": "v3.3.1",
+      "commit": "e78ad7dbd7023da34499b0e3378d05f234be5e01",
+      "pubspec_version": "3.3.1+10",
+      "version_code_arm64": null,
+      "version_code_universal": 10,
+      "apk_arm64": null,
+      "sha256_arm64": null,
+      "size_arm64": null,
+      "apk_universal": "releases/xinguang-v3.3.1.apk",
+      "sha256_universal": "c4ae4b73e04c4732f1885db40ab5c5c7f6d59680caf2a5e04677d09fc89dd1be",
+      "size_universal": 58273876,
+      "docs": [
+        "docs/11-V3.3.1整页灰屏根因修复与整应用冒烟门禁.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.3.2",
+      "tag": "v3.3.2",
+      "commit": "aec734deb57cf1aab0e7a2a9861574b5274bf53e",
+      "pubspec_version": "3.3.2+11",
+      "version_code_arm64": 2011,
+      "version_code_universal": 11,
+      "apk_arm64": "releases/xinguang-v3.3.2-arm64.apk",
+      "sha256_arm64": "94999e46fad74b53f3b4a539b96b8535ce2c773a044ba2eff4f04e35fcff4aa9",
+      "size_arm64": 20468450,
+      "apk_universal": "releases/xinguang-v3.3.2.apk",
+      "sha256_universal": "19f2b934deb09800c97aa03efd7d78d2a1e3995f8ca4e618b6824da0445f1750",
+      "size_universal": 58273904,
+      "docs": [
+        "docs/12-V3.3.2界面顺序与动效减包说明.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.4.0",
+      "tag": "v3.4.0",
+      "commit": "4f1e2788fa954654405fb85f40035d2021a51fa4",
+      "pubspec_version": "3.4.0+12",
+      "version_code_arm64": 2012,
+      "version_code_universal": 12,
+      "apk_arm64": "releases/xinguang-v3.4.0-arm64.apk",
+      "sha256_arm64": "b8e99e5e5d785e537bea1ac9079fd91429b41a41caeff7a0ea12eb1acc4284dd",
+      "size_arm64": 20534178,
+      "apk_universal": "releases/xinguang-v3.4.0.apk",
+      "sha256_universal": "cf0058d6d8392b9d8efede4f272139a17f7a2aadabbe3a00de082cc31e89057b",
+      "size_universal": 58569004,
+      "docs": [
+        "docs/13-V3.4桌面独立随机与笔记心语及情绪成长路线.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.5.0",
+      "tag": "v3.5.0",
+      "commit": "f89521dbb0a4cdfe0a5c59b08b909b70289a40b9",
+      "pubspec_version": "3.5.0+13",
+      "version_code_arm64": 2013,
+      "version_code_universal": 13,
+      "apk_arm64": "releases/xinguang-v3.5.0-arm64.apk",
+      "sha256_arm64": "83542ff6f3fb3a64068b5fd1032e0c8672be111191d41acb597ae7d12bb8bd16",
+      "size_arm64": 20600090,
+      "apk_universal": "releases/xinguang-v3.5.0.apk",
+      "sha256_universal": "404b4678aa0c7c921bf95e75d52feab3a9372051226732c2dcd515d8df7f717b",
+      "size_universal": 58684068,
+      "docs": [
+        "docs/14-V3.5读懂自己与人机交互审视.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.6.0",
+      "tag": "v3.6.0",
+      "commit": "99c2767d56f42b1423ccda34e55d4f1c34090ff6",
+      "pubspec_version": "3.6.0+14",
+      "version_code_arm64": 2014,
+      "version_code_universal": 14,
+      "apk_arm64": "releases/xinguang-v3.6.0-arm64.apk",
+      "sha256_arm64": "1ad2f5c4cf2b72d86620b9474aa80adc954d509ca138f0eaf84abc2483703488",
+      "size_arm64": 20600306,
+      "apk_universal": "releases/xinguang-v3.6.0.apk",
+      "sha256_universal": "aa8abc905d4a5f05dc3b6ebd75db74320415a39d9d5c22ecea614aaf1df23ace",
+      "size_universal": 58717052,
+      "docs": [
+        "docs/15-V3.6悬浮按钮避让与引擎核查及会照顾自己.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.7.0",
+      "tag": "v3.7.0",
+      "commit": "8819d6897c6cf659b9704264a2bac4fdeb59999a",
+      "pubspec_version": "3.7.0+15",
+      "version_code_arm64": 2015,
+      "version_code_universal": 15,
+      "apk_arm64": "releases/xinguang-v3.7.0-arm64.apk",
+      "sha256_arm64": "b78e0e4802e6e0d9bb3e13c61c4653c39df1f4f712bafa157f01335a0a2ecd06",
+      "size_arm64": 20600474,
+      "apk_universal": "releases/xinguang-v3.7.0.apk",
+      "sha256_universal": "bab0420c23972889b5596b63e1df63ea649e3520dcbdaa708ab14e42dc42eceb",
+      "size_universal": 58733604,
+      "docs": [
+        "docs/16-V3.7交互减负与V4大更新规划.md",
+        "docs/17-心光APP全功能与情绪引擎小白说明书.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.8.0",
+      "tag": "v3.8.0",
+      "commit": "2a78ce764e0c23bf9274ca3f8b47cb19c101f2ea",
+      "pubspec_version": "3.8.0+16",
+      "version_code_arm64": 2016,
+      "version_code_universal": 16,
+      "apk_arm64": "releases/xinguang-v3.8.0-arm64.apk",
+      "sha256_arm64": "f7756b35bfe05d1ae505c2c04e0c03427eaa70a6b5328297b5ffe1af75958727",
+      "size_arm64": 20666010,
+      "apk_universal": "releases/xinguang-v3.8.0.apk",
+      "sha256_universal": "0e78a6499a5a688a1ec5db9499aa949290f0873911fb7905dd70b2a02d104bd9",
+      "size_universal": 59012132,
+      "docs": [
+        "docs/18-V3.8本地情绪引擎专业化升级与心理学评测.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.8.1",
+      "tag": "v3.8.1",
+      "commit": "1be61743e37e475371227f709aaeac0c23139b20",
+      "pubspec_version": "3.8.1+17",
+      "version_code_arm64": 2017,
+      "version_code_universal": 17,
+      "apk_arm64": "releases/xinguang-v3.8.1-arm64.apk",
+      "sha256_arm64": "deda3668d3aa5b5c9ea8bc798ee9492acce83ab8d5e57a4530226e45f9ece630",
+      "size_arm64": 20797438,
+      "apk_universal": "releases/xinguang-v3.8.1.apk",
+      "sha256_universal": "a7bb30539745221998b7657f07b16bfef34e9207941369699fa7b7fa303280fd",
+      "size_universal": 59192712,
+      "docs": [
+        "docs/19-V3.8.1-AI上下文与体验重构说明.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.8.2",
+      "tag": "v3.8.2",
+      "commit": "377d63e7fe1821084eb3999dc9e074df14f26c57",
+      "pubspec_version": "3.8.2+18",
+      "version_code_arm64": 2018,
+      "version_code_universal": 18,
+      "apk_arm64": "releases/xinguang-v3.8.2-arm64.apk",
+      "sha256_arm64": "22dfd5695e7bfce9e20fe3e6140be5371f7fcd128c63caba4d7d3cfa0a2dc048",
+      "size_arm64": 21060328,
+      "apk_universal": "releases/xinguang-v3.8.2.apk",
+      "sha256_universal": "75081b19df58a8b77a66d10fe4a23eedda60ab431c222e3eccbf36386fed4153",
+      "size_universal": 59799666,
+      "docs": [
+        "docs/20-V3.8.2-解读精简与颜色主题说明.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.8.3",
+      "tag": "v3.8.3",
+      "commit": "7a09574e10a3f0d0553483326e7e42fa0875bf7a",
+      "pubspec_version": "3.8.3+19",
+      "version_code_arm64": 2019,
+      "version_code_universal": 19,
+      "apk_arm64": "releases/xinguang-v3.8.3-arm64.apk",
+      "sha256_arm64": "303fc1cde7b30b06e53b87ceef6eea59ed64cc3dab93144c792a79dab0cfd94b",
+      "size_arm64": 21188348,
+      "apk_universal": "releases/xinguang-v3.8.3.apk",
+      "sha256_universal": "c875119a745741188527c650887db7c8da37b44ef1c5df76ab712e948676269a",
+      "size_universal": 59927686,
+      "docs": [
+        "docs/21-V3.8.3-图标更新与本地版本管理核查.md"
+      ],
+      "note": null
+    }
+  ]
+}

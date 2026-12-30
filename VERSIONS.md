@@ -40,6 +40,21 @@
 | V3.8.2 | 2018 / 18 | `377d63e` / `v3.8.2` | arm64 `22dfd569…a4d7d3cfa0a2dc048` · 通用 `75081b19…fed4153` |
 | V3.8.3 | 2019 / 19 | `7a09574` / `v3.8.3` | arm64 `303fc1cde7b30b06e53b87ceef6eea59ed64cc3dab93144c792a79dab0cfd94b` · 通用 `c875119a745741188527c650887db7c8da37b44ef1c5df76ab712e948676269a` |
 
+## 版本回退（已工具化并实测）
+
+单一事实源为 `tools/release_manifest.json`（由 `tools/generate_manifest.py` 从磁盘 APK 与 Git 标签自动生成，记录每版 commit、tag、versionCode、APK 路径与 SHA256）。回退工具 `tools/rollback.py` **只读桌面交付目录，不覆盖任何文件；采用新建 `rollback/vX.Y.Z` 分支，不动 main、不用 reset --hard**。
+
+```bash
+python tools/rollback.py list                  # 列出全部版本与校验状态
+python tools/rollback.py verify 3.8.2          # 校验该版源码/标签/APK SHA256/版本号
+python tools/rollback.py plan 3.8.2            # 只打印回退计划
+python tools/rollback.py checkout 3.8.2        # 精确回退源码并给出对应 APK 路径与 SHA256
+python tools/rollback.py restore               # 回到 main 最新版
+python tools/rollback.py check                 # 发布收口检查
+```
+
+回退前强制校验 commit、tag、APK SHA256 与 `pubspec.yaml` 版本号，任一不符即拒绝；工作区有未提交改动时拒绝回退。完整操作手册见桌面 `docs/22-V3.8.3-版本回退机制与操作手册.md`。
+
 ## 图标源归档
 
 - V3.8.3 采用 N4 方案（深墨绿底 + 米白笔记本 + 金色星芒 + 书签），源图包与生成脚本归档于 `tools/icon_archive/v3.8.3-n4/`，与 `android/app/src/main/res/` 下的 12 个图标文件逐一哈希一致，可复现。
