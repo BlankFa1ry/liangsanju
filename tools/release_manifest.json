@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repo": "D:/Dev/xinguang_app",
   "delivery_root": "C:/Users/LXD10/Desktop/心光APP",
-  "latest_version": "3.8.3",
+  "latest_version": "3.8.4",
   "versions": [
     {
       "version": "1.0.0",
@@ -345,6 +345,25 @@
       "docs": [
         "docs/21-V3.8.3-图标更新与本地版本管理核查.md",
         "docs/22-V3.8.3-版本回退机制与操作手册.md"
+      ],
+      "note": null
+    },
+    {
+      "version": "3.8.4",
+      "tag": null,
+      "commit": null,
+      "pubspec_version": "3.8.4+20",
+      "version_code_arm64": 2020,
+      "version_code_universal": 20,
+      "apk_arm64": "releases/xinguang-v3.8.4-arm64.apk",
+      "sha256_arm64": "decc5cb37dfb61791b15a7eda221b25ef57cdfdd47d5db94ac571f17361e1e69",
+      "size_arm64": 21188348,
+      "apk_universal": "releases/xinguang-v3.8.4.apk",
+      "sha256_universal": "7f82057bf3aee5ac6a7209edd837bf34b9879e14b67f42f6e32d32fb7602dfe2",
+      "size_universal": 59944070,
+      "docs": [
+        "docs/20-V3.8.4-UI体验整改任务单.md",
+        "docs/23-V3.8.4-UI文案体验整改说明.md"
       ],
       "note": null
     }
