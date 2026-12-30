@@ -27,6 +27,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 MANIFEST = REPO / "tools" / "release_manifest.json"
+SAFE_DIR = REPO / ".git" / "xg_rollback"
 PUBSPEC = REPO / "pubspec.yaml"
 
 
@@ -44,11 +45,22 @@ def git(*args: str, check: bool = True) -> str:
 
 
 def load_manifest() -> dict:
-    """回退到旧分支时工作区可能没有最新版清单，回退读取 main 分支的版本。"""
-    if MANIFEST.exists():
-        return json.loads(MANIFEST.read_text(encoding="utf-8"))
+    """回退到旧分支时工作区可能没有最新版清单，按优先级回退读取副本。"""
+    for candidate in (MANIFEST, SAFE_DIR / "release_manifest.json"):
+        if candidate.exists():
+            return json.loads(candidate.read_text(encoding="utf-8"))
     raw = git("show", "main:tools/release_manifest.json")
     return json.loads(raw)
+
+
+def install_safe_copy() -> None:
+    """把回退工具与清单副本放进 .git/xg_rollback，避免在旧版本工作区找不到脚本。"""
+    import shutil
+
+    SAFE_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(Path(__file__).resolve(), SAFE_DIR / "rollback.py")
+    if MANIFEST.exists():
+        shutil.copy2(MANIFEST, SAFE_DIR / "release_manifest.json")
 
 
 def delivery_root(m: dict) -> Path:
@@ -159,7 +171,7 @@ def cmd_list(m: dict) -> None:
         uni = "✓" if e.get("apk_universal") and (delivery_root(m) / e["apk_universal"]).is_file() else "✗"
         docs = str(len(e.get("docs", [])))
         print(f"{ver:<10} {(e.get('tag') or '—'):<10} {commit:<10} {a64:<7} {uni:<7} {docs}")
-    print("\n回退：python tools/rollback.py checkout <版本号>；还原：python tools/rollback.py restore")
+    print("\n回退：python tools/rollback.py checkout <版本号>；还原：python .git/xg_rollback/rollback.py restore 或 git checkout main")
 
 
 def cmd_verify(m: dict, arg: str) -> int:
@@ -190,7 +202,7 @@ def cmd_plan(m: dict, arg: str) -> int:
         print(f"  1. git checkout -B rollback/v{e['version']} {e['commit']}")
         print(f"  2. 校验 pubspec.yaml == {e.get('pubspec_version')}")
         print("  3. 打印对应 APK 绝对路径与 SHA256（不覆盖桌面任何文件）")
-        print("  4. 还原：python tools/rollback.py restore（回到 main，不丢提交）")
+        print(f"  4. 还原：python .git/xg_rollback/rollback.py restore 或 git checkout main（不丢提交）")
     return 0 if ok else 1
 
 
@@ -219,9 +231,10 @@ def cmd_checkout(m: dict, arg: str) -> int:
         print(f"回退后 pubspec 版本 {actual_pub} 与清单 {e['pubspec_version']} 不符，已自动还原到 {previous}。")
         return 1
 
+    install_safe_copy()
     root = delivery_root(m)
     print(f"\n已精确回退到 v{e['version']}（分支 {branch}，commit {commit[:8]}，pubspec {actual_pub}）。")
-    print("main 分支未改动；执行 python tools/rollback.py restore 可随时回到最新版。")
+    print("main 分支未改动；执行 python .git/xg_rollback/rollback.py restore 或 git checkout main 可随时回到最新版。")
     print("\n对应安装包（请手动安装，工具不会覆盖桌面文件）：")
     for key, label in (("arm64", "arm64 主推包"), ("universal", "通用包")):
         rel = e.get(f"apk_{key}")
