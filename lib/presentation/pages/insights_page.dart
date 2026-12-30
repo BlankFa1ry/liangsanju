@@ -115,7 +115,7 @@ class _InsightsPageState extends State<InsightsPage> {
           '将把本周已写日记的摘要（每条最多 80 字）发送到你配置的接口：\n'
           '${state.aiConfig.completionsUrl}\n\n'
           '同一周重复生成会覆盖旧版周报；未配置接口时仅生成本地统计周报，不联网。',
-          style: const TextStyle(fontSize: 13, height: 1.6),
+          style: const TextStyle(fontSize: XgTheme.fontBody, height: 1.6),
         ),
         actions: [
           TextButton(
@@ -145,7 +145,7 @@ class _InsightsPageState extends State<InsightsPage> {
               children: [
                 CircularProgressIndicator(color: XgTheme.primary),
                 SizedBox(height: 16),
-                Text('正在整理这一周的心情…', style: TextStyle(fontSize: 14)),
+                Text('正在整理这一周的心情…', style: TextStyle(fontSize: XgTheme.fontBody)),
               ],
             ),
           ),
@@ -216,7 +216,7 @@ class _InsightsPageState extends State<InsightsPage> {
                         Text(
                           '情绪周报',
                           style: TextStyle(
-                              fontSize: 15,
+                              fontSize: XgTheme.fontSectionTitle,
                               fontWeight: FontWeight.w600,
                               color: XgTheme.textMain),
                         ),
@@ -232,7 +232,7 @@ class _InsightsPageState extends State<InsightsPage> {
                               ? null
                               : () => _generateReport(context, state),
                           child: const Text('生成本周总结',
-                              style: TextStyle(fontSize: 12)),
+                              style: TextStyle(fontSize: XgTheme.fontBody)),
                         ),
                       ],
                     ),
@@ -242,7 +242,7 @@ class _InsightsPageState extends State<InsightsPage> {
                       '按本地统计篇数与均分；只有授权后才把摘要发给自配接口润色，'
                       '不授权则绝不联网。同一周重复生成会覆盖旧版。'
                       '周报与当周逐篇解读已归入同一周分组。',
-                      style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+                      style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                     ),
                   ],
                 ),
@@ -254,7 +254,7 @@ class _InsightsPageState extends State<InsightsPage> {
               child: Text(
                 '按周回看',
                 style: TextStyle(
-                    fontSize: 14,
+                    fontSize: XgTheme.fontBody,
                     fontWeight: FontWeight.w600,
                     color: XgTheme.textMain),
               ),
@@ -267,7 +267,7 @@ class _InsightsPageState extends State<InsightsPage> {
                   child: Text(
                     '还没有周报或逐篇解读。在时间轴任意日记点「读懂这篇」，或在上方生成本周总结。',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: XgTheme.textSub),
+                    style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
                   ),
                 ),
               )
@@ -320,7 +320,7 @@ class _PhaseEntryCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
         onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -336,7 +336,7 @@ class _PhaseEntryCard extends StatelessWidget {
                     child: Text(
                       '这一阶段的你',
                       style: TextStyle(
-                          fontSize: 15,
+                          fontSize: XgTheme.fontSectionTitle,
                           fontWeight: FontWeight.w600,
                           color: XgTheme.textMain),
                     ),
@@ -345,7 +345,7 @@ class _PhaseEntryCard extends StatelessWidget {
                     Text(
                       rangeLabel,
                       style:
-                          TextStyle(fontSize: 11, color: XgTheme.textSub),
+                          TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                     ),
                   const SizedBox(width: 4),
                   Icon(Icons.chevron_right,
@@ -362,7 +362,7 @@ class _PhaseEntryCard extends StatelessWidget {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 12, height: 1.6, color: XgTheme.textSub),
+                    fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
               ),
             ],
           ),
@@ -410,7 +410,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
           onTap: () => setState(() => _expanded = !_expanded),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
@@ -425,7 +425,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                     '${widget.weekTag.isEmpty ? '' : ' · ${widget.weekTag}'}'
                     ' · $label',
                     style: TextStyle(
-                        fontSize: 12,
+                        fontSize: XgTheme.fontBody,
                         fontWeight: FontWeight.w600,
                         color: XgTheme.textMain),
                   ),
@@ -456,7 +456,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                             '本周总结 · ${report.diaryCount} 篇 · 均分 '
                             '${report.averageMood.toStringAsFixed(1)}',
                             style: TextStyle(
-                                fontSize: 11, color: XgTheme.textSub),
+                                fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                           ),
                         ),
                         IconButton(
@@ -472,7 +472,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                     Text(
                       report.summary,
                       style: TextStyle(
-                          fontSize: 14,
+                          fontSize: XgTheme.fontBody,
                           height: 1.6,
                           color: XgTheme.textMain),
                     ),
@@ -481,7 +481,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                       Text(
                         '✨ ${report.highlight}',
                         style: TextStyle(
-                            fontSize: 13,
+                            fontSize: XgTheme.fontBody,
                             height: 1.5,
                             color: XgTheme.primary),
                       ),
@@ -491,7 +491,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                       Text(
                         '建议：${report.suggestion}',
                         style: TextStyle(
-                            fontSize: 13,
+                            fontSize: XgTheme.fontBody,
                             height: 1.5,
                             color: XgTheme.textSub),
                       ),
@@ -513,7 +513,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                         DateTime.fromMillisecondsSinceEpoch(item.createdAt),
                       ),
                       style: TextStyle(
-                          fontSize: 11, color: XgTheme.textSub),
+                          fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                     ),
                     if (widget.diaries
                         .where((d) => d.id == item.diaryId)
@@ -526,7 +526,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: XgTheme.fontBody,
                           height: 1.5,
                           color: XgTheme.textSub,
                         ),

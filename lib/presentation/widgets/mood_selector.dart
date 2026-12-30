@@ -43,7 +43,7 @@ class MoodSelector extends StatelessWidget {
                       color: selected
                           ? color.withValues(alpha: 0.18)
                           : XgTheme.surface,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(XgTheme.radiusButton),
                       border: Border.all(
                         color: selected ? color : XgTheme.divider,
                         width: selected ? 2 : 1,
@@ -81,7 +81,7 @@ class MoodSelector extends StatelessWidget {
                   duration: duration,
                   curve: XgMotion.standard,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: XgTheme.fontBody,
                     color: selected ? color : XgTheme.textSub,
                     fontWeight:
                         selected ? FontWeight.w600 : FontWeight.normal,

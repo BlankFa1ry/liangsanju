@@ -11,6 +11,7 @@ import '../providers.dart';
 import '../widgets/analyze_dialog.dart';
 import '../widgets/favorites_sheet.dart';
 import '../widgets/personal_quote_sheet.dart';
+import '../widgets/xg_star_icon.dart';
 import 'editor_page.dart';
 
 /// 无 locale 依赖的中文月日格式，避免 release 包出现 LocaleDataException 灰屏。
@@ -109,19 +110,18 @@ class _DailyQuoteCard extends StatelessWidget {
         gradient: LinearGradient(
           colors: [
             XgTheme.primary.withValues(alpha: 0.14),
-            const Color(0xFFF5E9D6).withValues(alpha: 0.45),
+            XgTheme.warmSoft.withValues(alpha: 0.45),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
         border: Border.all(color: XgTheme.primary.withValues(alpha: 0.16)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(Icons.auto_awesome_outlined,
-              size: 18, color: XgTheme.primary.withValues(alpha: 0.85)),
+          XgStarIcon(size: 18, color: XgTheme.primary.withValues(alpha: 0.85)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -132,7 +132,7 @@ class _DailyQuoteCard extends StatelessWidget {
                     Text(
                       '今日心语 · ${_monthDay(DateTime.now())}',
                       style: TextStyle(
-                          fontSize: 11, color: XgTheme.textSub),
+                          fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                     ),
                     const Spacer(),
                     if (state.isTodayQuotePinned)
@@ -144,13 +144,13 @@ class _DailyQuoteCard extends StatelessWidget {
                     TextButton(
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 40),
+                        minimumSize: const Size(48, 48),
                       ),
                       onPressed: () => showFavoritesSheet(context),
                       child: Text(
                         '收藏夹 ${state.favoriteQuotes.length}',
                         style:
-                            TextStyle(fontSize: 11, color: XgTheme.primary),
+                            TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.primary),
                       ),
                     ),
                   ],
@@ -168,7 +168,7 @@ class _DailyQuoteCard extends StatelessWidget {
                         Text(
                           '来自你写下的话',
                           style: TextStyle(
-                              fontSize: 10, color: XgTheme.primary),
+                              fontSize: XgTheme.fontCaption, color: XgTheme.primary),
                         ),
                       ],
                     ),
@@ -191,7 +191,7 @@ class _DailyQuoteCard extends StatelessWidget {
                     state.todayQuote,
                     key: ValueKey<String>(state.todayQuote),
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: XgTheme.fontBody,
                       height: 1.5,
                       color: XgTheme.textMain,
                       fontWeight: FontWeight.w500,
@@ -285,10 +285,10 @@ class _FilterBarState extends State<_FilterBar> {
             controller: _searchCtrl,
             onChanged: state.setSearchQuery,
             textInputAction: TextInputAction.search,
-            style: TextStyle(fontSize: 13, color: XgTheme.textMain),
+            style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textMain),
             decoration: InputDecoration(
               hintText: '搜索日记正文、标签或情绪词…',
-              hintStyle: TextStyle(fontSize: 12, color: XgTheme.textSub),
+              hintStyle: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
               prefixIcon: Icon(Icons.search, size: 18, color: XgTheme.textSub),
               suffixIcon: _searchCtrl.text.isEmpty
                   ? null
@@ -308,15 +308,15 @@ class _FilterBarState extends State<_FilterBar> {
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               isDense: true,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 borderSide: BorderSide(color: XgTheme.divider),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 borderSide: BorderSide(color: XgTheme.divider),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 borderSide: BorderSide(color: XgTheme.primary),
               ),
             ),
@@ -327,19 +327,19 @@ class _FilterBarState extends State<_FilterBar> {
               children: [
                 Text(
                   '找到 ${state.filteredDiaries.length} 篇',
-                  style: TextStyle(fontSize: 11, color: XgTheme.primary),
+                  style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.primary),
                 ),
                 const Spacer(),
                 TextButton(
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 40),
+                    minimumSize: const Size(48, 48),
                   ),
                   onPressed: () {
                     _searchCtrl.clear();
                     state.clearFilters();
                   },
-                  child: const Text('清空筛选', style: TextStyle(fontSize: 11)),
+                  child: const Text('清空筛选', style: TextStyle(fontSize: XgTheme.fontLabel)),
                 ),
               ],
             ),
@@ -350,7 +350,7 @@ class _FilterBarState extends State<_FilterBar> {
           Text(
             '整体心情',
             style: TextStyle(
-                fontSize: 12,
+                fontSize: XgTheme.fontBody,
                 fontWeight: FontWeight.w600,
                 color: XgTheme.textSub),
           ),
@@ -434,7 +434,7 @@ class _Chip extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: selected ? XgTheme.primary : XgTheme.surface,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(XgTheme.radiusPill),
             border: Border.all(
               color: selected ? XgTheme.primary : XgTheme.divider,
             ),
@@ -449,7 +449,7 @@ class _Chip extends StatelessWidget {
                     fontSize: small ? 10 : 11,
                     fontWeight: FontWeight.w600,
                     color: selected
-                        ? Colors.white
+                        ? XgTheme.onPrimary
                         : (count == 0 ? XgTheme.textSub.withValues(alpha: 0.45) : XgTheme.primary),
                   ),
                 ),
@@ -459,7 +459,7 @@ class _Chip extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: small ? 11 : 12,
-                  color: selected ? Colors.white : XgTheme.textSub,
+                  color: selected ? XgTheme.onPrimary : XgTheme.textSub,
                 ),
               ),
             ],
@@ -514,7 +514,7 @@ class _HighlightText extends StatelessWidget {
           style: TextStyle(
             color: XgTheme.primary,
             fontWeight: FontWeight.w700,
-            backgroundColor: Color(0xFFFFF0CF),
+            backgroundColor: XgTheme.highlightBg,
           ),
         ),
       );
@@ -566,7 +566,7 @@ class _DayGroupState extends State<_DayGroup> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 6, 16, 6),
           child: InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
             onTap: () => setState(() => _expanded = !_expanded),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
@@ -582,7 +582,7 @@ class _DayGroupState extends State<_DayGroup> {
                   Text(
                     _dayHeading(widget.data.day),
                     style: TextStyle(
-                        fontSize: 13,
+                        fontSize: XgTheme.fontBody,
                         fontWeight: FontWeight.w600,
                         color: XgTheme.textMain),
                   ),
@@ -590,7 +590,7 @@ class _DayGroupState extends State<_DayGroup> {
                   Text(
                     '${widget.data.diaries.length} 篇',
                     style:
-                        TextStyle(fontSize: 11, color: XgTheme.textSub),
+                        TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                   ),
                   const Spacer(),
                   AnimatedRotation(
@@ -674,7 +674,7 @@ class _DiaryTile extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   '${XgConstants.moodLabels[diary.moodScore]} · ${_dateLabel(diary.createdTime)}',
-                  style: TextStyle(fontSize: 12, color: XgTheme.textSub),
+                  style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
                 ),
                 if (state.personalQuoteFor(diary.id) != null) ...[
                   const SizedBox(width: 6),
@@ -750,7 +750,7 @@ class _DiaryTile extends StatelessWidget {
             _HighlightText(
               text: diary.content,
               query: searchQuery,
-              fontSize: 14,
+              fontSize: XgTheme.fontBody,
               height: 1.65,
               maxLines: 6,
             ),
@@ -766,12 +766,12 @@ class _DiaryTile extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: EmotionCatalog.colorOf(key)
                               .withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                         ),
                         child: Text(
                           EmotionCatalog.labelOf(key),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: XgTheme.fontLabel,
                             color: EmotionCatalog.colorOf(key),
                           ),
                         ),
@@ -791,12 +791,12 @@ class _DiaryTile extends StatelessWidget {
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: XgTheme.primarySoft,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                         ),
                         child: Text(
                           '#$t',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: XgTheme.fontLabel,
                             color: XgTheme.primary,
                           ),
                         ),
@@ -809,29 +809,37 @@ class _DiaryTile extends StatelessWidget {
             Divider(height: 1, color: XgTheme.divider),
             Row(
               children: [
-                TextButton.icon(
-                  onPressed: hasAnalysis
-                      ? () => showAnalysisDetailDialog(
-                            context,
-                            state.analysisFor(diary.id)!,
-                            onReanalyze: () => showAnalyzeFlow(context, diary),
-                          )
-                      : () => showAnalyzeFlow(context, diary),
-                  icon: Icon(
-                    hasAnalysis ? Icons.visibility_outlined : Icons.auto_awesome_outlined,
-                    size: 16,
-                  ),
-                  label: Text(
-                    hasAnalysis ? '查看解读' : '读懂这篇',
-                    style: const TextStyle(fontSize: 12),
+                Semantics(
+                  label: hasAnalysis ? '查看这篇日记的已有解读' : '读懂这篇日记',
+                  button: true,
+                  child: TextButton.icon(
+                    onPressed: hasAnalysis
+                        ? () => showAnalysisDetailDialog(
+                              context,
+                              state.analysisFor(diary.id)!,
+                              onReanalyze: () => showAnalyzeFlow(context, diary),
+                            )
+                        : () => showAnalyzeFlow(context, diary),
+                    icon: Icon(
+                      hasAnalysis ? Icons.visibility_outlined : Icons.auto_awesome_outlined,
+                      size: 16,
+                    ),
+                    label: Text(
+                      hasAnalysis ? '查看解读' : '读懂这篇',
+                      style: const TextStyle(fontSize: XgTheme.fontBody),
+                    ),
                   ),
                 ),
                 if (hasAnalysis)
-                  TextButton.icon(
-                    onPressed: () => showAnalyzeFlow(context, diary),
-                    icon: const Icon(Icons.refresh, size: 15),
-                    label: const Text('重新解读',
-                        style: TextStyle(fontSize: 12)),
+                  Semantics(
+                    label: '重新解读这篇日记',
+                    button: true,
+                    child: TextButton.icon(
+                      onPressed: () => showAnalyzeFlow(context, diary),
+                      icon: const Icon(Icons.refresh, size: 15),
+                      label: const Text('重新解读',
+                          style: TextStyle(fontSize: XgTheme.fontBody)),
+                    ),
                   ),
               ],
             ),
@@ -868,7 +876,7 @@ class _EmptyView extends StatelessWidget {
           Text(
             hasFilter ? '没有符合条件的日记' : '还没写下第一篇',
             style: TextStyle(
-                fontSize: 17,
+                fontSize: XgTheme.fontPageTitle,
                 fontWeight: FontWeight.w600,
                 color: XgTheme.textMain),
           ),
@@ -879,7 +887,7 @@ class _EmptyView extends StatelessWidget {
                 : '今天的心情是什么样子？哪怕只写一句话，也是好好照顾自己的开始。',
             textAlign: TextAlign.center,
             style: TextStyle(
-                fontSize: 13, height: 1.6, color: XgTheme.textSub),
+                fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
           ),
           if (!hasFilter) ...[
             const SizedBox(height: 20),

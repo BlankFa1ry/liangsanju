@@ -24,7 +24,7 @@ class AnalysisCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: XgTheme.primarySoft.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,7 +34,7 @@ class AnalysisCard extends StatelessWidget {
               Text(
                 analysis.emotionLabel,
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: XgTheme.fontSectionTitle,
                   fontWeight: FontWeight.w600,
                   color: XgTheme.textMain,
                 ),
@@ -42,7 +42,7 @@ class AnalysisCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '强度 ${analysis.intensity}%',
-                style: TextStyle(fontSize: 12, color: XgTheme.textSub),
+                style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
               ),
               const Spacer(),
               _SourceBadge(isRemote: isRemote),
@@ -60,12 +60,12 @@ class AnalysisCard extends StatelessWidget {
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: EmotionCatalog.colorOf(key).withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                       ),
                       child: Text(
                         EmotionCatalog.labelOf(key),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: XgTheme.fontLabel,
                           color: EmotionCatalog.colorOf(key),
                           fontWeight: FontWeight.w600,
                         ),
@@ -99,7 +99,7 @@ class AnalysisCard extends StatelessWidget {
           ],
           const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
             child: LinearProgressIndicator(
               value: analysis.intensity / 100,
               minHeight: 4,
@@ -114,7 +114,7 @@ class AnalysisCard extends StatelessWidget {
             Text(
               analysis.empathyText,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: XgTheme.fontBody,
                 height: 1.6,
                 color: XgTheme.textMain,
               ),
@@ -128,7 +128,7 @@ class AnalysisCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               decoration: BoxDecoration(
                 color: XgTheme.surface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 border: Border.all(color: XgTheme.divider),
               ),
               child: Column(
@@ -142,7 +142,7 @@ class AnalysisCard extends StatelessWidget {
                       Text(
                         '一句话读懂此刻',
                         style: TextStyle(
-                            fontSize: 11,
+                            fontSize: XgTheme.fontLabel,
                             fontWeight: FontWeight.w600,
                             color: XgTheme.primary),
                       ),
@@ -155,7 +155,7 @@ class AnalysisCard extends StatelessWidget {
                       analysis.arousal ?? 45,
                     ),
                     style: TextStyle(
-                        fontSize: 13, height: 1.55, color: XgTheme.textMain),
+                        fontSize: XgTheme.fontBody, height: 1.55, color: XgTheme.textMain),
                   ),
                 ],
               ),
@@ -173,7 +173,7 @@ class AnalysisCard extends StatelessWidget {
                   child: Text(
                     analysis.suggestionText,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: XgTheme.fontBody,
                       height: 1.55,
                       color: XgTheme.textMain,
                     ),
@@ -186,7 +186,7 @@ class AnalysisCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               fallbackReason!,
-              style: TextStyle(fontSize: 11, color: XgTheme.warning),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.warning),
             ),
           ],
           if (analysis.riskFlag == 1) ...[
@@ -195,7 +195,7 @@ class AnalysisCard extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: XgTheme.danger.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,7 +208,7 @@ class AnalysisCard extends StatelessWidget {
                       '你此刻很重要。如果感到难以承受，请尽快联系身边信任的人，'
                       '或拨打 ${XgConstants.crisisHotline} 获得专业支持。',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: XgTheme.fontBody,
                         height: 1.5,
                         color: XgTheme.danger,
                       ),
@@ -242,11 +242,11 @@ class _PlainAxis extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
         ),
         child: Text(
           '$label：$text',
-          style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w500),
+          style: TextStyle(fontSize: XgTheme.fontLabel, color: color, fontWeight: FontWeight.w500),
         ),
       ),
     );
@@ -266,12 +266,12 @@ class _SourceBadge extends StatelessWidget {
         color: isRemote
             ? XgTheme.primary.withValues(alpha: 0.14)
             : XgTheme.warning.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
       ),
       child: Text(
         isRemote ? 'AI 解读' : '本地情绪引擎',
         style: TextStyle(
-          fontSize: 10,
+          fontSize: XgTheme.fontCaption,
           color: isRemote ? XgTheme.primary : XgTheme.warning,
           fontWeight: FontWeight.w600,
         ),

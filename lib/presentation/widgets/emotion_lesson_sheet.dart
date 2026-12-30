@@ -15,7 +15,7 @@ Future<void> showEmotionLessonSheet(
       isScrollControlled: true,
       backgroundColor: XgTheme.background,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(XgTheme.radiusCard)),
       ),
       builder: (_) => EmotionLessonSheet(lessons: lessons),
     );
@@ -54,14 +54,14 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                   Text(
                     '一分钟了解自己的情绪',
                     style: TextStyle(
-                        fontSize: 16,
+                        fontSize: XgTheme.fontSectionTitle,
                         fontWeight: FontWeight.w600,
                         color: XgTheme.textMain),
                   ),
                   const Spacer(),
                   Text(
                     '${_page + 1} / ${_lessons.length}',
-                    style: TextStyle(fontSize: 12, color: XgTheme.textSub),
+                    style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
                   ),
                   IconButton(
                     tooltip: '关闭',
@@ -83,7 +83,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                           color: i <= _page
                               ? XgTheme.primary
                               : XgTheme.divider,
-                          borderRadius: BorderRadius.circular(99),
+                          borderRadius: BorderRadius.circular(XgTheme.radiusPill),
                         ),
                       ),
                     ),
@@ -118,7 +118,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                             Text(
                               lesson.title,
                               style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: XgTheme.fontPageTitle,
                                   fontWeight: FontWeight.w600,
                                   height: 1.45,
                                   color: XgTheme.textMain),
@@ -127,7 +127,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                             Text(
                               lesson.body,
                               style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: XgTheme.fontBody,
                                   height: 1.75,
                                   color: XgTheme.textMain),
                             ),
@@ -136,12 +136,12 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
                                 color: XgTheme.primarySoft.withValues(alpha: 0.55),
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                               ),
                               child: Text(
                                 lesson.example,
                                 style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: XgTheme.fontBody,
                                     height: 1.7,
                                     color: XgTheme.primary),
                               ),
@@ -150,7 +150,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                             Text(
                               lesson.footnote,
                               style: TextStyle(
-                                  fontSize: 11, color: XgTheme.textSub),
+                                  fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                             ),
                           ],
                         ),

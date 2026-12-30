@@ -20,7 +20,7 @@ Future<void> showAnalyzeFlow(BuildContext context, Diary diary) async {
         content: Text(
           '仅这一条日记正文会发送到你配置的接口：\n${config.completionsUrl}\n\n'
           '未开启分析时，所有日记只保存在本机。',
-          style: const TextStyle(fontSize: 13, height: 1.6),
+          style: const TextStyle(fontSize: XgTheme.fontBody, height: 1.6),
         ),
         actions: [
           TextButton(
@@ -49,7 +49,7 @@ Future<void> showAnalyzeFlow(BuildContext context, Diary diary) async {
           children: [
             CircularProgressIndicator(color: XgTheme.primary),
             SizedBox(height: 16),
-            Text('正在温柔地阅读…', style: TextStyle(fontSize: 14)),
+            Text('正在温柔地阅读…', style: TextStyle(fontSize: XgTheme.fontBody)),
           ],
         ),
       ),
@@ -100,7 +100,7 @@ Future<void> showAnalysisDetailDialog(
               Text(
                 '${time.month}/${time.day} ${time.hour}:${time.minute.toString().padLeft(2, '0')}',
                 style:
-                    TextStyle(fontSize: 11, color: XgTheme.textSub),
+                    TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
               ),
             ],
           ),
@@ -135,7 +135,7 @@ Future<void> showAnalysisDetailDialog(
                   Text(
                     '由 ${current.provider}${current.model.isEmpty ? '' : ' · ${current.model}'} 润色',
                     style: TextStyle(
-                        fontSize: 10, color: XgTheme.textSub),
+                        fontSize: XgTheme.fontCaption, color: XgTheme.textSub),
                   ),
                 ],
               ],
@@ -143,17 +143,25 @@ Future<void> showAnalysisDetailDialog(
           ),
           actions: [
             if (onReanalyze != null)
-              TextButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  onReanalyze();
-                },
-                icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('重新解读'),
+              Semantics(
+                label: '重新解读这篇日记',
+                button: true,
+                child: TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    onReanalyze();
+                  },
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('重新解读'),
+                ),
               ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('收下'),
+            Semantics(
+              label: '收下这份解读',
+              button: true,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('收下'),
+              ),
             ),
           ],
         );

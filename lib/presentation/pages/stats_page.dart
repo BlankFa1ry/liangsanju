@@ -87,7 +87,7 @@ class _StatsPageState extends State<StatsPage> {
                           child: Text(
                             '情绪走势',
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: XgTheme.fontSectionTitle,
                               fontWeight: FontWeight.w600,
                               color: XgTheme.textMain,
                             ),
@@ -101,7 +101,7 @@ class _StatsPageState extends State<StatsPage> {
                                   child: Text(
                                     '这个区间还没有记录',
                                     style: TextStyle(
-                                        fontSize: 13, color: XgTheme.textSub),
+                                        fontSize: XgTheme.fontBody, color: XgTheme.textSub),
                                   ),
                                 )
                               : LineChart(_chartData(points)),
@@ -128,7 +128,7 @@ class _StatsPageState extends State<StatsPage> {
                             Text(
                               '心情等级分布',
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: XgTheme.fontSectionTitle,
                                 fontWeight: FontWeight.w600,
                                 color: XgTheme.textMain,
                               ),
@@ -144,14 +144,14 @@ class _StatsPageState extends State<StatsPage> {
                                       child: Text(
                                         XgConstants.moodLabels[score] ?? '',
                                         style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: XgTheme.fontBody,
                                             color: XgTheme.textSub),
                                       ),
                                     ),
                                     Expanded(
                                       child: ClipRRect(
                                         borderRadius:
-                                            BorderRadius.circular(6),
+                                            BorderRadius.circular(XgTheme.radiusSmall),
                                         child: LinearProgressIndicator(
                                           value: total == 0
                                               ? 0
@@ -171,7 +171,7 @@ class _StatsPageState extends State<StatsPage> {
                                         '${data[score] ?? 0}',
                                         textAlign: TextAlign.right,
                                         style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: XgTheme.fontBody,
                                             color: XgTheme.textSub),
                                       ),
                                     ),
@@ -197,9 +197,9 @@ class _StatsPageState extends State<StatsPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Plutchik 情绪频次',
+                              '8 种基本情绪分布',
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: XgTheme.fontSectionTitle,
                                 fontWeight: FontWeight.w600,
                                 color: XgTheme.textMain,
                               ),
@@ -208,7 +208,7 @@ class _StatsPageState extends State<StatsPage> {
                             if (data.isEmpty)
                               Text('记录具体情绪后显示',
                                   style: TextStyle(
-                                      fontSize: 12, color: XgTheme.textSub))
+                                      fontSize: XgTheme.fontBody, color: XgTheme.textSub))
                             else
                               Wrap(
                                 spacing: 8,
@@ -223,12 +223,12 @@ class _StatsPageState extends State<StatsPage> {
                                           color: EmotionCatalog.colorOf(e.key)
                                               .withValues(alpha: 0.14),
                                           borderRadius:
-                                              BorderRadius.circular(10),
+                                              BorderRadius.circular(XgTheme.radiusSmall),
                                         ),
                                         child: Text(
                                           '${EmotionCatalog.labelOf(e.key)} ${e.value}',
                                           style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: XgTheme.fontBody,
                                             color: EmotionCatalog.colorOf(e.key),
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -292,7 +292,7 @@ class _StatsPageState extends State<StatsPage> {
             reservedSize: 28,
             getTitlesWidget: (value, meta) => Text(
               value.toInt().toString(),
-              style: TextStyle(fontSize: 10, color: XgTheme.textSub),
+              style: TextStyle(fontSize: XgTheme.fontCaption, color: XgTheme.textSub),
             ),
           ),
         ),
@@ -306,7 +306,7 @@ class _StatsPageState extends State<StatsPage> {
               if (label == null) return const SizedBox.shrink();
               return Text(
                 label,
-                style: TextStyle(fontSize: 10, color: XgTheme.textSub),
+                style: TextStyle(fontSize: XgTheme.fontCaption, color: XgTheme.textSub),
               );
             },
           ),
@@ -336,12 +336,13 @@ class _StatsPageState extends State<StatsPage> {
       ],
       lineTouchData: LineTouchData(
         touchTooltipData: LineTouchTooltipData(
+          getTooltipColor: (_) => XgTheme.primary,
           getTooltipItems: (spots) => spots
               .map(
-                (s) => LineTooltipItem(
-                  '${labels[s.x.toInt()] ?? ''}　${s.y.toStringAsFixed(1)} 分',
-                  const TextStyle(color: Colors.white, fontSize: 11),
-                ),
+                (s) =>                   LineTooltipItem(
+                    '${labels[s.x.toInt()] ?? ''}　${s.y.toStringAsFixed(1)} 分',
+                    TextStyle(color: XgTheme.onPrimary, fontSize: XgTheme.fontCaption),
+                  ),
               )
               .toList(),
         ),
@@ -368,8 +369,8 @@ class _RangeButton extends StatelessWidget {
       selected: selected,
       showCheckmark: false,
       labelStyle: TextStyle(
-        fontSize: 12,
-        color: selected ? Colors.white : XgTheme.textSub,
+        fontSize: XgTheme.fontBody,
+        color: selected ? XgTheme.onPrimary : XgTheme.textSub,
       ),
       selectedColor: XgTheme.primary,
       backgroundColor: XgTheme.surface,
@@ -428,7 +429,7 @@ class _Metric extends StatelessWidget {
             Text(
               value,
               style: TextStyle(
-                fontSize: 22,
+                fontSize: XgTheme.fontPageTitle,
                 fontWeight: FontWeight.w700,
                 color: XgTheme.primary,
               ),
@@ -436,7 +437,7 @@ class _Metric extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               label,
-              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
             ),
           ],
         ),

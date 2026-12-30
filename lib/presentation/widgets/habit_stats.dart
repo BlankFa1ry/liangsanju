@@ -37,7 +37,7 @@ class HabitStats extends StatelessWidget {
             Text(
               '写作习惯',
               style: TextStyle(
-                  fontSize: 15,
+                  fontSize: XgTheme.fontSectionTitle,
                   fontWeight: FontWeight.w600,
                   color: XgTheme.textMain),
             ),
@@ -56,7 +56,7 @@ class HabitStats extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               '近 30 天记录热力',
-              style: TextStyle(fontSize: 12, color: XgTheme.textSub),
+              style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
             ),
             const SizedBox(height: 10),
             Row(
@@ -75,7 +75,7 @@ class HabitStats extends StatelessWidget {
                       height: 22,
                       decoration: BoxDecoration(
                         color: XgTheme.primary.withValues(alpha: opacity),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                         border: Border.all(color: XgTheme.divider, width: 0.5),
                       ),
                     ),
@@ -88,16 +88,16 @@ class HabitStats extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(DateFormat('M/d').format(start),
-                    style: TextStyle(fontSize: 10, color: XgTheme.textSub)),
+                    style: TextStyle(fontSize: XgTheme.fontCaption, color: XgTheme.textSub)),
                 Text(DateFormat('M/d').format(now),
-                    style: TextStyle(fontSize: 10, color: XgTheme.textSub)),
+                    style: TextStyle(fontSize: XgTheme.fontCaption, color: XgTheme.textSub)),
               ],
             ),
             if (hourDistribution.isNotEmpty) ...[
               const SizedBox(height: 18),
               Text(
                 '常写时段',
-                style: TextStyle(fontSize: 12, color: XgTheme.textSub),
+                style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -110,12 +110,12 @@ class HabitStats extends StatelessWidget {
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: XgTheme.primarySoft,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                         ),
                         child: Text(
                           '${e.key}:00 · ${e.value} 篇',
                           style: TextStyle(
-                              fontSize: 11, color: XgTheme.primary),
+                              fontSize: XgTheme.fontLabel, color: XgTheme.primary),
                         ),
                       ),
                     )
@@ -158,20 +158,20 @@ class _Stat extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         color: XgTheme.background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
       ),
       child: Column(
         children: [
           Text(
             text,
             style: TextStyle(
-                fontSize: 20,
+                fontSize: XgTheme.fontPageTitle,
                 fontWeight: FontWeight.w700,
                 color: XgTheme.primary),
           ),
           const SizedBox(height: 2),
           Text(label,
-              style: TextStyle(fontSize: 11, color: XgTheme.textSub)),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub)),
         ],
       ),
     );

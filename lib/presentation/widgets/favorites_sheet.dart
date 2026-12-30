@@ -11,7 +11,7 @@ Future<void> showFavoritesSheet(BuildContext context) =>
       isScrollControlled: true,
       backgroundColor: XgTheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(XgTheme.radiusCard)),
       ),
       builder: (_) => const FavoritesSheet(),
     );
@@ -39,7 +39,7 @@ class FavoritesSheet extends StatelessWidget {
                       Text(
                         '心语收藏夹 · ${state.favoriteQuotes.length}',
                         style: TextStyle(
-                            fontSize: 16,
+                            fontSize: XgTheme.fontSectionTitle,
                             fontWeight: FontWeight.w600,
                             color: XgTheme.textMain),
                       ),
@@ -55,7 +55,7 @@ class FavoritesSheet extends StatelessWidget {
                     '收藏的句子只存在本机；设为固定句仅作用于 APP 主屏，'
                     '桌面 4×1 组件每天独立随机换一句，并可能抽到你从笔记存下的心语。',
                     style:
-                        TextStyle(fontSize: 11, height: 1.5, color: XgTheme.textSub),
+                        TextStyle(fontSize: XgTheme.fontLabel, height: 1.5, color: XgTheme.textSub),
                   ),
                   if (state.pinnedQuote != null) ...[
                     const SizedBox(height: 8),
@@ -68,18 +68,17 @@ class FavoritesSheet extends StatelessWidget {
                           child: Text(
                             '已固定主屏一句，桌面组件仍每日随机',
                             style: TextStyle(
-                                fontSize: 11, color: XgTheme.primary),
+                                fontSize: XgTheme.fontLabel, color: XgTheme.primary),
                           ),
                         ),
                         TextButton(
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
+                            minimumSize: const Size(48, 48),
+                                    ),
                           onPressed: () => state.pinQuote(null),
                           child: const Text('恢复每日一句',
-                              style: TextStyle(fontSize: 11)),
+                              style: TextStyle(fontSize: XgTheme.fontLabel)),
                         ),
                       ],
                     ),
@@ -94,7 +93,7 @@ class FavoritesSheet extends StatelessWidget {
                         Text(
                           '我的心语 · ${state.personalQuotes.length}',
                           style: TextStyle(
-                              fontSize: 13,
+                              fontSize: XgTheme.fontBody,
                               fontWeight: FontWeight.w600,
                               color: XgTheme.textMain),
                         ),
@@ -102,7 +101,7 @@ class FavoritesSheet extends StatelessWidget {
                         Text(
                           '来自你的笔记',
                           style:
-                              TextStyle(fontSize: 10, color: XgTheme.textSub),
+                              TextStyle(fontSize: XgTheme.fontCaption, color: XgTheme.textSub),
                         ),
                       ],
                     ),
@@ -121,7 +120,7 @@ class FavoritesSheet extends StatelessWidget {
                                       child: Text(
                                         item.text,
                                         style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: XgTheme.fontBody,
                                           height: 1.5,
                                           color: state.pinnedQuote == item.text
                                               ? XgTheme.primary
@@ -180,14 +179,14 @@ class FavoritesSheet extends StatelessWidget {
                                 const SizedBox(height: 12),
                                 Text('还没有收藏的心语',
                                     style: TextStyle(
-                                        fontSize: 15,
+                                        fontSize: XgTheme.fontSectionTitle,
                                         color: XgTheme.textMain)),
                                 const SizedBox(height: 6),
                                 Text(
                                   '在主屏「今日心语」点星标，就能把喜欢的话留在这里。',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: XgTheme.fontBody,
                                       height: 1.6,
                                       color: XgTheme.textSub),
                                 ),
@@ -210,7 +209,7 @@ class FavoritesSheet extends StatelessWidget {
                                       child: Text(
                                         quote,
                                         style: TextStyle(
-                                          fontSize: 13,
+                                          fontSize: XgTheme.fontBody,
                                           height: 1.5,
                                           color: pinned
                                               ? XgTheme.primary
@@ -260,7 +259,7 @@ class FavoritesSheet extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('换一句看看', style: TextStyle(fontSize: 12)),
+                    label: const Text('换一句看看', style: TextStyle(fontSize: XgTheme.fontBody)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: XgTheme.primary,
                       side: BorderSide(color: XgTheme.primary),

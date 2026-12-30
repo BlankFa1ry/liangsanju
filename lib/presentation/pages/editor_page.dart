@@ -199,14 +199,14 @@ class _EditorPageState extends State<EditorPage> {
               Text(
                 '日记已经保存好了。挑一句存进「我的心语」，'
                 '以后会偶尔回到主屏和桌面，像一份小惊喜。',
-                style: TextStyle(fontSize: 13, height: 1.6, color: XgTheme.textSub),
+                style: TextStyle(fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
               ),
               const SizedBox(height: 12),
               for (final item in candidates.take(3))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                     onTap: () => setLocal(() => picked = item),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -215,7 +215,7 @@ class _EditorPageState extends State<EditorPage> {
                         color: picked == item
                             ? XgTheme.primarySoft
                             : XgTheme.surface,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                         border: Border.all(
                           color: picked == item
                               ? XgTheme.primary
@@ -236,7 +236,7 @@ class _EditorPageState extends State<EditorPage> {
                             child: Text(
                               item,
                               style: TextStyle(
-                                  fontSize: 12, color: XgTheme.textMain),
+                                  fontSize: XgTheme.fontBody, color: XgTheme.textMain),
                             ),
                           ),
                         ],
@@ -282,7 +282,7 @@ class _EditorPageState extends State<EditorPage> {
             child: Text(
               '保存',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: XgTheme.fontSectionTitle,
                 fontWeight: FontWeight.w600,
                 color: _saving ? XgTheme.textSub : XgTheme.primary,
               ),
@@ -299,7 +299,7 @@ class _EditorPageState extends State<EditorPage> {
               maxLines: null,
               minLines: 5,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: XgTheme.fontSectionTitle,
                 height: 1.75,
                 color: XgTheme.textMain,
               ),
@@ -345,7 +345,7 @@ class _EditorPageState extends State<EditorPage> {
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               decoration: BoxDecoration(
                 color: XgTheme.surface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(XgTheme.radiusCard),
                 border: Border.all(color: XgTheme.divider),
               ),
               child: Column(
@@ -356,7 +356,7 @@ class _EditorPageState extends State<EditorPage> {
                       Text(
                         '整体心情',
                         style: TextStyle(
-                            fontSize: 13,
+                            fontSize: XgTheme.fontBody,
                             fontWeight: FontWeight.w600,
                             color: XgTheme.textMain),
                       ),
@@ -365,7 +365,7 @@ class _EditorPageState extends State<EditorPage> {
                         child: Text(
                           '由正文识别或所选情绪自动判断，无需点选',
                           style:
-                              TextStyle(fontSize: 11, color: XgTheme.textSub),
+                              TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                         ),
                       ),
                     ],
@@ -412,14 +412,14 @@ class _EditorPageState extends State<EditorPage> {
               curve: XgMotion.standard,
               decoration: BoxDecoration(
                 color: XgTheme.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(XgTheme.radiusButton),
                 border: Border.all(color: XgTheme.divider),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(XgTheme.radiusButton),
                     onTap: () => setState(() => _showTags = !_showTags),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -435,7 +435,7 @@ class _EditorPageState extends State<EditorPage> {
                                   ? '补充：标签（可选）'
                                   : '补充：标签（已选 ${_tags.length}）',
                               style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: XgTheme.fontBody,
                                   fontWeight: FontWeight.w600,
                                   color: XgTheme.textMain),
                             ),
@@ -457,7 +457,7 @@ class _EditorPageState extends State<EditorPage> {
                       child: Text(
                         '标记「工作 / 睡眠」等场景，洞察页会据此复盘哪些场景常伴随哪些情绪；不填完全不影响使用。',
                         style:
-                            TextStyle(fontSize: 11, height: 1.5, color: XgTheme.textSub),
+                            TextStyle(fontSize: XgTheme.fontLabel, height: 1.5, color: XgTheme.textSub),
                       ),
                     ),
                     Padding(
@@ -472,9 +472,9 @@ class _EditorPageState extends State<EditorPage> {
                               selected: _tags.contains(tag),
                               showCheckmark: false,
                               labelStyle: TextStyle(
-                                fontSize: 12,
+                                fontSize: XgTheme.fontBody,
                                 color: _tags.contains(tag)
-                                    ? Colors.white
+                                    ? XgTheme.onPrimary
                                     : XgTheme.textSub,
                               ),
                               selectedColor: XgTheme.primary,
@@ -498,7 +498,7 @@ class _EditorPageState extends State<EditorPage> {
                               label: Text('#$tag'),
                               onDeleted: () => setState(() => _tags.remove(tag)),
                               labelStyle: TextStyle(
-                                  fontSize: 12, color: XgTheme.primary),
+                                  fontSize: XgTheme.fontBody, color: XgTheme.primary),
                               backgroundColor: XgTheme.primarySoft,
                             ),
                         ],
@@ -566,14 +566,14 @@ class _WritingGuide extends StatelessWidget {
       curve: XgMotion.standard,
       decoration: BoxDecoration(
         color: expanded ? XgTheme.primarySoft : XgTheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
         border: Border.all(color: XgTheme.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
             onTap: onToggle,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -586,7 +586,7 @@ class _WritingGuide extends StatelessWidget {
                     child: Text(
                       '不知道写什么？三问引导',
                       style: TextStyle(
-                          fontSize: 12,
+                          fontSize: XgTheme.fontBody,
                           fontWeight: FontWeight.w600,
                           color: XgTheme.primary),
                     ),
@@ -607,14 +607,14 @@ class _WritingGuide extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: Text(
                 '点一句插进正文，接着写就好，不必全部回答。',
-                style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+                style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
               ),
             ),
             for (final prompt in SelfCare.writingPrompts)
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                   onTap: () => onPick(prompt),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -628,7 +628,7 @@ class _WritingGuide extends StatelessWidget {
                           child: Text(
                             prompt,
                             style: TextStyle(
-                                fontSize: 12, color: XgTheme.textMain),
+                                fontSize: XgTheme.fontBody, color: XgTheme.textMain),
                           ),
                         ),
                       ],

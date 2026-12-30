@@ -44,6 +44,7 @@ DOC_VERSION_OVERRIDE = {
 
 # 已由 aapt 实测校验过的 versionCode；其余留空，避免猜测。
 VERIFIED_VERSION_CODES = {
+    "3.8.4": (2020, 20),
     "3.8.3": (2019, 19),
     "3.8.2": (2018, 18),
     "3.8.1": (2017, 17),

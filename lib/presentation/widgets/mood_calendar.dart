@@ -68,7 +68,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
                 Text(
                   '心情月历',
                   style: TextStyle(
-                      fontSize: 15,
+                      fontSize: XgTheme.fontSectionTitle,
                       fontWeight: FontWeight.w600,
                       color: XgTheme.textMain),
                 ),
@@ -82,7 +82,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
                 Text(
                   '${_month.year}年${_month.month}月',
                   style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600),
+                      fontSize: XgTheme.fontBody, fontWeight: FontWeight.w600),
                 ),
                 IconButton(
                   tooltip: '下个月',
@@ -95,7 +95,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
             const SizedBox(height: 6),
             Text(
               '颜色对应当天心情（当天多篇取平均），浅灰为未记录；点一天可回看当天写了什么',
-              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
             ),
             const SizedBox(height: 12),
             Row(
@@ -106,7 +106,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
                       child: Text(
                         w,
                         style:
-                            TextStyle(fontSize: 11, color: XgTheme.textSub),
+                            TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                       ),
                     ),
                   ),
@@ -140,7 +140,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
                   button: true,
                   selected: isSelected,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                     onTap: () => setState(() {
                       _selectedDay = isSelected ? null : day;
                     }),
@@ -148,9 +148,9 @@ class _MoodCalendarState extends State<MoodCalendar> {
                       duration: const Duration(milliseconds: 180),
                       decoration: BoxDecoration(
                         color: color == null
-                            ? const Color(0xFFF0EDE8)
+                            ? XgTheme.unrecordedBg
                             : color.withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                         border: Border.all(
                           color: isSelected
                               ? XgTheme.primary
@@ -164,7 +164,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
                           Text(
                             '$dayNum',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: XgTheme.fontBody,
                               fontWeight: isSelected
                                   ? FontWeight.w700
                                   : FontWeight.w500,
@@ -194,7 +194,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
               Text(
                 '${selected.month}月${selected.day}日',
                 style: TextStyle(
-                    fontSize: 13,
+                    fontSize: XgTheme.fontBody,
                     fontWeight: FontWeight.w600,
                     color: XgTheme.textMain),
               ),
@@ -202,7 +202,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
               if (selectedDiaries.isEmpty)
                 Text(
                   '这天没有留下记录，歇着也很好。',
-                  style: TextStyle(fontSize: 12, color: XgTheme.textSub),
+                  style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
                 )
               else
                 for (final d in selectedDiaries.take(3))
@@ -227,7 +227,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                fontSize: 12,
+                                fontSize: XgTheme.fontBody,
                                 height: 1.5,
                                 color: XgTheme.textMain),
                           ),

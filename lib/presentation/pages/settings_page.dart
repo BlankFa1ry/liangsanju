@@ -26,7 +26,7 @@ class SettingsPage extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(4, 4, 4, 10),
           child: Text(
             '把设置按用途收好，点进分类即可调整。',
-            style: TextStyle(fontSize: 12, color: XgTheme.textSub),
+            style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
           ),
         ),
         Card(
@@ -41,7 +41,7 @@ class SettingsPage extends StatelessWidget {
                   title: Text(SettingsSection.values[i].label),
                   subtitle: Text(
                     SettingsSection.values[i].subtitle,
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(fontSize: XgTheme.fontLabel),
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.push<void>(
@@ -62,7 +62,7 @@ class SettingsPage extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 8),
           child: Text(
             '心光 V3.8.1 · 本地优先 · 无账号无云端 · MIT 开源',
-            style: TextStyle(fontSize: 11, height: 1.7, color: XgTheme.textSub),
+            style: TextStyle(fontSize: XgTheme.fontLabel, height: 1.7, color: XgTheme.textSub),
           ),
         ),
       ],

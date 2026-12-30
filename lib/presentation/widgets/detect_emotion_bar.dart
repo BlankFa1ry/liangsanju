@@ -113,7 +113,7 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(XgTheme.radiusCard),
             border: Border.all(
               color: XgTheme.primary.withValues(alpha: _pressed ? 0.55 : 0.3),
             ),
@@ -125,7 +125,7 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
                 height: 36,
                 decoration: BoxDecoration(
                   color: XgTheme.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 ),
                 child: Icon(Icons.auto_awesome_outlined,
                     size: 19, color: XgTheme.primary),
@@ -138,14 +138,14 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
                     Text(
                       '按正文识别',
                       style: TextStyle(
-                          fontSize: 14,
+                          fontSize: XgTheme.fontBody,
                           fontWeight: FontWeight.w600,
                           color: XgTheme.textMain),
                     ),
                     SizedBox(height: 3),
                     Text(
                       '边写边自动识别，也可点这里重新判断',
-                      style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+                      style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                     ),
                   ],
                 ),

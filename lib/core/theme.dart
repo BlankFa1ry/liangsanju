@@ -47,13 +47,13 @@ class XgTheme {
       subtitle: '默认 · 安静温和的草木色',
       background: Color(0xFFFAF7F2),
       surface: Color(0xFFFFFFFF),
-      primary: Color(0xFF5B9A8B),
+      primary: Color(0xFF3F7568),
       primarySoft: Color(0xFFE6F1ED),
       textMain: Color(0xFF2F3A38),
       textSub: Color(0xFF5C6B66),
       divider: Color(0xFFEDE8E0),
-      danger: Color(0xFFC96A5B),
-      warning: Color(0xFFD99A4E),
+      danger: Color(0xFFA84E42),
+      warning: Color(0xFF9C631F),
       moodColors: [
         Color(0xFF7A8FA6),
         Color(0xFF9B8FA6),
@@ -68,13 +68,13 @@ class XgTheme {
       subtitle: '暖陶土 · 像午后晒过的被子',
       background: Color(0xFFFBF6F0),
       surface: Color(0xFFFFFFFF),
-      primary: Color(0xFFC4785B),
+      primary: Color(0xFFA45A40),
       primarySoft: Color(0xFFF9EAE2),
       textMain: Color(0xFF3A322E),
       textSub: Color(0xFF6E625B),
       divider: Color(0xFFEFE6DE),
-      danger: Color(0xFFB9574C),
-      warning: Color(0xFFD69446),
+      danger: Color(0xFFA84E42),
+      warning: Color(0xFF9C631F),
       moodColors: [
         Color(0xFF7E8FA3),
         Color(0xFFA48BA0),
@@ -89,13 +89,13 @@ class XgTheme {
       subtitle: '清透蓝 · 雨后的安静空气',
       background: Color(0xFFF5F7FA),
       surface: Color(0xFFFFFFFF),
-      primary: Color(0xFF5D7FA8),
+      primary: Color(0xFF45688F),
       primarySoft: Color(0xFFE5EDF6),
       textMain: Color(0xFF2C3540),
       textSub: Color(0xFF5A6775),
       divider: Color(0xFFE4E9F0),
-      danger: Color(0xFFC46A63),
-      warning: Color(0xFFD19A54),
+      danger: Color(0xFFA84E42),
+      warning: Color(0xFF9C631F),
       moodColors: [
         Color(0xFF6B83A3),
         Color(0xFF948CA8),
@@ -141,6 +141,35 @@ class XgTheme {
   static Color get warning => current.warning;
   static List<Color> get moodColors => current.moodColors;
 
+  /// 主色底上的前景色：浅色主题用白字，深色主题用深底字，保证 WCAG AA ≥ 4.5:1。
+  static Color get onPrimary => current.dark ? background : Colors.white;
+
+  /// 派生柔色：今日心语卡渐变暖调，夜间不会发白发黄。
+  static Color get warmSoft =>
+      warning.withValues(alpha: current.dark ? 0.10 : 0.14);
+
+  /// 搜索命中高亮底色。
+  static Color get highlightBg =>
+      warning.withValues(alpha: current.dark ? 0.26 : 0.20);
+
+  /// 月历未记录格底色。
+  static Color get unrecordedBg =>
+      current.dark ? surface.withValues(alpha: 0.65) : divider.withValues(alpha: 0.75);
+
+  /// 字号 token（V3.8.4）：最小 11，说明 12，正文 14，小节 16，页面 20，大数字 28。
+  static const double fontCaption = 11;
+  static const double fontLabel = 12;
+  static const double fontBody = 14;
+  static const double fontSectionTitle = 16;
+  static const double fontPageTitle = 20;
+  static const double fontBigNumber = 28;
+
+  /// 圆角 token（V3.8.4）：内部容器 12、按钮/输入 14、卡片 16、胶囊 999。
+  static const double radiusSmall = 12;
+  static const double radiusButton = 14;
+  static const double radiusCard = 16;
+  static const double radiusPill = 999;
+
   /// 切换配色；返回是否找到了对应主题。
   static bool apply(String key) {
     for (final preset in presets) {
@@ -178,7 +207,7 @@ class XgTheme {
           centerTitle: true,
           titleTextStyle: TextStyle(
             color: textMain,
-            fontSize: 18,
+            fontSize: fontPageTitle,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -187,40 +216,46 @@ class XgTheme {
           elevation: 0,
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(radiusCard),
             side: BorderSide(color: divider, width: 1),
           ),
         ),
         floatingActionButtonTheme: FloatingActionButtonThemeData(
           backgroundColor: primary,
-          foregroundColor: current.dark ? background : Colors.white,
+          foregroundColor: onPrimary,
           elevation: 2,
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: surface,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(radiusButton),
             borderSide: BorderSide(color: divider),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(radiusButton),
             borderSide: BorderSide(color: divider),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(radiusButton),
             borderSide: BorderSide(color: primary, width: 1.5),
           ),
-          hintStyle: TextStyle(color: textSub, fontSize: 14),
+          hintStyle: TextStyle(color: textSub, fontSize: fontBody),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: primary,
-            foregroundColor: current.dark ? background : Colors.white,
+            foregroundColor: onPrimary,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+            minimumSize: const Size(48, 48),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(radiusButton),
             ),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 48),
           ),
         ),
       );

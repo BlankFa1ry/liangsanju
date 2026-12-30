@@ -189,7 +189,7 @@ void main() {
         return box?.color;
       }).toList();
       expect(recorded, contains(XgTheme.moodColor(4).withValues(alpha: 0.28)));
-      expect(recorded, contains(const Color(0xFFF0EDE8)));
+      expect(recorded, contains(XgTheme.unrecordedBg));
     });
   });
 

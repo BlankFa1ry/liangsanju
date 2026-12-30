@@ -47,7 +47,7 @@ class PhaseProfilePage extends StatelessWidget {
                             child: Text(
                               '最近 ${PhaseProfile.windowDays} 天的心境切片',
                               style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: XgTheme.fontSectionTitle,
                                   fontWeight: FontWeight.w600,
                                   color: XgTheme.textMain),
                             ),
@@ -55,7 +55,7 @@ class PhaseProfilePage extends StatelessWidget {
                           Text(
                             profile.rangeLabel,
                             style: TextStyle(
-                                fontSize: 11, color: XgTheme.textSub),
+                                fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                           ),
                         ],
                       ),
@@ -65,7 +65,7 @@ class PhaseProfilePage extends StatelessWidget {
                         '它只从本机最近 28 天的日记里统计反复出现的感受与场景，'
                         '会随着日子慢慢变化，不是对你的定义。',
                         style: TextStyle(
-                            fontSize: 12, height: 1.65, color: XgTheme.textSub),
+                            fontSize: XgTheme.fontBody, height: 1.65, color: XgTheme.textSub),
                       ),
                     ],
                   ),
@@ -89,7 +89,7 @@ class PhaseProfilePage extends StatelessWidget {
                           '就能看到这一阶段的自己。',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: 14,
+                              fontSize: XgTheme.fontBody,
                               height: 1.6,
                               color: XgTheme.textMain),
                         ),
@@ -108,7 +108,7 @@ class PhaseProfilePage extends StatelessWidget {
                         Text(
                           profile.summary,
                           style: TextStyle(
-                              fontSize: 15,
+                              fontSize: XgTheme.fontSectionTitle,
                               height: 1.7,
                               color: XgTheme.textMain),
                         ),
@@ -145,7 +145,7 @@ class PhaseProfilePage extends StatelessWidget {
                               child: Text(
                                 EmotionScale.copingLabel(avgV, avgA),
                                 style: TextStyle(
-                                    fontSize: 12, color: XgTheme.primary),
+                                    fontSize: XgTheme.fontBody, color: XgTheme.primary),
                               ),
                             ),
                           ],
@@ -165,7 +165,7 @@ class PhaseProfilePage extends StatelessWidget {
                         Text(
                           '反复出现的线索',
                           style: TextStyle(
-                              fontSize: 14,
+                              fontSize: XgTheme.fontBody,
                               fontWeight: FontWeight.w600,
                               color: XgTheme.textMain),
                         ),
@@ -200,7 +200,7 @@ class PhaseProfilePage extends StatelessWidget {
                           Text(
                             'AI 会知道什么',
                             style: TextStyle(
-                                fontSize: 14,
+                                fontSize: XgTheme.fontBody,
                                 fontWeight: FontWeight.w600,
                                 color: XgTheme.textMain),
                           ),
@@ -212,7 +212,7 @@ class PhaseProfilePage extends StatelessWidget {
                         '只有在你授权 AI 解读单篇或周报时，才会作为语境一起发送，'
                         '帮助 AI 理解「这句还行」放在这一周里是什么分量。',
                         style: TextStyle(
-                            fontSize: 12, height: 1.6, color: XgTheme.textSub),
+                            fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
                       ),
                       if (profile.aiContextCard.isNotEmpty) ...[
                         const SizedBox(height: 10),
@@ -220,12 +220,12 @@ class PhaseProfilePage extends StatelessWidget {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: XgTheme.primarySoft.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                           ),
                           child: Text(
                             profile.aiContextCard,
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: XgTheme.fontLabel,
                                 height: 1.6,
                                 color: XgTheme.textMain),
                           ),
@@ -235,10 +235,10 @@ class PhaseProfilePage extends StatelessWidget {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('随授权 AI 请求附带这张卡',
-                            style: TextStyle(fontSize: 13)),
+                            style: TextStyle(fontSize: XgTheme.fontBody)),
                         subtitle: const Text(
                           '关闭后，AI 解读只看当篇日记与当周材料',
-                          style: TextStyle(fontSize: 11),
+                          style: TextStyle(fontSize: XgTheme.fontLabel),
                         ),
                         activeThumbColor: XgTheme.primary,
                         value: cfg.includePhaseProfile,
@@ -276,21 +276,21 @@ class _StatTile extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 11, color: color)),
+          Text(label, style: TextStyle(fontSize: XgTheme.fontLabel, color: color)),
           const SizedBox(height: 4),
           Text(
             value,
             style: TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w600, color: color),
+                fontSize: XgTheme.fontBody, fontWeight: FontWeight.w600, color: color),
           ),
           const SizedBox(height: 4),
           Text(sub,
-              style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.8))),
+              style: TextStyle(fontSize: XgTheme.fontCaption, color: color.withValues(alpha: 0.8))),
         ],
       ),
     );
@@ -310,7 +310,7 @@ class _ChipRow extends StatelessWidget {
       children: [
         Text(label,
             style: TextStyle(
-                fontSize: 11, color: XgTheme.textSub)),
+                fontSize: XgTheme.fontLabel, color: XgTheme.textSub)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -322,11 +322,11 @@ class _ChipRow extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: XgTheme.primarySoft,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                   ),
                   child: Text(w,
                       style: TextStyle(
-                          fontSize: 12, color: XgTheme.primary)),
+                          fontSize: XgTheme.fontBody, color: XgTheme.primary)),
                 ),
               )
               .toList(),

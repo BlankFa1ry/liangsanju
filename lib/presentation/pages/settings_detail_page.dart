@@ -315,7 +315,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 '填写你自己的 OpenAI 兼容接口，仅让 AI 对单篇共情与周报措辞做润色；'
                 '留空时全程离线、同样完整可用。',
                 style: TextStyle(
-                    fontSize: 12, height: 1.6, color: XgTheme.textSub),
+                    fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -376,7 +376,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 Text(
                   _testResult!,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: XgTheme.fontBody,
                     color: _testResult!.startsWith('连接成功')
                         ? XgTheme.primary
                         : XgTheme.danger,
@@ -390,7 +390,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 '本地 Ollama http://localhost:11434/v1。'
                 '测试连接不会发送日记正文。',
                 style: TextStyle(
-                    fontSize: 11, height: 1.6, color: XgTheme.textSub),
+                    fontSize: XgTheme.fontLabel, height: 1.6, color: XgTheme.textSub),
               ),
             ],
           ),
@@ -430,7 +430,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 state.phaseProfile.isMature
                     ? '最近 28 天 ${state.phaseProfile.diaryCount} 篇的本地统计'
                     : '再写几篇日记即可生成',
-                style: const TextStyle(fontSize: 11),
+                style: const TextStyle(fontSize: XgTheme.fontLabel),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _openPhaseProfile(context),
@@ -492,7 +492,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                               '${at.hour}:${at.minute.toString().padLeft(2, '0')}'
                               ' · ${exact ? '精确闹钟已授权' : '时钟闹钟模式'}',
                       style: TextStyle(
-                          fontSize: 11, color: XgTheme.textSub),
+                          fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                     );
                   },
                 ),
@@ -534,7 +534,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                       Text(
                         '提醒状态自检',
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: XgTheme.fontBody,
                             fontWeight: FontWeight.w600,
                             color: XgTheme.textMain),
                       ),
@@ -614,7 +614,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                       '在任意日记右上角「⋮」中选「设为我的心语」，'
                       '它就会偶尔回到桌面或主屏，给自己一个惊喜。',
                       style: TextStyle(
-                          fontSize: 11,
+                          fontSize: XgTheme.fontLabel,
                           height: 1.6,
                           color: XgTheme.textSub),
                     ),
@@ -696,7 +696,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 profile.isMature
                     ? '${profile.rangeLabel} · ${profile.diaryCount} 篇本地统计'
                     : '再写几篇日记即可生成阶段侧写',
-                style: const TextStyle(fontSize: 11),
+                style: const TextStyle(fontSize: XgTheme.fontLabel),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _openPhaseProfile(context),
@@ -727,7 +727,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
         padding: EdgeInsets.symmetric(horizontal: 8),
         child: Text(
           '「这一阶段的你」完全由本机统计，不是性格测试，也不会上传日记原文。',
-          style: TextStyle(fontSize: 11, height: 1.6, color: XgTheme.textSub),
+          style: TextStyle(fontSize: XgTheme.fontLabel, height: 1.6, color: XgTheme.textSub),
         ),
       ),
     ];
@@ -761,7 +761,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 '备份直接写入手机「下载」目录；填写密码后使用 '
                 'PBKDF2 + AES-256-GCM 加密（.xg 文件）。',
                 style: TextStyle(
-                    fontSize: 12, height: 1.6, color: XgTheme.textSub),
+                    fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -851,7 +851,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                     : '从 $first 起，你已为自己记下 ${diaries.length} 篇心情，'
                         '覆盖 ${days.length} 天。',
                 style: TextStyle(
-                    fontSize: 14, height: 1.6, color: XgTheme.textMain),
+                    fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textMain),
               ),
               const SizedBox(height: 12),
               Row(
@@ -874,14 +874,14 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                   '近 28 天常见情绪：'
                   '${profile.topEmotions.isEmpty ? '暂无' : profile.topEmotions.join('、')}',
                   style: TextStyle(
-                      fontSize: 12, color: XgTheme.textSub),
+                      fontSize: XgTheme.fontBody, color: XgTheme.textSub),
                 ),
                 if (profile.topScenes.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     '常见场景：${profile.topScenes.join('、')}',
                     style: TextStyle(
-                        fontSize: 12, color: XgTheme.textSub),
+                        fontSize: XgTheme.fontBody, color: XgTheme.textSub),
                   ),
                 ],
                 const SizedBox(height: 8),
@@ -907,7 +907,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               Text(
                 '心光 V3.8.2 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: TextStyle(
-                    fontSize: 14,
+                    fontSize: XgTheme.fontBody,
                     fontWeight: FontWeight.w600,
                     color: XgTheme.textMain),
               ),
@@ -917,13 +917,13 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 '离线计算；AI 仅在你自配接口并显式授权后润色措辞，'
                 '不编造统计，也不替代事实源。',
                 style: TextStyle(
-                    fontSize: 12, height: 1.65, color: XgTheme.textSub),
+                    fontSize: XgTheme.fontBody, height: 1.65, color: XgTheme.textSub),
               ),
               const SizedBox(height: 10),
               Text(
                 XgConstants.disclaimer,
                 style: TextStyle(
-                    fontSize: 11, height: 1.65, color: XgTheme.textSub),
+                    fontSize: XgTheme.fontLabel, height: 1.65, color: XgTheme.textSub),
               ),
             ],
           ),
@@ -942,7 +942,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 '心光免费、无广告、不上传日记。若它陪你走过了一段路，'
                 '可以自愿请作者喝杯茶；打赏不解锁任何功能，也不影响使用。',
                 style: TextStyle(
-                    fontSize: 12, height: 1.6, color: XgTheme.textSub),
+                    fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
               ),
               const SizedBox(height: 14),
               Row(
@@ -956,7 +956,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               Text(
                 '长按识别二维码即可，金额随心。谢谢你让这份温柔继续发光。',
                 style: TextStyle(
-                    fontSize: 11, height: 1.6, color: XgTheme.textSub),
+                    fontSize: XgTheme.fontLabel, height: 1.6, color: XgTheme.textSub),
               ),
             ],
           ),
@@ -980,7 +980,7 @@ class _SupportQr extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: XgTheme.surface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
             border: Border.all(color: XgTheme.divider),
           ),
           child: AspectRatio(
@@ -992,7 +992,7 @@ class _SupportQr extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w600,
+              fontSize: XgTheme.fontBody, fontWeight: FontWeight.w600,
               color: XgTheme.textMain),
         ),
       ],
@@ -1015,7 +1015,7 @@ class _ThemeOption extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
@@ -1025,7 +1025,7 @@ class _ThemeOption extends StatelessWidget {
               height: 34,
               decoration: BoxDecoration(
                 color: preset.background,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 border: Border.all(color: preset.divider),
               ),
               child: Align(
@@ -1048,7 +1048,7 @@ class _ThemeOption extends StatelessWidget {
                   Text(
                     preset.label,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: XgTheme.fontBody,
                       fontWeight: FontWeight.w600,
                       color: XgTheme.textMain,
                     ),
@@ -1056,7 +1056,7 @@ class _ThemeOption extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     preset.subtitle,
-                    style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+                    style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                   ),
                 ],
               ),
@@ -1085,18 +1085,18 @@ class _MiniStat extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: XgTheme.primarySoft.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
       ),
       child: Column(
         children: [
           Text(value,
               style: TextStyle(
-                  fontSize: 14,
+                  fontSize: XgTheme.fontBody,
                   fontWeight: FontWeight.w600,
                   color: XgTheme.primary)),
           const SizedBox(height: 2),
           Text(label,
-              style: TextStyle(fontSize: 11, color: XgTheme.textSub)),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub)),
         ],
       ),
     );
@@ -1124,13 +1124,13 @@ class _StatusLine extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
             ),
           ),
           Text(
             ok ? '正常' : '待处理',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: XgTheme.fontLabel,
               color: ok ? XgTheme.primary : XgTheme.danger,
             ),
           ),
@@ -1152,7 +1152,7 @@ class _SectionTitle extends StatelessWidget {
       child: Text(
         title,
         style: TextStyle(
-          fontSize: 13,
+          fontSize: XgTheme.fontBody,
           fontWeight: FontWeight.w600,
           color: XgTheme.textSub,
         ),

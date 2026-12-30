@@ -8,6 +8,7 @@ import 'pages/insights_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/stats_page.dart';
 import 'pages/timeline_page.dart';
+import 'widgets/xg_star_icon.dart';
 
 /// 主框架：5 个 Tab + 全页可达「写日记」入口（V3.6 起随滚动方向智能避让）。
 /// - 顶部标题与底部导航完全同名（一致性与可识别性）；
@@ -141,7 +142,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
         },
         backgroundColor: XgTheme.surface,
         indicatorColor: XgTheme.primarySoft,
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.timeline_outlined),
             selectedIcon: Icon(Icons.timeline),
@@ -158,8 +159,8 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
             label: '急救',
           ),
           NavigationDestination(
-            icon: Icon(Icons.auto_awesome_outlined),
-            selectedIcon: Icon(Icons.auto_awesome),
+            icon: XgStarIcon(size: 24, color: XgTheme.textSub),
+            selectedIcon: XgStarIcon(size: 24, color: XgTheme.primary, filled: true),
             label: '洞察',
           ),
           NavigationDestination(

@@ -127,14 +127,14 @@ class EmotionPicker extends StatelessWidget {
             Text(
               '此刻更像哪一类？',
               style: TextStyle(
-                  fontSize: 14,
+                  fontSize: XgTheme.fontBody,
                   fontWeight: FontWeight.w600,
                   color: XgTheme.textMain),
             ),
             SizedBox(height: 2),
             Text(
               '点一个大方向就完成情绪坐标，再补选贴切的词即可',
-              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
             ),
           ],
         ),
@@ -177,7 +177,7 @@ class EmotionPicker extends StatelessWidget {
                         '${autoDetected ? '（自动）' : ''}：'
                         '${selected.map(EmotionCatalog.labelOf).join(' · ')}',
                 style: TextStyle(
-                    fontSize: 12,
+                    fontSize: XgTheme.fontBody,
                     fontWeight: FontWeight.w600,
                     color: XgTheme.textMain),
               ),
@@ -186,14 +186,13 @@ class EmotionPicker extends StatelessWidget {
               TextButton(
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: const Size(48, 48),
                 ),
                 onPressed: () {
                   onEmotionsChanged(const <String>{});
                   _apply(macroKey, const <String>{});
                 },
-                child: const Text('清空已选', style: TextStyle(fontSize: 11)),
+                child: const Text('清空已选', style: TextStyle(fontSize: XgTheme.fontLabel)),
               ),
           ],
         ),
@@ -205,7 +204,7 @@ class EmotionPicker extends StatelessWidget {
               '${group.label} · ${group.subtitle}'
               '${activeMacro?.key == group.key ? '（当前方向）' : ''}',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: XgTheme.fontLabel,
                 color: activeMacro?.key == group.key
                     ? group.color
                     : XgTheme.textSub,
@@ -231,7 +230,7 @@ class EmotionPicker extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: XgTheme.primarySoft,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
           ),
           child: Row(
             children: [
@@ -245,7 +244,7 @@ class EmotionPicker extends StatelessWidget {
                     Text(
                       '系统判断：${describe(valence, arousal)}',
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: XgTheme.fontBody,
                           fontWeight: FontWeight.w500,
                           color: XgTheme.textMain),
                     ),
@@ -253,7 +252,7 @@ class EmotionPicker extends StatelessWidget {
                     Text(
                       EmotionCatalog.copingLabel(valence, arousal),
                       style: TextStyle(
-                          fontSize: 11, color: XgTheme.textSub),
+                          fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                     ),
                   ],
                 ),
@@ -266,7 +265,7 @@ class EmotionPicker extends StatelessWidget {
           child: ExpansionTile(
             title: Text(
               '情绪体系与坐标说明（心理学对应）',
-              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
             ),
             tilePadding: EdgeInsets.zero,
             childrenPadding: EdgeInsets.zero,
@@ -277,10 +276,10 @@ class EmotionPicker extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Russell 二维：愉悦度 $valence / 100 · 紧绷度 $arousal / 100。'
+                      '愉悦度 $valence / 100 · 身体节奏 $arousal / 100。'
                       '由上方大方向与具体词一次性换算，无需额外作答。',
                       style: TextStyle(
-                          fontSize: 11, height: 1.6, color: XgTheme.textSub),
+                          fontSize: XgTheme.fontLabel, height: 1.6, color: XgTheme.textSub),
                     ),
                     const SizedBox(height: 6),
                     for (final def in selected.map((k) => EmotionCatalog.byKey[k])
@@ -290,7 +289,7 @@ class EmotionPicker extends StatelessWidget {
                         child: Text(
                           '· ${def.label}：${def.psych}',
                           style: TextStyle(
-                              fontSize: 11, height: 1.5, color: XgTheme.textSub),
+                              fontSize: XgTheme.fontLabel, height: 1.5, color: XgTheme.textSub),
                         ),
                       ),
                     if (activeMacro != null) ...[
@@ -298,7 +297,7 @@ class EmotionPicker extends StatelessWidget {
                       Text(
                         '大方向「${activeMacro.label}」：${activeMacro.psych}',
                         style: TextStyle(
-                            fontSize: 11, height: 1.5, color: XgTheme.textSub),
+                            fontSize: XgTheme.fontLabel, height: 1.5, color: XgTheme.textSub),
                       ),
                     ],
                   ],
@@ -325,15 +324,20 @@ class _MacroTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
+    return Semantics(
+      label: '${def.label}方向，${selected ? '已选' : '未选'}',
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          constraints: const BoxConstraints(minHeight: 48),
         duration: XgMotion.duration(context, XgMotion.fast),
         curve: XgMotion.standard,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
         decoration: BoxDecoration(
           color: selected ? def.color.withValues(alpha: 0.16) : XgTheme.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(XgTheme.radiusButton),
           border: Border.all(
             color: selected ? def.color : XgTheme.divider,
             width: selected ? 2 : 1,
@@ -357,7 +361,7 @@ class _MacroTile extends StatelessWidget {
                   Text(
                     def.label,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: XgTheme.fontBody,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                       color: selected ? def.color : XgTheme.textMain,
                     ),
@@ -367,7 +371,7 @@ class _MacroTile extends StatelessWidget {
                     def.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10, color: XgTheme.textSub),
+                    style: TextStyle(fontSize: XgTheme.fontCaption, color: XgTheme.textSub),
                   ),
                 ],
               ),
@@ -376,6 +380,7 @@ class _MacroTile extends StatelessWidget {
               Icon(Icons.check_circle, size: 16, color: def.color),
           ],
         ),
+      ),
       ),
     );
   }
@@ -396,16 +401,21 @@ class _EmotionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     // V3.1.1：不再依赖 material_ui 的 ChoiceChip 选中态回调，改为与主卡片一致的自绘 chip，
     // 避免部分机型上「点不动 / 某一项始终高亮」的第三方组件状态同步问题。
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: XgMotion.duration(context, XgMotion.fast),
+    return Semantics(
+      label: '${def.label}，${selected ? '已选' : '未选'}',
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          duration: XgMotion.duration(context, XgMotion.fast),
         curve: XgMotion.standard,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: selected ? def.color.withValues(alpha: 0.16) : XgTheme.surface,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(XgTheme.radiusPill),
           border: Border.all(
             color: selected ? def.color : XgTheme.divider,
             width: selected ? 1.6 : 1,
@@ -428,13 +438,14 @@ class _EmotionChip extends StatelessWidget {
             Text(
               def.label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: XgTheme.fontBody,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                 color: selected ? def.color : XgTheme.textMain,
               ),
             ),
           ],
         ),
+      ),
       ),
     );
   }

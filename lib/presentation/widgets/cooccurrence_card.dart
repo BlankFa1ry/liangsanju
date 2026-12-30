@@ -33,7 +33,7 @@ class CooccurrenceCard extends StatelessWidget {
                   child: Text(
                     '读懂自己 · 场景与情绪',
                     style: TextStyle(
-                        fontSize: 15,
+                        fontSize: XgTheme.fontSectionTitle,
                         fontWeight: FontWeight.w600,
                         color: XgTheme.textMain),
                   ),
@@ -42,11 +42,11 @@ class CooccurrenceCard extends StatelessWidget {
                   onPressed: onOpenLesson,
                   icon: const Icon(Icons.menu_book_outlined, size: 15),
                   label: const Text('一分钟小课',
-                      style: TextStyle(fontSize: 12)),
+                      style: TextStyle(fontSize: XgTheme.fontBody)),
                   style: TextButton.styleFrom(
                     foregroundColor: XgTheme.primary,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
-                    minimumSize: const Size(0, 40),
+                    minimumSize: const Size(48, 48),
                   ),
                 ),
               ],
@@ -55,7 +55,7 @@ class CooccurrenceCard extends StatelessWidget {
             Text(
               '只看你本机写下的记录，同一种搭配至少出现 2 次、'
               '且占该场景记录一半以上才展示',
-              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
             ),
             const SizedBox(height: 12),
             if (items.isEmpty)
@@ -63,12 +63,12 @@ class CooccurrenceCard extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: XgTheme.primarySoft.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 ),
                 child: Text(
                   '再多记几天，心光会慢慢帮你发现：哪些日常场景最容易牵动你的情绪。',
                   style: TextStyle(
-                      fontSize: 13, height: 1.6, color: XgTheme.textSub),
+                      fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
                 ),
               )
             else
@@ -79,7 +79,7 @@ class CooccurrenceCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               '这只是记录里的共现，不是因果，也不构成诊断，供你温柔参考。',
-              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+              style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
             ),
           ],
         ),
@@ -100,7 +100,7 @@ class _CooccurrenceRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: XgTheme.background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
         border: Border.all(color: XgTheme.divider),
       ),
       child: Row(
@@ -117,7 +117,7 @@ class _CooccurrenceRow extends StatelessWidget {
             child: Text(
               item.sentence,
               style: TextStyle(
-                  fontSize: 13, height: 1.55, color: XgTheme.textMain),
+                  fontSize: XgTheme.fontBody, height: 1.55, color: XgTheme.textMain),
             ),
           ),
         ],
