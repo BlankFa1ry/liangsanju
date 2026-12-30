@@ -127,11 +127,11 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
                   color: XgTheme.surface,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.auto_awesome_outlined,
+                child: Icon(Icons.auto_awesome_outlined,
                     size: 19, color: XgTheme.primary),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -151,7 +151,7 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_ios,
+              Icon(Icons.arrow_forward_ios,
                   size: 14, color: XgTheme.primary),
             ],
           ),

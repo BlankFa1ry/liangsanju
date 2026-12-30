@@ -34,7 +34,7 @@ class HabitStats extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               '写作习惯',
               style: TextStyle(
                   fontSize: 15,
@@ -54,7 +54,7 @@ class HabitStats extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               '近 30 天记录热力',
               style: TextStyle(fontSize: 12, color: XgTheme.textSub),
             ),
@@ -88,14 +88,14 @@ class HabitStats extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(DateFormat('M/d').format(start),
-                    style: const TextStyle(fontSize: 10, color: XgTheme.textSub)),
+                    style: TextStyle(fontSize: 10, color: XgTheme.textSub)),
                 Text(DateFormat('M/d').format(now),
-                    style: const TextStyle(fontSize: 10, color: XgTheme.textSub)),
+                    style: TextStyle(fontSize: 10, color: XgTheme.textSub)),
               ],
             ),
             if (hourDistribution.isNotEmpty) ...[
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 '常写时段',
                 style: TextStyle(fontSize: 12, color: XgTheme.textSub),
               ),
@@ -114,7 +114,7 @@ class HabitStats extends StatelessWidget {
                         ),
                         child: Text(
                           '${e.key}:00 · ${e.value} 篇',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 11, color: XgTheme.primary),
                         ),
                       ),
@@ -130,7 +130,7 @@ class HabitStats extends StatelessWidget {
                 minHeight: 3,
                 backgroundColor: XgTheme.divider,
                 valueColor:
-                    const AlwaysStoppedAnimation<Color>(XgTheme.primary),
+                    AlwaysStoppedAnimation<Color>(XgTheme.primary),
               ),
             ],
           ],
@@ -164,14 +164,14 @@ class _Stat extends StatelessWidget {
         children: [
           Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: XgTheme.primary),
           ),
           const SizedBox(height: 2),
           Text(label,
-              style: const TextStyle(fontSize: 11, color: XgTheme.textSub)),
+              style: TextStyle(fontSize: 11, color: XgTheme.textSub)),
         ],
       ),
     );

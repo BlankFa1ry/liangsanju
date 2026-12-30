@@ -41,7 +41,7 @@ Future<void> showAnalyzeFlow(BuildContext context, Diary diary) async {
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const Dialog(
+    builder: (_) => Dialog(
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 32, vertical: 28),
         child: Column(
@@ -68,17 +68,15 @@ Future<void> showAnalyzeFlow(BuildContext context, Diary diary) async {
     context,
     result.analysis,
     fallbackReason: result.fallbackReason,
-    diaryContent: diary.content,
     onReanalyze: () => showAnalyzeFlow(context, diary),
   );
 }
 
-/// V3.8.1：打开已有解读详情（不联网、不扣 token），支持切换历史版本与重新解读。
+/// V3.8.2：打开已有解读详情（不联网、不扣 token），仅展示解读本身，不贴日记原文。
 Future<void> showAnalysisDetailDialog(
   BuildContext context,
   AiAnalysis initial, {
   String? fallbackReason,
-  String? diaryContent,
   Future<void> Function()? onReanalyze,
 }) async {
   final state = context.read<AppState>();
@@ -102,7 +100,7 @@ Future<void> showAnalysisDetailDialog(
               Text(
                 '${time.month}/${time.day} ${time.hour}:${time.minute.toString().padLeft(2, '0')}',
                 style:
-                    const TextStyle(fontSize: 11, color: XgTheme.textSub),
+                    TextStyle(fontSize: 11, color: XgTheme.textSub),
               ),
             ],
           ),
@@ -110,25 +108,6 @@ Future<void> showAnalysisDetailDialog(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (diaryContent != null && diaryContent.isNotEmpty) ...[
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: XgTheme.primarySoft.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      diaryContent,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: XgTheme.textSub),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
                 if (available.length > 1) ...[
                   Wrap(
                     spacing: 6,
@@ -155,7 +134,7 @@ Future<void> showAnalysisDetailDialog(
                   const SizedBox(height: 8),
                   Text(
                     '由 ${current.provider}${current.model.isEmpty ? '' : ' · ${current.model}'} 润色',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 10, color: XgTheme.textSub),
                   ),
                 ],

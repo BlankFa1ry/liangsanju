@@ -26,10 +26,10 @@ class CooccurrenceCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.insights_outlined,
+                Icon(Icons.insights_outlined,
                     size: 18, color: XgTheme.primary),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
                     '读懂自己 · 场景与情绪',
                     style: TextStyle(
@@ -52,7 +52,7 @@ class CooccurrenceCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               '只看你本机写下的记录，同一种搭配至少出现 2 次、'
               '且占该场景记录一半以上才展示',
               style: TextStyle(fontSize: 11, color: XgTheme.textSub),
@@ -65,7 +65,7 @@ class CooccurrenceCard extends StatelessWidget {
                   color: XgTheme.primarySoft.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
+                child: Text(
                   '再多记几天，心光会慢慢帮你发现：哪些日常场景最容易牵动你的情绪。',
                   style: TextStyle(
                       fontSize: 13, height: 1.6, color: XgTheme.textSub),
@@ -77,7 +77,7 @@ class CooccurrenceCard extends StatelessWidget {
                 const SizedBox(height: 10),
               ],
             const SizedBox(height: 2),
-            const Text(
+            Text(
               '这只是记录里的共现，不是因果，也不构成诊断，供你温柔参考。',
               style: TextStyle(fontSize: 11, color: XgTheme.textSub),
             ),
@@ -116,7 +116,7 @@ class _CooccurrenceRow extends StatelessWidget {
           Expanded(
             child: Text(
               item.sentence,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13, height: 1.55, color: XgTheme.textMain),
             ),
           ),

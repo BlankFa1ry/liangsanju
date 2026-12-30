@@ -40,10 +40,10 @@ class PhaseProfilePage extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.auto_graph_outlined,
+                          Icon(Icons.auto_graph_outlined,
                               color: XgTheme.primary),
                           const SizedBox(width: 8),
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               '最近 ${PhaseProfile.windowDays} 天的心境切片',
                               style: TextStyle(
@@ -54,13 +54,13 @@ class PhaseProfilePage extends StatelessWidget {
                           ),
                           Text(
                             profile.rangeLabel,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 11, color: XgTheme.textSub),
                           ),
                         ],
                       ),
                       const SizedBox(height: 10),
-                      const Text(
+                      Text(
                         '这不是性格测试，也不是给你贴标签。'
                         '它只从本机最近 28 天的日记里统计反复出现的感受与场景，'
                         '会随着日子慢慢变化，不是对你的定义。',
@@ -88,7 +88,7 @@ class PhaseProfilePage extends StatelessWidget {
                           '再写 ${PhaseProfile.minDiaries - profile.diaryCount} 篇，'
                           '就能看到这一阶段的自己。',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 14,
                               height: 1.6,
                               color: XgTheme.textMain),
@@ -107,7 +107,7 @@ class PhaseProfilePage extends StatelessWidget {
                       children: [
                         Text(
                           profile.summary,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 15,
                               height: 1.7,
                               color: XgTheme.textMain),
@@ -138,13 +138,13 @@ class PhaseProfilePage extends StatelessWidget {
                         const SizedBox(height: 12),
                         Row(
                           children: [
-                            const Icon(Icons.self_improvement_outlined,
+                            Icon(Icons.self_improvement_outlined,
                                 size: 15, color: XgTheme.primary),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 EmotionScale.copingLabel(avgV, avgA),
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 12, color: XgTheme.primary),
                               ),
                             ),
@@ -162,7 +162,7 @@ class PhaseProfilePage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           '反复出现的线索',
                           style: TextStyle(
                               fontSize: 14,
@@ -192,7 +192,7 @@ class PhaseProfilePage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(Icons.tune_outlined,
                               size: 18, color: XgTheme.primary),
@@ -207,7 +207,7 @@ class PhaseProfilePage extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         '这张卡完全在本机统计，不含日记原文。'
                         '只有在你授权 AI 解读单篇或周报时，才会作为语境一起发送，'
                         '帮助 AI 理解「这句还行」放在这一周里是什么分量。',
@@ -224,7 +224,7 @@ class PhaseProfilePage extends StatelessWidget {
                           ),
                           child: Text(
                             profile.aiContextCard,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 11,
                                 height: 1.6,
                                 color: XgTheme.textMain),
@@ -309,7 +309,7 @@ class _ChipRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11, color: XgTheme.textSub)),
         const SizedBox(height: 6),
         Wrap(
@@ -325,7 +325,7 @@ class _ChipRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(w,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12, color: XgTheme.primary)),
                 ),
               )

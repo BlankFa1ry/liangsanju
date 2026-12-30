@@ -32,6 +32,8 @@ class XingGuangApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = context.select<AppState, Locale>((s) => s.locale);
+    // V3.8.2：监听 themeKey，切换配色后整应用立即重建。
+    context.select<AppState, String>((s) => s.themeKey);
     return MaterialApp(
       title: XgConstants.appName,
       debugShowCheckedModeBanner: false,

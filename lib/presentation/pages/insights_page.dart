@@ -91,7 +91,7 @@ class _InsightsPageState extends State<InsightsPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除', style: TextStyle(color: XgTheme.danger)),
+            child: Text('删除', style: TextStyle(color: XgTheme.danger)),
           ),
         ],
       ),
@@ -137,7 +137,7 @@ class _InsightsPageState extends State<InsightsPage> {
       showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const Dialog(
+        builder: (_) => Dialog(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 32, vertical: 28),
             child: Column(
@@ -172,7 +172,7 @@ class _InsightsPageState extends State<InsightsPage> {
     return Consumer<AppState>(
       builder: (context, state, _) {
         if (state.loading) {
-          return const Center(
+          return Center(
             child: CircularProgressIndicator(color: XgTheme.primary),
           );
         }
@@ -210,10 +210,10 @@ class _InsightsPageState extends State<InsightsPage> {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.summarize_outlined,
+                        Icon(Icons.summarize_outlined,
                             color: XgTheme.primary),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           '情绪周报',
                           style: TextStyle(
                               fontSize: 15,
@@ -242,14 +242,14 @@ class _InsightsPageState extends State<InsightsPage> {
                       '按本地统计篇数与均分；只有授权后才把摘要发给自配接口润色，'
                       '不授权则绝不联网。同一周重复生成会覆盖旧版。'
                       '周报与当周逐篇解读已归入同一周分组。',
-                      style: const TextStyle(fontSize: 11, color: XgTheme.textSub),
+                      style: TextStyle(fontSize: 11, color: XgTheme.textSub),
                     ),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 20),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 '按周回看',
@@ -261,7 +261,7 @@ class _InsightsPageState extends State<InsightsPage> {
             ),
             const SizedBox(height: 8),
             if (buckets.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(
                   child: Text(
@@ -329,10 +329,10 @@ class _PhaseEntryCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.auto_graph_outlined,
+                  Icon(Icons.auto_graph_outlined,
                       color: XgTheme.primary),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '这一阶段的你',
                       style: TextStyle(
@@ -345,10 +345,10 @@ class _PhaseEntryCard extends StatelessWidget {
                     Text(
                       rangeLabel,
                       style:
-                          const TextStyle(fontSize: 11, color: XgTheme.textSub),
+                          TextStyle(fontSize: 11, color: XgTheme.textSub),
                     ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right,
+                  Icon(Icons.chevron_right,
                       size: 18, color: XgTheme.textSub),
                 ],
               ),
@@ -361,7 +361,7 @@ class _PhaseEntryCard extends StatelessWidget {
                         '就能看到这一阶段的自己。',
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12, height: 1.6, color: XgTheme.textSub),
               ),
             ],
@@ -424,7 +424,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                     '${widget.weekRange}'
                     '${widget.weekTag.isEmpty ? '' : ' · ${widget.weekTag}'}'
                     ' · $label',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: XgTheme.textMain),
@@ -433,7 +433,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                 AnimatedRotation(
                   turns: _expanded ? 0.5 : 0,
                   duration: XgMotion.duration(context, XgMotion.fast),
-                  child: const Icon(Icons.keyboard_arrow_down,
+                  child: Icon(Icons.keyboard_arrow_down,
                       size: 18, color: XgTheme.textSub),
                 ),
               ],
@@ -455,13 +455,13 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                           child: Text(
                             '本周总结 · ${report.diaryCount} 篇 · 均分 '
                             '${report.averageMood.toStringAsFixed(1)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 11, color: XgTheme.textSub),
                           ),
                         ),
                         IconButton(
                           tooltip: '删除这份周报',
-                          icon: const Icon(Icons.delete_outline,
+                          icon: Icon(Icons.delete_outline,
                               size: 18, color: XgTheme.textSub),
                           visualDensity: VisualDensity.compact,
                           onPressed: () => widget.onDeleteReport(report),
@@ -471,7 +471,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                     const SizedBox(height: 10),
                     Text(
                       report.summary,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14,
                           height: 1.6,
                           color: XgTheme.textMain),
@@ -480,7 +480,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                       const SizedBox(height: 8),
                       Text(
                         '✨ ${report.highlight}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13,
                             height: 1.5,
                             color: XgTheme.primary),
@@ -490,7 +490,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                       const SizedBox(height: 8),
                       Text(
                         '建议：${report.suggestion}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13,
                             height: 1.5,
                             color: XgTheme.textSub),
@@ -512,7 +512,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                       DateFormat('M月d日 HH:mm').format(
                         DateTime.fromMillisecondsSinceEpoch(item.createdAt),
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11, color: XgTheme.textSub),
                     ),
                     if (widget.diaries
@@ -525,7 +525,7 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
                             .content,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           height: 1.5,
                           color: XgTheme.textSub,

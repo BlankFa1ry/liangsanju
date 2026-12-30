@@ -21,6 +21,7 @@ class SecureConfig {
   static const _keyReminderHour = 'xg_reminder_hour';
   static const _keyReminderMinute = 'xg_reminder_minute';
   static const _keyIncludePhaseProfile = 'xg_include_phase_profile';
+  static const _keyThemeKey = 'xg_theme_key';
 
   // v11 默认使用 AES-GCM + RSA OAEP (Android Keystore) 强安全存储
   final FlutterSecureStorage _secure = const FlutterSecureStorage(
@@ -94,5 +95,16 @@ class SecureConfig {
 
   Future<void> clearApiKey() async {
     await _secure.delete(key: _keyApiKey);
+  }
+
+  /// V3.8.2：颜色主题键（非敏感偏好，存 SharedPreferences）。
+  Future<String> loadThemeKey() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyThemeKey) ?? 'sage';
+  }
+
+  Future<void> saveThemeKey(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyThemeKey, key);
   }
 }

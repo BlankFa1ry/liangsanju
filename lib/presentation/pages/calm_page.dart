@@ -111,14 +111,14 @@ class _CalmHome extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.spa_outlined,
+                        Icon(Icons.spa_outlined,
                             size: 18, color: XgTheme.primary),
                         const SizedBox(width: 8),
                         Text(
                           latest == null
                               ? '此刻三步 · 先陪陪身体'
                               : '此刻三步 · 按最近一篇心情',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: XgTheme.primary),
@@ -160,7 +160,7 @@ class _CalmHome extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const XgEntrance(
+            XgEntrance(
               order: 1,
               child: Text(
                 '我的练习工具',
@@ -184,7 +184,7 @@ class _CalmHome extends StatelessWidget {
                   onTap: () => onSelect(ranked[i].key),
                 ),
               ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
               child: Text(
                 '这些练习用于日常自我照顾，不替代专业诊疗。'
@@ -199,7 +199,7 @@ class _CalmHome extends StatelessWidget {
               child: Text(
                 '如果此刻很难撑住，请尽快联系身边信任的人，'
                 '或拨打 ${XgConstants.crisisHotline} 获得专业支持。',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 11, height: 1.6, color: XgTheme.textSub),
               ),
             ),
@@ -229,7 +229,7 @@ class _StepLine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(index,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 14, fontWeight: FontWeight.w600, color: XgTheme.primary)),
         const SizedBox(width: 8),
         Expanded(
@@ -237,18 +237,18 @@ class _StepLine extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: XgTheme.primary)),
               const SizedBox(height: 2),
               Text(content,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 14, height: 1.5, color: XgTheme.textMain)),
               if (hint != null && hint!.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(hint!,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 11, height: 1.5, color: XgTheme.textSub)),
               ],
             ],
@@ -318,7 +318,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                     children: [
                       Text(
                         ex.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: XgTheme.textMain),
@@ -326,14 +326,14 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                       const SizedBox(height: 3),
                       Text(
                         '${ex.subtitle} · ${ex.tag}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 11, color: XgTheme.textSub),
                       ),
                       if (widget.badge != null) ...[
                         const SizedBox(height: 4),
                         Text(
                           widget.badge!,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                               color: XgTheme.primary),
@@ -342,7 +342,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right,
+                Icon(Icons.chevron_right,
                     size: 18, color: XgTheme.textSub),
               ],
             ),
@@ -421,7 +421,7 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
           children: [
             Text(
               ex.psychology,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12, height: 1.6, color: XgTheme.textSub),
             ),
             const SizedBox(height: 20),
@@ -464,7 +464,7 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         '做完了，谢谢你花这几分钟照顾自己。',
                         style: TextStyle(
                             fontSize: 14,
@@ -472,7 +472,7 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
                             color: XgTheme.textMain),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         '不必立刻变好，只要比刚才松一点点就够了。',
                         style: TextStyle(fontSize: 12, color: XgTheme.textSub),
                       ),
@@ -493,12 +493,12 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
                       ),
                       const SizedBox(height: 12),
                       if (_feedbackGiven)
-                        const Text(
+                        Text(
                           '已记下，下次会优先推荐你觉得有用的练习。',
                           style: TextStyle(fontSize: 11, color: XgTheme.primary),
                         )
                       else ...[
-                        const Text(
+                        Text(
                           '这个练习对你有帮助吗？只记在本机，不打分。',
                           style: TextStyle(fontSize: 11, color: XgTheme.textSub),
                         ),
@@ -673,7 +673,7 @@ class _BreathingViewState extends State<_BreathingView>
                               st.finished ? '完成' : st.phase.label,
                               key: ValueKey<String>(
                                   st.finished ? 'done' : st.phase.key),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w600,
                                   color: XgTheme.primary),
@@ -684,7 +684,7 @@ class _BreathingViewState extends State<_BreathingView>
                             st.finished
                                 ? '${widget.pattern.rounds} 轮结束'
                                 : '${st.remainingSeconds} 秒',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 13, color: XgTheme.textSub),
                           ),
                         ],
@@ -723,7 +723,7 @@ class _BreathingViewState extends State<_BreathingView>
               ? '慢慢回到自然呼吸'
               : '第 ${st.round} / ${st.totalRounds} 轮 · ${widget.pattern.subtitle}',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, color: XgTheme.textSub),
+          style: TextStyle(fontSize: 12, color: XgTheme.textSub),
         ),
         const SizedBox(height: 16),
         Row(
@@ -771,7 +771,7 @@ class _GroundingView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(hint,
-            style: const TextStyle(fontSize: 12, color: XgTheme.textSub)),
+            style: TextStyle(fontSize: 12, color: XgTheme.textSub)),
         const SizedBox(height: 10),
         for (var i = 0; i < checklist.length; i++)
           AnimatedContainer(
@@ -853,7 +853,7 @@ class _GroundingView extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text('已完成 ${checked.length} / ${checklist.length}',
-            style: const TextStyle(fontSize: 11, color: XgTheme.primary)),
+            style: TextStyle(fontSize: 11, color: XgTheme.primary)),
       ],
     );
   }

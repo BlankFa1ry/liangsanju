@@ -30,7 +30,7 @@ class _StatsPageState extends State<StatsPage> {
     return Consumer<AppState>(
       builder: (context, state, _) {
         if (state.loading) {
-          return const Center(
+          return Center(
             child: CircularProgressIndicator(color: XgTheme.primary),
           );
         }
@@ -82,7 +82,7 @@ class _StatsPageState extends State<StatsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: 6),
                           child: Text(
                             '情绪走势',
@@ -97,7 +97,7 @@ class _StatsPageState extends State<StatsPage> {
                         SizedBox(
                           height: 200,
                           child: points.isEmpty
-                              ? const Center(
+                              ? Center(
                                   child: Text(
                                     '这个区间还没有记录',
                                     style: TextStyle(
@@ -125,7 +125,7 @@ class _StatsPageState extends State<StatsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               '心情等级分布',
                               style: TextStyle(
                                 fontSize: 15,
@@ -143,7 +143,7 @@ class _StatsPageState extends State<StatsPage> {
                                       width: 34,
                                       child: Text(
                                         XgConstants.moodLabels[score] ?? '',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 12,
                                             color: XgTheme.textSub),
                                       ),
@@ -170,7 +170,7 @@ class _StatsPageState extends State<StatsPage> {
                                       child: Text(
                                         '${data[score] ?? 0}',
                                         textAlign: TextAlign.right,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 12,
                                             color: XgTheme.textSub),
                                       ),
@@ -196,7 +196,7 @@ class _StatsPageState extends State<StatsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Plutchik 情绪频次',
                               style: TextStyle(
                                 fontSize: 15,
@@ -206,7 +206,7 @@ class _StatsPageState extends State<StatsPage> {
                             ),
                             const SizedBox(height: 12),
                             if (data.isEmpty)
-                              const Text('记录具体情绪后显示',
+                              Text('记录具体情绪后显示',
                                   style: TextStyle(
                                       fontSize: 12, color: XgTheme.textSub))
                             else
@@ -277,7 +277,7 @@ class _StatsPageState extends State<StatsPage> {
         drawVerticalLine: false,
         horizontalInterval: 1,
         getDrawingHorizontalLine: (_) =>
-            const FlLine(color: XgTheme.divider, strokeWidth: 1),
+            FlLine(color: XgTheme.divider, strokeWidth: 1),
       ),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
@@ -292,7 +292,7 @@ class _StatsPageState extends State<StatsPage> {
             reservedSize: 28,
             getTitlesWidget: (value, meta) => Text(
               value.toInt().toString(),
-              style: const TextStyle(fontSize: 10, color: XgTheme.textSub),
+              style: TextStyle(fontSize: 10, color: XgTheme.textSub),
             ),
           ),
         ),
@@ -306,7 +306,7 @@ class _StatsPageState extends State<StatsPage> {
               if (label == null) return const SizedBox.shrink();
               return Text(
                 label,
-                style: const TextStyle(fontSize: 10, color: XgTheme.textSub),
+                style: TextStyle(fontSize: 10, color: XgTheme.textSub),
               );
             },
           ),
@@ -427,7 +427,7 @@ class _Metric extends StatelessWidget {
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: XgTheme.primary,
@@ -436,7 +436,7 @@ class _Metric extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               label,
-              style: const TextStyle(fontSize: 11, color: XgTheme.textSub),
+              style: TextStyle(fontSize: 11, color: XgTheme.textSub),
             ),
           ],
         ),

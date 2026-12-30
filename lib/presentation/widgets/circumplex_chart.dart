@@ -23,7 +23,7 @@ class CircumplexChart extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 6),
               child: Text(
                 '情绪坐标雷达（Valence × Arousal）',
@@ -34,7 +34,7 @@ class CircumplexChart extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 6),
               child: Text(
                 '横轴：不悦 → 愉悦　纵轴：平静 → 激动',
@@ -45,7 +45,7 @@ class CircumplexChart extends StatelessWidget {
             SizedBox(
               height: 230,
               child: points.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text('记录心情后，这里会显示二维情绪坐标',
                           style: TextStyle(
                               fontSize: 12, color: XgTheme.textSub)),
@@ -62,9 +62,9 @@ class CircumplexChart extends StatelessWidget {
                           drawVerticalLine: true,
                           horizontalInterval: 25,
                           verticalInterval: 25,
-                          getDrawingHorizontalLine: (_) => const FlLine(
+                          getDrawingHorizontalLine: (_) => FlLine(
                               color: XgTheme.divider, strokeWidth: 1),
-                          getDrawingVerticalLine: (_) => const FlLine(
+                          getDrawingVerticalLine: (_) => FlLine(
                               color: XgTheme.divider, strokeWidth: 1),
                         ),
                         borderData: FlBorderData(
@@ -83,7 +83,7 @@ class CircumplexChart extends StatelessWidget {
                               reservedSize: 28,
                               getTitlesWidget: (v, _) => Text(
                                 v.toInt().toString(),
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 10, color: XgTheme.textSub),
                               ),
                             ),
@@ -95,7 +95,7 @@ class CircumplexChart extends StatelessWidget {
                               reservedSize: 24,
                               getTitlesWidget: (v, _) => Text(
                                 v.toInt().toString(),
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 10, color: XgTheme.textSub),
                               ),
                             ),
@@ -163,7 +163,7 @@ class _Quadrant extends StatelessWidget {
       ),
       child: Text(
         '$title（$subtitle）',
-        style: const TextStyle(fontSize: 10, color: XgTheme.textSub),
+        style: TextStyle(fontSize: 10, color: XgTheme.textSub),
       ),
     );
   }

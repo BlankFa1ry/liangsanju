@@ -11,6 +11,7 @@ import '../core/diary_filter.dart';
 import '../core/keyword_extractor.dart';
 import '../core/phase_profile.dart';
 import '../core/quote_selector.dart';
+import '../core/theme.dart';
 import '../data/affirmation_service.dart';
 import '../data/ai_service.dart';
 import '../data/backup_service.dart';
@@ -51,6 +52,7 @@ class AppState extends ChangeNotifier {
   String? lastNotice;
   String todayQuote = '今天也请温柔地对待自己。';
   Locale locale = LocaleService.current;
+  String themeKey = XgTheme.defaultKey;
   List<String> favoriteQuotes = const [];
   String? pinnedQuote;
 
@@ -122,6 +124,9 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
     await loadAll();
     locale = await LocaleService.init();
+    themeKey = await _config.loadThemeKey();
+    XgTheme.apply(themeKey);
+    notifyListeners();
     // 双向校准：确保 Flutter 配置与原生闹钟状态一致，避免「开关已关但闹钟还在」。
     try {
       final native = await NotificationService.status();
@@ -275,6 +280,14 @@ class AppState extends ChangeNotifier {
   Future<void> updateConfig(AiConfig config) async {
     await _config.save(config);
     _aiConfig = config;
+    notifyListeners();
+  }
+
+  /// V3.8.2：切换颜色主题并落盘，通知整应用重建。
+  Future<void> setTheme(String key) async {
+    XgTheme.apply(key);
+    themeKey = XgTheme.current.key;
+    await _config.saveThemeKey(themeKey);
     notifyListeners();
   }
 

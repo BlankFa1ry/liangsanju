@@ -27,11 +27,11 @@ class PrivacyPage extends StatelessWidget {
                   color: XgTheme.primarySoft,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Icon(Icons.auto_awesome,
+                child: Icon(Icons.auto_awesome,
                     size: 32, color: XgTheme.primary),
               ),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 '欢迎来到心光',
                 style: TextStyle(
                   fontSize: 28,
@@ -40,7 +40,7 @@ class PrivacyPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 '一个只属于你的情绪角落。在开始之前，请先了解我们如何对待你的文字：',
                 style: TextStyle(fontSize: 14, height: 1.7, color: XgTheme.textSub),
               ),
@@ -112,7 +112,7 @@ class _Item extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: XgTheme.textMain,
@@ -121,7 +121,7 @@ class _Item extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     height: 1.6,
                     color: XgTheme.textSub,

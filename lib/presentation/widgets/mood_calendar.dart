@@ -65,7 +65,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
           children: [
             Row(
               children: [
-                const Text(
+                Text(
                   '心情月历',
                   style: TextStyle(
                       fontSize: 15,
@@ -93,7 +93,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               '颜色对应当天心情（当天多篇取平均），浅灰为未记录；点一天可回看当天写了什么',
               style: TextStyle(fontSize: 11, color: XgTheme.textSub),
             ),
@@ -189,18 +189,18 @@ class _MoodCalendarState extends State<MoodCalendar> {
             ),
             if (selected != null) ...[
               const SizedBox(height: 12),
-              const Divider(height: 1, color: XgTheme.divider),
+              Divider(height: 1, color: XgTheme.divider),
               const SizedBox(height: 10),
               Text(
                 '${selected.month}月${selected.day}日',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: XgTheme.textMain),
               ),
               const SizedBox(height: 6),
               if (selectedDiaries.isEmpty)
-                const Text(
+                Text(
                   '这天没有留下记录，歇着也很好。',
                   style: TextStyle(fontSize: 12, color: XgTheme.textSub),
                 )
@@ -226,7 +226,7 @@ class _MoodCalendarState extends State<MoodCalendar> {
                             d.content.replaceAll(RegExp(r'\s+'), ' '),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12,
                                 height: 1.5,
                                 color: XgTheme.textMain),

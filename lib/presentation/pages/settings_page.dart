@@ -22,7 +22,7 @@ class SettingsPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(4, 4, 4, 10),
           child: Text(
             '把设置按用途收好，点进分类即可调整。',
@@ -35,7 +35,7 @@ class SettingsPage extends StatelessWidget {
             children: [
               for (var i = 0; i < SettingsSection.values.length; i++) ...[
                 if (i > 0)
-                  const Divider(height: 1, color: XgTheme.divider, indent: 56),
+                  Divider(height: 1, color: XgTheme.divider, indent: 56),
                 ListTile(
                   leading: Icon(_icons[i], color: XgTheme.primary),
                   title: Text(SettingsSection.values[i].label),
@@ -58,7 +58,7 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(horizontal: 8),
           child: Text(
             '心光 V3.8.1 · 本地优先 · 无账号无云端 · MIT 开源',

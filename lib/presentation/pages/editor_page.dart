@@ -196,7 +196,7 @@ class _EditorPageState extends State<EditorPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '日记已经保存好了。挑一句存进「我的心语」，'
                 '以后会偶尔回到主屏和桌面，像一份小惊喜。',
                 style: TextStyle(fontSize: 13, height: 1.6, color: XgTheme.textSub),
@@ -235,7 +235,7 @@ class _EditorPageState extends State<EditorPage> {
                           Expanded(
                             child: Text(
                               item,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12, color: XgTheme.textMain),
                             ),
                           ),
@@ -298,7 +298,7 @@ class _EditorPageState extends State<EditorPage> {
               controller: _contentCtrl,
               maxLines: null,
               minLines: 5,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 height: 1.75,
                 color: XgTheme.textMain,
@@ -326,7 +326,7 @@ class _EditorPageState extends State<EditorPage> {
                 setState(() => _showPrompts = false);
               },
             ),
-            const Divider(color: XgTheme.divider, height: 24),
+            Divider(color: XgTheme.divider, height: 24),
             // V3.3.2：写完正文后的第一个操作就是识别，不需要手动点任何评分。
             DetectEmotionBar(
               contentCtrl: _contentCtrl,
@@ -353,7 +353,7 @@ class _EditorPageState extends State<EditorPage> {
                 children: [
                   Row(
                     children: [
-                      const Text(
+                      Text(
                         '整体心情',
                         style: TextStyle(
                             fontSize: 13,
@@ -361,7 +361,7 @@ class _EditorPageState extends State<EditorPage> {
                             color: XgTheme.textMain),
                       ),
                       const SizedBox(width: 8),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           '由正文识别或所选情绪自动判断，无需点选',
                           style:
@@ -426,7 +426,7 @@ class _EditorPageState extends State<EditorPage> {
                           horizontal: 12, vertical: 10),
                       child: Row(
                         children: [
-                          const Icon(Icons.label_outline,
+                          Icon(Icons.label_outline,
                               size: 16, color: XgTheme.primary),
                           const SizedBox(width: 8),
                           Expanded(
@@ -434,7 +434,7 @@ class _EditorPageState extends State<EditorPage> {
                               _tags.isEmpty
                                   ? '补充：标签（可选）'
                                   : '补充：标签（已选 ${_tags.length}）',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: XgTheme.textMain),
@@ -452,7 +452,7 @@ class _EditorPageState extends State<EditorPage> {
                     ),
                   ),
                   if (_showTags) ...[
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
                       child: Text(
                         '标记「工作 / 睡眠」等场景，洞察页会据此复盘哪些场景常伴随哪些情绪；不填完全不影响使用。',
@@ -497,7 +497,7 @@ class _EditorPageState extends State<EditorPage> {
                             InputChip(
                               label: Text('#$tag'),
                               onDeleted: () => setState(() => _tags.remove(tag)),
-                              labelStyle: const TextStyle(
+                              labelStyle: TextStyle(
                                   fontSize: 12, color: XgTheme.primary),
                               backgroundColor: XgTheme.primarySoft,
                             ),
@@ -579,10 +579,10 @@ class _WritingGuide extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
-                  const Icon(Icons.help_outline,
+                  Icon(Icons.help_outline,
                       size: 16, color: XgTheme.primary),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '不知道写什么？三问引导',
                       style: TextStyle(
@@ -603,7 +603,7 @@ class _WritingGuide extends StatelessWidget {
             ),
           ),
           if (expanded) ...[
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: Text(
                 '点一句插进正文，接着写就好，不必全部回答。',
@@ -621,13 +621,13 @@ class _WritingGuide extends StatelessWidget {
                         horizontal: 8, vertical: 8),
                     child: Row(
                       children: [
-                        const Icon(Icons.add_circle_outline,
+                        Icon(Icons.add_circle_outline,
                             size: 15, color: XgTheme.primary),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             prompt,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12, color: XgTheme.textMain),
                           ),
                         ),

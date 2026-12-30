@@ -33,12 +33,12 @@ class FavoritesSheet extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.star_outline,
+                      Icon(Icons.star_outline,
                           size: 19, color: XgTheme.primary),
                       const SizedBox(width: 8),
                       Text(
                         '心语收藏夹 · ${state.favoriteQuotes.length}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: XgTheme.textMain),
@@ -51,7 +51,7 @@ class FavoritesSheet extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     '收藏的句子只存在本机；设为固定句仅作用于 APP 主屏，'
                     '桌面 4×1 组件每天独立随机换一句，并可能抽到你从笔记存下的心语。',
                     style:
@@ -61,10 +61,10 @@ class FavoritesSheet extends StatelessWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(Icons.push_pin,
+                        Icon(Icons.push_pin,
                             size: 14, color: XgTheme.primary),
                         const SizedBox(width: 6),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             '已固定主屏一句，桌面组件仍每日随机',
                             style: TextStyle(
@@ -85,7 +85,7 @@ class FavoritesSheet extends StatelessWidget {
                     ),
                   ],
                   if (state.personalQuotes.isNotEmpty) ...[
-                    const Divider(height: 14, color: XgTheme.divider),
+                    Divider(height: 14, color: XgTheme.divider),
                     Row(
                       children: [
                         Icon(Icons.auto_awesome_outlined,
@@ -93,13 +93,13 @@ class FavoritesSheet extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           '我的心语 · ${state.personalQuotes.length}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: XgTheme.textMain),
                         ),
                         const Spacer(),
-                        const Text(
+                        Text(
                           '来自你的笔记',
                           style:
                               TextStyle(fontSize: 10, color: XgTheme.textSub),
@@ -151,7 +151,7 @@ class FavoritesSheet extends StatelessWidget {
                                     IconButton(
                                       tooltip: '移除这条心语',
                                       visualDensity: VisualDensity.compact,
-                                      icon: const Icon(Icons.delete_outline,
+                                      icon: Icon(Icons.delete_outline,
                                           size: 17, color: XgTheme.textSub),
                                       onPressed: () =>
                                           state.deletePersonalQuote(item.id),
@@ -159,14 +159,14 @@ class FavoritesSheet extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              const Divider(height: 1, color: XgTheme.divider),
+                              Divider(height: 1, color: XgTheme.divider),
                             ],
                           ],
                         ),
                       ),
                     ),
                   ],
-                  const Divider(height: 14, color: XgTheme.divider),
+                  Divider(height: 14, color: XgTheme.divider),
                   Expanded(
                     child: state.favoriteQuotes.isEmpty
                         ? Center(
@@ -178,12 +178,12 @@ class FavoritesSheet extends StatelessWidget {
                                     color: XgTheme.primary
                                         .withValues(alpha: 0.5)),
                                 const SizedBox(height: 12),
-                                const Text('还没有收藏的心语',
+                                Text('还没有收藏的心语',
                                     style: TextStyle(
                                         fontSize: 15,
                                         color: XgTheme.textMain)),
                                 const SizedBox(height: 6),
-                                const Text(
+                                Text(
                                   '在主屏「今日心语」点星标，就能把喜欢的话留在这里。',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -196,7 +196,7 @@ class FavoritesSheet extends StatelessWidget {
                           )
                         : ListView.separated(
                             itemCount: state.favoriteQuotes.length,
-                            separatorBuilder: (_, _) => const Divider(
+                            separatorBuilder: (_, _) => Divider(
                                 height: 1, color: XgTheme.divider),
                             itemBuilder: (_, i) {
                               final quote = state.favoriteQuotes[i];
@@ -237,7 +237,7 @@ class FavoritesSheet extends StatelessWidget {
                                     ),
                                     IconButton(
                                       tooltip: '取消收藏',
-                                      icon: const Icon(Icons.star,
+                                      icon: Icon(Icons.star,
                                           size: 18, color: XgTheme.primary),
                                       onPressed: () =>
                                           state.toggleFavoriteQuote(quote),
@@ -263,7 +263,7 @@ class FavoritesSheet extends StatelessWidget {
                     label: const Text('换一句看看', style: TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: XgTheme.primary,
-                      side: const BorderSide(color: XgTheme.primary),
+                      side: BorderSide(color: XgTheme.primary),
                     ),
                   ),
                 ],

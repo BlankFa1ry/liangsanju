@@ -21,7 +21,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider<AppState>.value(
         value: state,
-        child: MaterialApp(theme: XgTheme.light, home: const CalmPage()),
+        child: MaterialApp(theme: XgTheme.light, home: CalmPage()),
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));

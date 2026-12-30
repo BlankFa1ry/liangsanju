@@ -18,7 +18,7 @@ class KeywordCloud extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               '日记关键词云',
               style: TextStyle(
                   fontSize: 15,
@@ -26,13 +26,13 @@ class KeywordCloud extends StatelessWidget {
                   color: XgTheme.textMain),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               '本地离线提取，不上传任何文本',
               style: TextStyle(fontSize: 11, color: XgTheme.textSub),
             ),
             const SizedBox(height: 14),
             if (keywords.isEmpty)
-              const Text(
+              Text(
                 '多写几篇日记后，常出现的词会在这里聚成云',
                 style: TextStyle(fontSize: 12, color: XgTheme.textSub),
               )

@@ -33,7 +33,7 @@ class AnalysisCard extends StatelessWidget {
             children: [
               Text(
                 analysis.emotionLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: XgTheme.textMain,
@@ -42,7 +42,7 @@ class AnalysisCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '强度 ${analysis.intensity}%',
-                style: const TextStyle(fontSize: 12, color: XgTheme.textSub),
+                style: TextStyle(fontSize: 12, color: XgTheme.textSub),
               ),
               const Spacer(),
               _SourceBadge(isRemote: isRemote),
@@ -113,7 +113,7 @@ class AnalysisCard extends StatelessWidget {
           if (analysis.empathyText.isNotEmpty) ...[
             Text(
               analysis.empathyText,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.6,
                 color: XgTheme.textMain,
@@ -136,10 +136,10 @@ class AnalysisCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.self_improvement_outlined,
+                      Icon(Icons.self_improvement_outlined,
                           size: 15, color: XgTheme.primary),
                       const SizedBox(width: 6),
-                      const Text(
+                      Text(
                         '一句话读懂此刻',
                         style: TextStyle(
                             fontSize: 11,
@@ -154,7 +154,7 @@ class AnalysisCard extends StatelessWidget {
                       analysis.valence ?? 50,
                       analysis.arousal ?? 45,
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, height: 1.55, color: XgTheme.textMain),
                   ),
                 ],
@@ -166,13 +166,13 @@ class AnalysisCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.lightbulb_outline,
+                Icon(Icons.lightbulb_outline,
                     size: 16, color: XgTheme.primary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     analysis.suggestionText,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.55,
                       color: XgTheme.textMain,
@@ -186,7 +186,7 @@ class AnalysisCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               fallbackReason!,
-              style: const TextStyle(fontSize: 11, color: XgTheme.warning),
+              style: TextStyle(fontSize: 11, color: XgTheme.warning),
             ),
           ],
           if (analysis.riskFlag == 1) ...[
@@ -200,14 +200,14 @@ class AnalysisCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.favorite_outline,
+                  Icon(Icons.favorite_outline,
                       size: 18, color: XgTheme.danger),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '你此刻很重要。如果感到难以承受，请尽快联系身边信任的人，'
                       '或拨打 ${XgConstants.crisisHotline} 获得专业支持。',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         height: 1.5,
                         color: XgTheme.danger,

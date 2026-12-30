@@ -51,7 +51,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
             children: [
               Row(
                 children: [
-                  const Text(
+                  Text(
                     '一分钟了解自己的情绪',
                     style: TextStyle(
                         fontSize: 16,
@@ -61,7 +61,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                   const Spacer(),
                   Text(
                     '${_page + 1} / ${_lessons.length}',
-                    style: const TextStyle(fontSize: 12, color: XgTheme.textSub),
+                    style: TextStyle(fontSize: 12, color: XgTheme.textSub),
                   ),
                   IconButton(
                     tooltip: '关闭',
@@ -117,7 +117,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                           children: [
                             Text(
                               lesson.title,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w600,
                                   height: 1.45,
@@ -126,7 +126,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                             const SizedBox(height: 14),
                             Text(
                               lesson.body,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 14,
                                   height: 1.75,
                                   color: XgTheme.textMain),
@@ -140,7 +140,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                               ),
                               child: Text(
                                 lesson.example,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 13,
                                     height: 1.7,
                                     color: XgTheme.primary),
@@ -149,7 +149,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                             const SizedBox(height: 16),
                             Text(
                               lesson.footnote,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 11, color: XgTheme.textSub),
                             ),
                           ],

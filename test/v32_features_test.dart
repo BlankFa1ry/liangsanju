@@ -122,7 +122,7 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
           value: state,
-          child: MaterialApp(theme: XgTheme.light, home: const CalmPage()),
+          child: MaterialApp(theme: XgTheme.light, home: CalmPage()),
         ),
       );
       await tester.pumpAndSettle();
@@ -148,7 +148,7 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
           value: state,
-          child: MaterialApp(theme: XgTheme.light, home: const CalmPage()),
+          child: MaterialApp(theme: XgTheme.light, home: CalmPage()),
         ),
       );
       await tester.pumpAndSettle();

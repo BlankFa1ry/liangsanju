@@ -121,7 +121,7 @@ class EmotionPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Column(
+        Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
@@ -176,7 +176,7 @@ class EmotionPicker extends StatelessWidget {
                     : '${autoDetected ? '识别到' : '已选'} ${selected.length} 个'
                         '${autoDetected ? '（自动）' : ''}：'
                         '${selected.map(EmotionCatalog.labelOf).join(' · ')}',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: XgTheme.textMain),
@@ -235,7 +235,7 @@ class EmotionPicker extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.insights_outlined,
+              Icon(Icons.insights_outlined,
                   size: 16, color: XgTheme.primary),
               const SizedBox(width: 8),
               Expanded(
@@ -244,7 +244,7 @@ class EmotionPicker extends StatelessWidget {
                   children: [
                     Text(
                       '系统判断：${describe(valence, arousal)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: XgTheme.textMain),
@@ -252,7 +252,7 @@ class EmotionPicker extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       EmotionCatalog.copingLabel(valence, arousal),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11, color: XgTheme.textSub),
                     ),
                   ],
@@ -264,7 +264,7 @@ class EmotionPicker extends StatelessWidget {
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
-            title: const Text(
+            title: Text(
               '情绪体系与坐标说明（心理学对应）',
               style: TextStyle(fontSize: 11, color: XgTheme.textSub),
             ),
@@ -279,7 +279,7 @@ class EmotionPicker extends StatelessWidget {
                     Text(
                       'Russell 二维：愉悦度 $valence / 100 · 紧绷度 $arousal / 100。'
                       '由上方大方向与具体词一次性换算，无需额外作答。',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11, height: 1.6, color: XgTheme.textSub),
                     ),
                     const SizedBox(height: 6),
@@ -289,7 +289,7 @@ class EmotionPicker extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 3),
                         child: Text(
                           '· ${def.label}：${def.psych}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 11, height: 1.5, color: XgTheme.textSub),
                         ),
                       ),
@@ -297,7 +297,7 @@ class EmotionPicker extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '大方向「${activeMacro.label}」：${activeMacro.psych}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 11, height: 1.5, color: XgTheme.textSub),
                       ),
                     ],
@@ -367,7 +367,7 @@ class _MacroTile extends StatelessWidget {
                     def.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10, color: XgTheme.textSub),
+                    style: TextStyle(fontSize: 10, color: XgTheme.textSub),
                   ),
                 ],
               ),

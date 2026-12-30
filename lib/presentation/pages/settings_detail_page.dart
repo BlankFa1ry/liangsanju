@@ -13,7 +13,7 @@ import 'phase_profile_page.dart';
 enum SettingsSection {
   ai('AI 与智能', '接口、润色边界与授权'),
   reminder('提醒与小组件', '每日心语、通知自检与桌面组件'),
-  personalization('个性化', '语言、阶段侧写与心语收藏'),
+  personalization('个性化', '颜色主题、语言、阶段侧写与心语收藏'),
   privacy('隐私与数据', '发送确认、加密备份与恢复'),
   about('关于我', '我的记录概览与关于心光');
 
@@ -239,7 +239,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('继续', style: TextStyle(color: XgTheme.danger)),
+            child: Text('继续', style: TextStyle(color: XgTheme.danger)),
           ),
         ],
       ),
@@ -310,7 +310,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '「读懂自己」的全部统计、坐标与规律始终由本地引擎离线计算，不依赖 AI。'
                 '填写你自己的 OpenAI 兼容接口，仅让 AI 对单篇共情与周报措辞做润色；'
                 '留空时全程离线、同样完整可用。',
@@ -384,7 +384,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 ),
               ],
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 '兼容示例：DeepSeek https://api.deepseek.com/v1；'
                 '通义千问 https://dashscope.aliyuncs.com/compatible-mode/v1；'
                 '本地 Ollama http://localhost:11434/v1。'
@@ -411,7 +411,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               onChanged: (v) =>
                   state.updateConfig(cfg.copyWith(autoAnalyze: v)),
             ),
-            const Divider(height: 1, color: XgTheme.divider),
+            Divider(height: 1, color: XgTheme.divider),
             SwitchListTile(
               title: const Text('附带「这一阶段的你」'),
               subtitle: const Text(
@@ -421,9 +421,9 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               onChanged: (v) => state.updateConfig(
                   cfg.copyWith(includePhaseProfile: v)),
             ),
-            const Divider(height: 1, color: XgTheme.divider),
+            Divider(height: 1, color: XgTheme.divider),
             ListTile(
-              leading: const Icon(Icons.auto_graph_outlined,
+              leading: Icon(Icons.auto_graph_outlined,
                   color: XgTheme.primary),
               title: const Text('查看这张心境卡'),
               subtitle: Text(
@@ -472,9 +472,9 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               },
             ),
             if (cfg.reminderEnabled) ...[
-              const Divider(height: 1, color: XgTheme.divider),
+              Divider(height: 1, color: XgTheme.divider),
               ListTile(
-                leading: const Icon(Icons.schedule, color: XgTheme.primary),
+                leading: Icon(Icons.schedule, color: XgTheme.primary),
                 title: const Text('修改提醒时间'),
                 subtitle: FutureBuilder<Map<String, dynamic>>(
                   future: _statusFuture ?? state.reminderStatus(),
@@ -491,7 +491,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                           : '下次：${at.month}月${at.day}日 '
                               '${at.hour}:${at.minute.toString().padLeft(2, '0')}'
                               ' · ${exact ? '精确闹钟已授权' : '时钟闹钟模式'}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11, color: XgTheme.textSub),
                     );
                   },
@@ -500,7 +500,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 onTap: () => _pickReminderTime(state),
               ),
               ListTile(
-                leading: const Icon(Icons.refresh_outlined,
+                leading: Icon(Icons.refresh_outlined,
                     color: XgTheme.primary),
                 title: const Text('重新校准定时闹钟'),
                 subtitle: const Text('换机、重启后点一次'),
@@ -518,7 +518,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 },
               ),
             ],
-            const Divider(height: 1, color: XgTheme.divider),
+            Divider(height: 1, color: XgTheme.divider),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: FutureBuilder<Map<String, dynamic>>(
@@ -531,7 +531,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         '提醒状态自检',
                         style: TextStyle(
                             fontSize: 12,
@@ -571,7 +571,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.notifications_active_outlined,
+              leading: Icon(Icons.notifications_active_outlined,
                   color: XgTheme.primary),
               title: const Text('发送测试提醒'),
               subtitle: const Text('立即弹一条今日心语，检查通知权限与渠道是否正常'),
@@ -585,7 +585,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.tune_outlined, color: XgTheme.primary),
+              leading: Icon(Icons.tune_outlined, color: XgTheme.primary),
               title: const Text('通知系统设置'),
               subtitle: const Text(
                   '国产手机若收不到提醒，可在此检查通知权限；必要时在系统设置中允许心光后台运行'),
@@ -595,8 +595,8 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 _refreshReminderStatus(state);
               },
             ),
-            const Divider(height: 1, color: XgTheme.divider),
-            const Padding(
+            Divider(height: 1, color: XgTheme.divider),
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,11 +636,11 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
       Card(
         margin: EdgeInsets.zero,
         child: ListTile(
-          leading: const Icon(Icons.language, color: XgTheme.primary),
+          leading: Icon(Icons.language, color: XgTheme.primary),
           title: const Text('界面语言'),
           subtitle: const Text(
               '简体中文 · 界面、情绪词库与本地心语均为中文语料'),
-          trailing: const Icon(Icons.check, color: XgTheme.primary),
+          trailing: Icon(Icons.check, color: XgTheme.primary),
           onTap: () => showDialog<void>(
             context: context,
             builder: (ctx) => AlertDialog(
@@ -661,13 +661,35 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
         ),
       ),
       const SizedBox(height: 20),
+      const _SectionTitle('颜色主题'),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < XgTheme.presets.length; i++) ...[
+                if (i > 0)
+                  Divider(height: 1, color: XgTheme.divider),
+                _ThemeOption(
+                  preset: XgTheme.presets[i],
+                  selected: state.themeKey == XgTheme.presets[i].key,
+                  onTap: () => state.setTheme(XgTheme.presets[i].key),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 20),
       const _SectionTitle('属于你的语境'),
       Card(
         margin: EdgeInsets.zero,
         child: Column(
           children: [
             ListTile(
-              leading: const Icon(Icons.auto_graph_outlined,
+              leading: Icon(Icons.auto_graph_outlined,
                   color: XgTheme.primary),
               title: const Text('这一阶段的你'),
               subtitle: Text(
@@ -679,7 +701,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _openPhaseProfile(context),
             ),
-            const Divider(height: 1, color: XgTheme.divider),
+            Divider(height: 1, color: XgTheme.divider),
             SwitchListTile(
               title: const Text('随授权 AI 附带心境卡'),
               subtitle: const Text('关闭后 AI 只看当篇与当周材料'),
@@ -688,9 +710,9 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               onChanged: (v) =>
                   state.updateConfig(cfg.copyWith(includePhaseProfile: v)),
             ),
-            const Divider(height: 1, color: XgTheme.divider),
+            Divider(height: 1, color: XgTheme.divider),
             ListTile(
-              leading: const Icon(Icons.favorite_border,
+              leading: Icon(Icons.favorite_border,
                   color: XgTheme.primary),
               title: const Text('收藏的心语'),
               subtitle: Text('已收藏 ${state.favoriteQuotes.length} 句'),
@@ -701,7 +723,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
         ),
       ),
       const SizedBox(height: 12),
-      const Padding(
+      Padding(
         padding: EdgeInsets.symmetric(horizontal: 8),
         child: Text(
           '「这一阶段的你」完全由本机统计，不是性格测试，也不会上传日记原文。',
@@ -735,7 +757,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '备份直接写入手机「下载」目录；填写密码后使用 '
                 'PBKDF2 + AES-256-GCM 加密（.xg 文件）。',
                 style: TextStyle(
@@ -772,22 +794,22 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                   ),
                 ],
               ),
-              const Divider(height: 24, color: XgTheme.divider),
+              Divider(height: 24, color: XgTheme.divider),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.file_upload_outlined,
+                leading: Icon(Icons.file_upload_outlined,
                     color: XgTheme.primary),
                 title: const Text('从备份导入恢复'),
                 subtitle: const Text(
                     '支持 .json 明文与 .xg 加密文件，可合并或覆盖'),
                 onTap: () => _importBackup(state),
               ),
-              const Divider(height: 1, color: XgTheme.divider),
+              Divider(height: 1, color: XgTheme.divider),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.delete_outline,
+                leading: Icon(Icons.delete_outline,
                     color: XgTheme.danger),
-                title: const Text(
+                title: Text(
                   '清空全部日记与分析',
                   style: TextStyle(color: XgTheme.danger),
                 ),
@@ -827,8 +849,8 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 diaries.isEmpty
                     ? '还没有留下日记，任何时候开始都不晚。'
                     : '从 $first 起，你已为自己记下 ${diaries.length} 篇心情，'
-                        '覆盖 $days 天。',
-                style: const TextStyle(
+                        '覆盖 ${days.length} 天。',
+                style: TextStyle(
                     fontSize: 14, height: 1.6, color: XgTheme.textMain),
               ),
               const SizedBox(height: 12),
@@ -838,27 +860,27 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                       child: _MiniStat('日记', '${diaries.length} 篇')),
                   const SizedBox(width: 8),
                   Expanded(
-                      child: _MiniStat('解读', '${state.analyses.length} 条')),
+                      child: _MiniStat('覆盖天数', '${days.length} 天')),
                   const SizedBox(width: 8),
                   Expanded(
-                      child: _MiniStat('周报', '${state.weeklyReports.length} 份')),
+                      child: _MiniStat('解读', '${state.analyses.length} 条')),
                 ],
               ),
               if (profile.isMature) ...[
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: XgTheme.divider),
+                Divider(height: 1, color: XgTheme.divider),
                 const SizedBox(height: 10),
                 Text(
                   '近 28 天常见情绪：'
                   '${profile.topEmotions.isEmpty ? '暂无' : profile.topEmotions.join('、')}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12, color: XgTheme.textSub),
                 ),
                 if (profile.topScenes.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     '常见场景：${profile.topScenes.join('、')}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12, color: XgTheme.textSub),
                   ),
                 ],
@@ -882,15 +904,15 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '心光 V3.8.1 · 本地优先 · 无账号无云端 · MIT 开源',
+              Text(
+                '心光 V3.8.2 · 本地优先 · 无账号无云端 · MIT 开源',
                 style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: XgTheme.textMain),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 '所有情绪统计、二维坐标、规律共现与「这一阶段的你」均由本地确定性引擎'
                 '离线计算；AI 仅在你自配接口并显式授权后润色措辞，'
                 '不编造统计，也不替代事实源。',
@@ -900,14 +922,154 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               const SizedBox(height: 10),
               Text(
                 XgConstants.disclaimer,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 11, height: 1.65, color: XgTheme.textSub),
               ),
             ],
           ),
         ),
       ),
+      const SizedBox(height: 20),
+      const _SectionTitle('支持心光'),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '心光免费、无广告、不上传日记。若它陪你走过了一段路，'
+                '可以自愿请作者喝杯茶；打赏不解锁任何功能，也不影响使用。',
+                style: TextStyle(
+                    fontSize: 12, height: 1.6, color: XgTheme.textSub),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(child: _SupportQr('微信赞赏', 'assets/support/wechat.png')),
+                  const SizedBox(width: 12),
+                  Expanded(child: _SupportQr('支付宝赞助', 'assets/support/alipay.png')),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '长按识别二维码即可，金额随心。谢谢你让这份温柔继续发光。',
+                style: TextStyle(
+                    fontSize: 11, height: 1.6, color: XgTheme.textSub),
+              ),
+            ],
+          ),
+        ),
+      ),
     ];
+  }
+}
+
+class _SupportQr extends StatelessWidget {
+  final String label;
+  final String asset;
+
+  const _SupportQr(this.label, this.asset);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: XgTheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: XgTheme.divider),
+          ),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Image.asset(asset, fit: BoxFit.contain),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w600,
+              color: XgTheme.textMain),
+        ),
+      ],
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  final XgThemePreset preset;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ThemeOption({
+    required this.preset,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: preset.background,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: preset.divider),
+              ),
+              child: Align(
+                alignment: Alignment.center,
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: preset.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    preset.label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: XgTheme.textMain,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    preset.subtitle,
+                    style: TextStyle(fontSize: 11, color: XgTheme.textSub),
+                  ),
+                ],
+              ),
+            ),
+            if (selected)
+              Icon(Icons.check_circle, size: 20, color: XgTheme.primary)
+            else
+              Icon(Icons.radio_button_unchecked,
+                  size: 20, color: XgTheme.textSub),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -928,13 +1090,13 @@ class _MiniStat extends StatelessWidget {
       child: Column(
         children: [
           Text(value,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: XgTheme.primary)),
           const SizedBox(height: 2),
           Text(label,
-              style: const TextStyle(fontSize: 11, color: XgTheme.textSub)),
+              style: TextStyle(fontSize: 11, color: XgTheme.textSub)),
         ],
       ),
     );
@@ -989,7 +1151,7 @@ class _SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: XgTheme.textSub,

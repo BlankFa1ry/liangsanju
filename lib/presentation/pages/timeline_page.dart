@@ -53,7 +53,7 @@ class TimelinePage extends StatelessWidget {
     return Consumer<AppState>(
       builder: (context, state, _) {
         if (state.loading) {
-          return const Center(
+          return Center(
             child: CircularProgressIndicator(color: XgTheme.primary),
           );
         }
@@ -131,12 +131,12 @@ class _DailyQuoteCard extends StatelessWidget {
                   children: [
                     Text(
                       '今日心语 · ${_monthDay(DateTime.now())}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11, color: XgTheme.textSub),
                     ),
                     const Spacer(),
                     if (state.isTodayQuotePinned)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(right: 4),
                         child: Icon(Icons.push_pin,
                             size: 11, color: XgTheme.primary),
@@ -150,7 +150,7 @@ class _DailyQuoteCard extends StatelessWidget {
                       child: Text(
                         '收藏夹 ${state.favoriteQuotes.length}',
                         style:
-                            const TextStyle(fontSize: 11, color: XgTheme.primary),
+                            TextStyle(fontSize: 11, color: XgTheme.primary),
                       ),
                     ),
                   ],
@@ -190,7 +190,7 @@ class _DailyQuoteCard extends StatelessWidget {
                   child: Text(
                     state.todayQuote,
                     key: ValueKey<String>(state.todayQuote),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.5,
                       color: XgTheme.textMain,
@@ -219,7 +219,7 @@ class _DailyQuoteCard extends StatelessWidget {
               const SizedBox(height: 2),
               IconButton(
                 tooltip: '换一句',
-                icon: const Icon(Icons.refresh, size: 18, color: XgTheme.primary),
+                icon: Icon(Icons.refresh, size: 18, color: XgTheme.primary),
                 onPressed: () => state.nextQuote(),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -270,6 +270,11 @@ class _FilterBarState extends State<_FilterBar> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
+    // V3.8.2：整体心情筛选上的颜色点改为该档位已有篇数，一眼看清分布。
+    final moodCounts = <int, int>{};
+    for (final d in state.diaries) {
+      moodCounts[d.moodScore] = (moodCounts[d.moodScore] ?? 0) + 1;
+    }
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
       color: XgTheme.background,
@@ -280,11 +285,11 @@ class _FilterBarState extends State<_FilterBar> {
             controller: _searchCtrl,
             onChanged: state.setSearchQuery,
             textInputAction: TextInputAction.search,
-            style: const TextStyle(fontSize: 13, color: XgTheme.textMain),
+            style: TextStyle(fontSize: 13, color: XgTheme.textMain),
             decoration: InputDecoration(
               hintText: '搜索日记正文、标签或情绪词…',
-              hintStyle: const TextStyle(fontSize: 12, color: XgTheme.textSub),
-              prefixIcon: const Icon(Icons.search, size: 18, color: XgTheme.textSub),
+              hintStyle: TextStyle(fontSize: 12, color: XgTheme.textSub),
+              prefixIcon: Icon(Icons.search, size: 18, color: XgTheme.textSub),
               suffixIcon: _searchCtrl.text.isEmpty
                   ? null
                   : IconButton(
@@ -304,15 +309,15 @@ class _FilterBarState extends State<_FilterBar> {
               isDense: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: XgTheme.divider),
+                borderSide: BorderSide(color: XgTheme.divider),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: XgTheme.divider),
+                borderSide: BorderSide(color: XgTheme.divider),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: XgTheme.primary),
+                borderSide: BorderSide(color: XgTheme.primary),
               ),
             ),
           ),
@@ -322,7 +327,7 @@ class _FilterBarState extends State<_FilterBar> {
               children: [
                 Text(
                   '找到 ${state.filteredDiaries.length} 篇',
-                  style: const TextStyle(fontSize: 11, color: XgTheme.primary),
+                  style: TextStyle(fontSize: 11, color: XgTheme.primary),
                 ),
                 const Spacer(),
                 TextButton(
@@ -342,7 +347,7 @@ class _FilterBarState extends State<_FilterBar> {
           // V3.3.2：搜索框与「整体心情」行之间留出呼吸空间并加小标题，
           // 避免筛选 Chip 紧贴输入框显得拥挤。
           const SizedBox(height: 16),
-          const Text(
+          Text(
             '整体心情',
             style: TextStyle(
                 fontSize: 12,
@@ -356,13 +361,14 @@ class _FilterBarState extends State<_FilterBar> {
               children: [
                 _Chip(
                   label: '全部',
+                  count: state.diaries.length,
                   selected: state.moodFilter == null,
                   onTap: () => state.setMoodFilter(null),
                 ),
                 for (var score = 1; score <= 5; score++)
                   _Chip(
                     label: XgConstants.moodLabels[score] ?? '',
-                    dot: XgTheme.moodColor(score),
+                    count: moodCounts[score] ?? 0,
                     selected: state.moodFilter == score,
                     onTap: () => state.setMoodFilter(
                       state.moodFilter == score ? null : score,
@@ -399,7 +405,7 @@ class _FilterBarState extends State<_FilterBar> {
 /// 自绘筛选 Chip：规避第三方 ChoiceChip 在部分真机上的选中态同步问题。
 class _Chip extends StatelessWidget {
   final String label;
-  final Color? dot;
+  final int? count;
   final bool selected;
   final bool small;
   final VoidCallback onTap;
@@ -408,7 +414,7 @@ class _Chip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.dot,
+    this.count,
     this.small = false,
   });
 
@@ -436,16 +442,18 @@ class _Chip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (dot != null) ...[
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: selected ? Colors.white : dot,
-                    shape: BoxShape.circle,
+              if (count != null) ...[
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: small ? 10 : 11,
+                    fontWeight: FontWeight.w600,
+                    color: selected
+                        ? Colors.white
+                        : (count == 0 ? XgTheme.textSub.withValues(alpha: 0.45) : XgTheme.primary),
                   ),
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 4),
               ],
               Text(
                 label,
@@ -503,7 +511,7 @@ class _HighlightText extends StatelessWidget {
       spans.add(
         TextSpan(
           text: text.substring(hit, hit + target.length),
-          style: const TextStyle(
+          style: TextStyle(
             color: XgTheme.primary,
             fontWeight: FontWeight.w700,
             backgroundColor: Color(0xFFFFF0CF),
@@ -573,7 +581,7 @@ class _DayGroupState extends State<_DayGroup> {
                   const SizedBox(width: 8),
                   Text(
                     _dayHeading(widget.data.day),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: XgTheme.textMain),
@@ -582,14 +590,14 @@ class _DayGroupState extends State<_DayGroup> {
                   Text(
                     '${widget.data.diaries.length} 篇',
                     style:
-                        const TextStyle(fontSize: 11, color: XgTheme.textSub),
+                        TextStyle(fontSize: 11, color: XgTheme.textSub),
                   ),
                   const Spacer(),
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
                     duration: XgMotion.duration(context, XgMotion.fast),
                     curve: XgMotion.standard,
-                    child: const Icon(Icons.keyboard_arrow_down,
+                    child: Icon(Icons.keyboard_arrow_down,
                         size: 18, color: XgTheme.textSub),
                   ),
                 ],
@@ -666,7 +674,7 @@ class _DiaryTile extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   '${XgConstants.moodLabels[diary.moodScore]} · ${_dateLabel(diary.createdTime)}',
-                  style: const TextStyle(fontSize: 12, color: XgTheme.textSub),
+                  style: TextStyle(fontSize: 12, color: XgTheme.textSub),
                 ),
                 if (state.personalQuoteFor(diary.id) != null) ...[
                   const SizedBox(width: 6),
@@ -706,7 +714,7 @@ class _DiaryTile extends StatelessWidget {
                             ),
                             TextButton(
                               onPressed: () => Navigator.pop(ctx, true),
-                              child: const Text(
+                              child: Text(
                                 '删除',
                                 style: TextStyle(color: XgTheme.danger),
                               ),
@@ -727,7 +735,7 @@ class _DiaryTile extends StatelessWidget {
                     const PopupMenuItem(value: 'edit', child: Text('编辑')),
                     const PopupMenuItem(value: 'delete', child: Text('删除')),
                   ],
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 40,
                     height: 40,
                     child: Center(
@@ -787,7 +795,7 @@ class _DiaryTile extends StatelessWidget {
                         ),
                         child: Text(
                           '#$t',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: XgTheme.primary,
                           ),
@@ -798,7 +806,7 @@ class _DiaryTile extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 8),
-            const Divider(height: 1, color: XgTheme.divider),
+            Divider(height: 1, color: XgTheme.divider),
             Row(
               children: [
                 TextButton.icon(
@@ -806,7 +814,6 @@ class _DiaryTile extends StatelessWidget {
                       ? () => showAnalysisDetailDialog(
                             context,
                             state.analysisFor(diary.id)!,
-                            diaryContent: diary.content,
                             onReanalyze: () => showAnalyzeFlow(context, diary),
                           )
                       : () => showAnalyzeFlow(context, diary),
@@ -860,7 +867,7 @@ class _EmptyView extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             hasFilter ? '没有符合条件的日记' : '还没写下第一篇',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
                 color: XgTheme.textMain),
@@ -871,7 +878,7 @@ class _EmptyView extends StatelessWidget {
                 ? '试试换个关键词，或点「清空筛选」'
                 : '今天的心情是什么样子？哪怕只写一句话，也是好好照顾自己的开始。',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 13, height: 1.6, color: XgTheme.textSub),
           ),
           if (!hasFilter) ...[

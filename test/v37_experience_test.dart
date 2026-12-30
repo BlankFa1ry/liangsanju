@@ -99,7 +99,7 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
           value: state,
-          child: MaterialApp(theme: XgTheme.light, home: const EditorPage()),
+          child: MaterialApp(theme: XgTheme.light, home: EditorPage()),
         ),
       );
       await settle(tester);
@@ -126,7 +126,7 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
           value: AppState()..loading = false,
-          child: MaterialApp(theme: XgTheme.light, home: const EditorPage()),
+          child: MaterialApp(theme: XgTheme.light, home: EditorPage()),
         ),
       );
       await settle(tester);
@@ -147,7 +147,7 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
           value: state,
-          child: MaterialApp(theme: XgTheme.light, home: const EditorPage()),
+          child: MaterialApp(theme: XgTheme.light, home: EditorPage()),
         ),
       );
       await settle(tester);
@@ -249,7 +249,7 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
           value: state,
-          child: MaterialApp(theme: XgTheme.light, home: const SettingsPage()),
+          child: MaterialApp(theme: XgTheme.light, home: SettingsPage()),
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));

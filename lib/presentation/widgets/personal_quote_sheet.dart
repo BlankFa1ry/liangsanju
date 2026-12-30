@@ -114,7 +114,7 @@ class _PersonalQuoteSheetState extends State<PersonalQuoteSheet> {
                 Icon(Icons.auto_awesome_outlined,
                     size: 19, color: XgTheme.primary),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   '把这句话留给自己',
                   style: TextStyle(
                       fontSize: 16,
@@ -129,7 +129,7 @@ class _PersonalQuoteSheetState extends State<PersonalQuoteSheet> {
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               '选一句或自己改写，之后它会随机出现在「今日心语」和桌面组件里，'
               '像给未来的自己留一个小惊喜。只存在本机。',
               style: TextStyle(fontSize: 11, height: 1.6, color: XgTheme.textSub),
@@ -139,18 +139,18 @@ class _PersonalQuoteSheetState extends State<PersonalQuoteSheet> {
               controller: _ctrl,
               onChanged: (_) => setState(() {}),
               maxLength: QuoteSelector.maxLength,
-              style: const TextStyle(fontSize: 15, height: 1.6, color: XgTheme.textMain),
+              style: TextStyle(fontSize: 15, height: 1.6, color: XgTheme.textMain),
               decoration: InputDecoration(
                 hintText: '写一句想留给自己的话…',
                 filled: true,
                 fillColor: XgTheme.background,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: XgTheme.divider),
+                  borderSide: BorderSide(color: XgTheme.divider),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: XgTheme.divider),
+                  borderSide: BorderSide(color: XgTheme.divider),
                 ),
               ),
             ),
@@ -159,12 +159,12 @@ class _PersonalQuoteSheetState extends State<PersonalQuoteSheet> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   '需 ${QuoteSelector.minLength}~${QuoteSelector.maxLength} 个字',
-                  style: const TextStyle(fontSize: 11, color: XgTheme.warning),
+                  style: TextStyle(fontSize: 11, color: XgTheme.warning),
                 ),
               ),
             if (_candidates.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 '从这篇笔记里挑一句',
                 style: TextStyle(fontSize: 12, color: XgTheme.textSub),
               ),
@@ -204,7 +204,7 @@ class _PersonalQuoteSheetState extends State<PersonalQuoteSheet> {
                 if (existing != null)
                   TextButton(
                     onPressed: _remove,
-                    child: const Text(
+                    child: Text(
                       '取消心语',
                       style: TextStyle(fontSize: 13, color: XgTheme.danger),
                     ),
