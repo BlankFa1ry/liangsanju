@@ -49,7 +49,7 @@ python tools/rollback.py list                  # 列出全部版本与校验状�
 python tools/rollback.py verify 3.8.2          # 校验该版源码/标签/APK SHA256/版本号
 python tools/rollback.py plan 3.8.2            # 只打印回退计划
 python tools/rollback.py checkout 3.8.2        # 精确回退源码并给出对应 APK 路径与 SHA256
-python tools/rollback.py restore               # 回到 main 最新版
+python tools/rollback.py restore               # 回到 main 最新版（旧分支上用 .git/xg_rollback/rollback.py restore）
 python tools/rollback.py check                 # 发布收口检查
 ```
 

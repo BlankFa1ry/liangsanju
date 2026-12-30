@@ -343,7 +343,8 @@
       "sha256_universal": "c875119a745741188527c650887db7c8da37b44ef1c5df76ab712e948676269a",
       "size_universal": 59927686,
       "docs": [
-        "docs/21-V3.8.3-图标更新与本地版本管理核查.md"
+        "docs/21-V3.8.3-图标更新与本地版本管理核查.md",
+        "docs/22-V3.8.3-版本回退机制与操作手册.md"
       ],
       "note": null
     }
