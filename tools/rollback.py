@@ -224,6 +224,8 @@ def cmd_checkout(m: dict, arg: str) -> int:
     previous = git("rev-parse", "--abbrev-ref", "HEAD")
     branch = f"rollback/v{e['version']}"
     commit = e["commit"]
+    # 必须在切分支前安装副本：旧版本工作区里没有本脚本。
+    install_safe_copy()
     git("checkout", "-B", branch, commit)
     actual_pub = pubspec_version()
     if e.get("pubspec_version") and actual_pub != e["pubspec_version"]:
@@ -231,7 +233,6 @@ def cmd_checkout(m: dict, arg: str) -> int:
         print(f"回退后 pubspec 版本 {actual_pub} 与清单 {e['pubspec_version']} 不符，已自动还原到 {previous}。")
         return 1
 
-    install_safe_copy()
     root = delivery_root(m)
     print(f"\n已精确回退到 v{e['version']}（分支 {branch}，commit {commit[:8]}，pubspec {actual_pub}）。")
     print("main 分支未改动；执行 python .git/xg_rollback/rollback.py restore 或 git checkout main 可随时回到最新版。")
