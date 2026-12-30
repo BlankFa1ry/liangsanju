@@ -350,8 +350,8 @@
     },
     {
       "version": "3.8.4",
-      "tag": null,
-      "commit": null,
+      "tag": "v3.8.4",
+      "commit": "a2905a1b36fbc9c6290bee2c227c906c91a236bd",
       "pubspec_version": "3.8.4+20",
       "version_code_arm64": 2020,
       "version_code_universal": 20,
