@@ -25,7 +25,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+def _find_repo(script: Path) -> Path:
+    """脚本既可能在 tools/ 下，也可能作为副本在 .git/xg_rollback/ 下。"""
+    for cand in (script.resolve().parent, *script.resolve().parent.parents):
+        if (cand / ".git").exists():
+            return cand
+    return script.resolve().parent.parent
+
+
+REPO = _find_repo(Path(__file__))
 MANIFEST = REPO / "tools" / "release_manifest.json"
 SAFE_DIR = REPO / ".git" / "xg_rollback"
 PUBSPEC = REPO / "pubspec.yaml"
