@@ -95,7 +95,7 @@ class _QuickNoteSheetState extends State<QuickNoteSheet> {
             child: Padding(
               padding: EdgeInsets.only(bottom: bottomInset),
               child: Material(
-                color: XgTheme.surface,
+                color: XgTheme.sheetBg,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(XgTheme.radiusSheet),
                 ),
@@ -388,7 +388,7 @@ class _CelebrationViewState extends State<_CelebrationView> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(
-                    color: XgTheme.surface,
+                    color: XgTheme.chipBg,
                     borderRadius: BorderRadius.circular(XgTheme.radiusPill),
                     border: Border.all(color: XgTheme.divider),
                   ),

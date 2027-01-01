@@ -194,7 +194,7 @@ void main() {
         final box = (e.widget as AnimatedContainer).decoration as BoxDecoration?;
         return box?.color;
       }).toList();
-      expect(recorded, contains(XgTheme.moodColor(4).withValues(alpha: 0.28)));
+      expect(recorded, contains(XgTheme.moodColor(4).withValues(alpha: 0.38)));
       expect(recorded, contains(XgTheme.unrecordedBg));
     });
   });

@@ -127,7 +127,7 @@ class AnalysisCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               decoration: BoxDecoration(
-                color: XgTheme.surface,
+                color: XgTheme.chipBg,
                 borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 border: Border.all(color: XgTheme.divider),
               ),

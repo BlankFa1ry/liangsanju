@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion.dart';
 import '../../core/self_understanding.dart';
 import '../../core/theme.dart';
+import 'xg_page.dart';
 
 /// 一分钟情绪小课：4 张白话卡片，可随时关闭，不占主屏入口。
 /// 全部由本地引擎基于用户自己的日记生成，不联网、不依赖 AI。
@@ -108,7 +109,7 @@ class _EmotionLessonSheetState extends State<EmotionLessonSheet> {
                   ),
                   child: SingleChildScrollView(
                     key: ValueKey<int>(_page),
-                    child: Card(
+                    child: XgCard(padding: EdgeInsets.zero, 
                       margin: EdgeInsets.zero,
                       child: Padding(
                         padding: const EdgeInsets.all(20),

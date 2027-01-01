@@ -43,23 +43,23 @@ class XgTheme {
   static const List<XgThemePreset> presets = [
     XgThemePreset(
       key: 'sage',
-      label: '晨雾青',
-      subtitle: '默认 · 清透冷青白',
-      background: Color(0xFFF2F7F5),
-      surface: Color(0xFFFFFFFF),
-      primary: Color(0xFF1F7A6A),
-      primarySoft: Color(0xFFE1F2ED),
-      textMain: Color(0xFF17211F),
-      textSub: Color(0xFF61716D),
-      divider: Color(0xFFE7EFEC),
+      label: '晨雾流光',
+      subtitle: '默认 · 通透玻璃晨雾',
+      background: Color(0xFFE6F5F0),
+      surface: Color(0xFFF7FCFA),
+      primary: Color(0xFF1A7C6C),
+      primarySoft: Color(0xFFD2F1E7),
+      textMain: Color(0xFF10302A),
+      textSub: Color(0xFF3F655E),
+      divider: Color(0xFFD8EBE5),
       danger: Color(0xFFA84E42),
       warning: Color(0xFF9C631F),
       moodColors: [
-        Color(0xFF7A8FA6),
-        Color(0xFF9B8FA6),
-        Color(0xFF2E8B78),
-        Color(0xFFE0A458),
-        Color(0xFFE07A5F),
+        Color(0xFF6F86A3),
+        Color(0xFF9A8FB0),
+        Color(0xFF2E917E),
+        Color(0xFFE0A04E),
+        Color(0xFFDD765C),
       ],
     ),
     XgThemePreset(
@@ -141,33 +141,145 @@ class XgTheme {
   static Color get warning => current.warning;
   static List<Color> get moodColors => current.moodColors;
 
-  /// 页面渐变底（V1.0.1）：顶部极浅青雾 → 底部近白。
+  /// 页面渐变底（V1.1 晨雾流光）：四段式清透晨雾渐变，四角再叠柔光晕。
   static Color get bgTop => current.dark
       ? Color.lerp(current.background, current.primary, 0.08)!
-      : Color.lerp(current.background, current.primarySoft, 0.55)!;
+      : Color.lerp(current.background, current.surface, 0.25)!;
   static Color get bgBottom => current.dark
       ? current.background
-      : Color.lerp(current.background, surface, 0.55)!;
+      : Color.lerp(current.background, current.surface, 0.72)!;
+
+  static bool get isDark => current.dark;
+
+  /// 晨雾流光背景四段色（浅色）：青绿 → 雾青白 → 近白 → 淡天蓝。
+  static List<Color> get backdropColors => current.dark
+      ? [
+          Color.lerp(current.background, current.primary, 0.06)!,
+          current.background,
+          Color.lerp(current.background, current.surface, 0.28)!,
+          current.background,
+        ]
+      : const [
+          Color(0xFFD6F2EA),
+          Color(0xFFE9F8F4),
+          Color(0xFFF5FBFA),
+          Color(0xFFE8F4FA),
+        ];
+
+  /// 四角晨雾光晕：青绿 / 天蓝 / 暖黄 / 淡紫。
+  static Color get haloMint => current.dark
+      ? current.primary.withValues(alpha: 0.20)
+      : const Color(0x9450D6BA);
+  static Color get haloSky => current.dark
+      ? current.primary.withValues(alpha: 0.14)
+      : const Color(0x5C74C8F6);
+  static Color get haloSun => current.dark
+      ? current.warning.withValues(alpha: 0.12)
+      : const Color(0x57FFDE8C);
+  static Color get haloLilac => current.dark
+      ? Color.lerp(current.primary, current.moodColors[1], 0.5)!
+          .withValues(alpha: 0.14)
+      : const Color(0x47A098F2);
+
+  /// 玻璃内容卡（L1）：52% 白 + 顶部内高光 + 1px 白边。
+  static Color get cardFill => current.dark
+      ? current.surface.withValues(alpha: 0.72)
+      : const Color(0x85FFFFFF);
+  static Color get cardTop => current.dark
+      ? current.surface.withValues(alpha: 0.86)
+      : const Color(0xA6FFFFFF);
+  static Color get cardStroke => current.dark
+      ? current.textMain.withValues(alpha: 0.10)
+      : const Color(0xD1FFFFFF);
+
+  /// 主卡（通栏/重点卡）玻璃渐变与高光边。
+  static List<Color> get heroGradient => current.dark
+      ? [
+          current.primarySoft.withValues(alpha: 0.86),
+          current.surface.withValues(alpha: 0.72),
+          Color.lerp(current.surface, current.primarySoft, 0.35)!
+              .withValues(alpha: 0.82),
+        ]
+      : const [
+          Color(0xD6CBF1E7),
+          Color(0x94FFFFFF),
+          Color(0xCCDDF3FA),
+        ];
+  static Color get heroBorder => current.dark
+      ? current.textMain.withValues(alpha: 0.14)
+      : const Color(0xEBFFFFFF);
 
   /// 纯白大圆角卡的极轻投影（不用重阴影）。
   static Color get cardShadow =>
-      current.dark ? const Color(0x00000000) : primary.withValues(alpha: 0.07);
+      current.dark ? const Color(0x33000000) : primary.withValues(alpha: 0.08);
 
-  /// 卡片描边：浅色主题纯白卡无描边；深色主题保留极细线。
+  /// 卡片描边：浅色主题用高光白边；深色主题保留极细线。
   static Color get cardBorder =>
-      current.dark ? divider : surface.withValues(alpha: 0.0);
+      current.dark ? divider : const Color(0xD1FFFFFF);
 
-  /// 屏内玻璃胶囊底与描边。
+  /// 屏内玻璃胶囊底与描边（L3 底栏：55% 白 + 白边）。
   static Color get glass => current.dark
-      ? surface.withValues(alpha: 0.86)
-      : surface.withValues(alpha: 0.72);
+      ? surface.withValues(alpha: 0.82)
+      : const Color(0x8CFFFFFF);
   static Color get glassBorder => current.dark
-      ? Colors.white.withValues(alpha: 0.08)
-      : surface.withValues(alpha: 0.95);
+      ? textMain.withValues(alpha: 0.10)
+      : const Color(0xE0FFFFFF);
 
-  /// 浅灰圆角底座（图标底、未选中控件底）。
+  /// 弹层 / 底部抽屉（L2）：86% 雾白底。
+  static Color get sheetBg => current.dark
+      ? surface.withValues(alpha: 0.94)
+      : const Color(0xDCF4FCF9);
+  static Color get sheetBorder => current.dark
+      ? textMain.withValues(alpha: 0.10)
+      : const Color(0xE6FFFFFF);
+
+  /// 浅灰圆角底座（图标底、未选中控件底）：白玻璃底。
   static Color get chipBg =>
-      current.dark ? surface : Color.lerp(background, primarySoft, 0.35)!;
+      current.dark ? surface.withValues(alpha: 0.72) : const Color(0x85FFFFFF);
+
+  /// 输入框填充。
+  static Color get inputFill =>
+      current.dark ? surface.withValues(alpha: 0.70) : const Color(0x8CFFFFFF);
+
+  /// 主按钮青绿渐变。
+  static List<Color> get primaryGradient => current.dark
+      ? [current.primary, Color.lerp(current.primary, surface, 0.28)!]
+      : const [Color(0xFF229684), Color(0xFF157565)];
+
+  /// 呼吸球玻璃球体。
+  static List<Color> get breathGradient => current.dark
+      ? [current.primary.withValues(alpha: 0.34), current.primarySoft]
+      : const [Color(0xD9EAFBF5), Color(0x99C9F0E4)];
+
+  /// 图标瓦片五组低饱和色（前：底；后：前景）。
+  static Color get tileMintBg => current.dark
+      ? current.primarySoft
+      : const Color(0xFFD6F2E9);
+  static Color get tileMintFg => current.dark ? current.primary : const Color(0xFF1F8A78);
+  static Color get tileLemonBg => current.dark
+      ? current.warning.withValues(alpha: 0.20)
+      : const Color(0xFFFFF3C4);
+  static Color get tileLemonFg => current.dark ? current.warning : const Color(0xFFA97712);
+  static Color get tilePeachBg => current.dark
+      ? current.danger.withValues(alpha: 0.18)
+      : const Color(0xFFFFE4D8);
+  static Color get tilePeachFg => current.dark ? current.danger : const Color(0xFFC66B45);
+  static Color get tileSkyBg => current.dark
+      ? current.primary.withValues(alpha: 0.18)
+      : const Color(0xFFDCEFFB);
+  static Color get tileSkyFg => current.dark ? current.primary : const Color(0xFF2E7AA6);
+  static Color get tileLilacBg => current.dark
+      ? current.moodColors[1].withValues(alpha: 0.18)
+      : const Color(0xFFEAE3FA);
+  static Color get tileLilacFg =>
+      current.dark ? current.moodColors[1] : const Color(0xFF7358B8);
+
+  /// 日历语义色：已记录 = 心情色填充 + 同色实心圆点；未记录 = 中性白玻璃底、无圆点。
+  static Color get recordedCellFill => current.dark
+      ? primary.withValues(alpha: 0.22)
+      : const Color(0x8CFFFFFF);
+  static Color get recordedLegendFill =>
+      current.dark ? primary.withValues(alpha: 0.24) : primarySoft;
 
   /// 主色底上的前景色：浅色主题用白字，深色主题用深底字，保证 WCAG AA ≥ 4.5:1。
   static Color get onPrimary => current.dark ? background : Colors.white;
@@ -181,7 +293,7 @@ class XgTheme {
       current.dark ? const Color(0xFFE2BE72) : const Color(0xFFB0812A);
 
   static Color get accentGoldText =>
-      current.dark ? const Color(0xFFE2BE72) : const Color(0xFF8C6A22);
+      current.dark ? const Color(0xFFE2BE72) : const Color(0xFF87661F);
 
   static Color get accentGoldSoft =>
       current.dark ? const Color(0xFF3A3324) : const Color(0xFFF3E7CE);
@@ -204,9 +316,9 @@ class XgTheme {
   static const Color paperBrand = Color(0xFF3F7568);
 
   static Color get unrecordedBg =>
-      current.dark ? surface.withValues(alpha: 0.65) : divider.withValues(alpha: 0.75);
+      current.dark ? surface.withValues(alpha: 0.55) : const Color(0x70FFFFFF);
 
-  /// 字号 token：最小 11，说明 12，正文 14，小节 16，大标题 32，大数字 28。
+  /// 字号 token：最小 11，说明 12，正文 14，小节 16，页标题 27，大数字 28。
   static const double fontCaption = 11;
   static const double fontLabel = 12;
   static const double fontBodySm = 13;
@@ -215,16 +327,16 @@ class XgTheme {
   static const double fontButton = 15;
   static const double fontSectionTitle = 16;
   static const double fontPageTitle = 20;
-  static const double fontDisplay = 32;
+  static const double fontDisplay = 27;
   static const double fontBigNumber = 28;
   static const double fontShare3x4 = 24;
   static const double fontShare1x1 = 22;
 
-  /// 圆角 token（V1.0.1 四档）：小元素 12、输入框 16、卡片 24、弹层 28、胶囊 999。
-  static const double radiusSmall = 12;
-  static const double radiusButton = 16;
-  static const double radiusCard = 24;
-  static const double radiusSheet = 28;
+  /// 圆角 token（V1.1 晨雾流光）：小元素 14、内层 20、卡片 26、弹层 30、胶囊 999。
+  static const double radiusSmall = 14;
+  static const double radiusButton = 20;
+  static const double radiusCard = 26;
+  static const double radiusSheet = 30;
   static const double radiusPill = 999;
 
   /// 页面左右统一留白。
@@ -272,7 +384,8 @@ class XgTheme {
           ),
         ),
         cardTheme: CardThemeData(
-          color: surface,
+          color: current.dark ? surface.withValues(alpha: 0.72) : cardFill,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
           margin: const EdgeInsets.symmetric(horizontal: gutter, vertical: 6),
           shape: RoundedRectangleBorder(
@@ -282,7 +395,7 @@ class XgTheme {
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: surface,
+          fillColor: inputFill,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(radiusButton),
             borderSide: BorderSide(color: Colors.transparent),
@@ -328,14 +441,15 @@ class XgTheme {
           ),
         ),
         dialogTheme: DialogThemeData(
-          backgroundColor: surface,
+          backgroundColor: sheetBg,
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radiusCard),
           ),
         ),
         bottomSheetTheme: BottomSheetThemeData(
-          backgroundColor: surface,
+          backgroundColor: sheetBg,
+          modalBackgroundColor: sheetBg,
           surfaceTintColor: Colors.transparent,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(

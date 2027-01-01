@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/xg_vectors.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
+import '../widgets/xg_page.dart';
 import '../widgets/favorites_sheet.dart';
 import '../widgets/xg_blink_star.dart';
 import 'phase_profile_page.dart';
@@ -332,7 +333,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
     final cfg = state.aiConfig;
     return [
       const _SectionTitle('AI 语言润色（选填）'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -427,7 +428,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
       ),
       const SizedBox(height: 20),
       const _SectionTitle('语境与边界'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Column(
           children: [
@@ -474,7 +475,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
     final cfg = state.aiConfig;
     return [
       const _SectionTitle('每日温柔提醒'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Column(
           children: [
@@ -662,7 +663,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
     final profile = state.phaseProfile;
     return [
       const _SectionTitle('语言与呈现'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: ListTile(
           leading: Icon(Icons.language, color: XgTheme.primary),
@@ -691,7 +692,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
       ),
       const SizedBox(height: 20),
       const _SectionTitle('颜色主题'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -718,7 +719,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
       ),
       const SizedBox(height: 20),
       const _SectionTitle('属于你的语境'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Column(
           children: [
@@ -771,7 +772,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
     final cfg = state.aiConfig;
     return [
       const _SectionTitle('发送与授权'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: SwitchListTile(
           title: const Text('发送前确认'),
@@ -784,7 +785,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
       ),
       const SizedBox(height: 20),
       const _SectionTitle('加密备份与恢复'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -872,7 +873,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
     final profile = state.phaseProfile;
     return [
       const _SectionTitle('关于我 · 我的记录'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -931,7 +932,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
       ),
       const SizedBox(height: 20),
       const _SectionTitle('关于两三句'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -973,7 +974,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
       ),
       const SizedBox(height: 20),
       const _SectionTitle('支持两三句'),
-      Card(
+      XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),

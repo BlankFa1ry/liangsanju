@@ -9,9 +9,9 @@ Future<void> showFavoritesSheet(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: XgTheme.surface,
+      backgroundColor: XgTheme.sheetBg,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(XgTheme.radiusCard)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(XgTheme.radiusSheet)),
       ),
       builder: (_) => const FavoritesSheet(),
     );

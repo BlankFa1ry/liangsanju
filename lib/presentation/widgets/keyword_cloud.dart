@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import 'xg_page.dart';
 
 /// 日记关键词云：按词频调整字号与颜色深浅。
 class KeywordCloud extends StatelessWidget {
@@ -11,7 +12,7 @@ class KeywordCloud extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final max = keywords.values.isEmpty ? 1 : keywords.values.reduce((a, b) => a > b ? a : b);
-    return Card(
+    return XgCard(padding: EdgeInsets.zero, 
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),

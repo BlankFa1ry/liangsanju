@@ -115,19 +115,10 @@ class _CalmHome extends StatelessWidget {
           children: [
             XgEntrance(
               order: 0,
-              child: Container(
+              child: XgCard(
+                margin: EdgeInsets.zero,
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                decoration: BoxDecoration(
-                  color: XgTheme.surface,
-                  borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-                  boxShadow: [
-                    BoxShadow(
-                      color: XgTheme.cardShadow,
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
+                hero: true,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -302,13 +293,13 @@ class _ExerciseCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: XgTheme.primarySoft,
+              color: XgTheme.tileMintBg,
               borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
             ),
             child: Icon(
               ex.isTimed ? Icons.air_outlined : Icons.catching_pokemon_outlined,
               size: 20,
-              color: XgTheme.primary,
+              color: XgTheme.tileMintFg,
             ),
           ),
           const SizedBox(width: 12),
@@ -580,7 +571,7 @@ class _BreathingViewState extends State<_BreathingView>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ripple = AnimationController(
     vsync: this,
-    duration: XgMotion.ripple,
+    duration: XgMotion.breathCycle,
   )..repeat();
 
   @override
@@ -605,7 +596,7 @@ class _BreathingViewState extends State<_BreathingView>
   Widget build(BuildContext context) {
     final st = BreathTimeline.at(widget.pattern, widget.elapsed);
     final reduced = MediaQuery.disableAnimationsOf(context);
-    _ripple.duration = reduced ? const Duration(seconds: 8) : XgMotion.ripple;
+    _ripple.duration = reduced ? const Duration(seconds: 8) : XgMotion.breathCycle;
     // 吸气扩张、呼气收缩、屏息保持，视觉节律与呼吸相位一致
     final scale = st.finished
         ? 0.86
@@ -661,15 +652,19 @@ class _BreathingViewState extends State<_BreathingView>
                     height: 168,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: XgTheme.primary.withValues(alpha: 0.16),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: XgTheme.breathGradient,
+                      ),
                       border: Border.all(
-                        color: XgTheme.primary.withValues(alpha: 0.55),
+                        color: XgTheme.heroBorder,
                         width: 2,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: XgTheme.primary.withValues(alpha: 0.12),
-                          blurRadius: 24,
+                          color: XgTheme.primary.withValues(alpha: 0.16),
+                          blurRadius: 28,
                           spreadRadius: 6,
                         ),
                       ],

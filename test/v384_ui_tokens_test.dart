@@ -260,7 +260,7 @@ void main() {
         XgTheme.radiusButton,
         XgTheme.radiusCard,
         XgTheme.radiusPill,
-      }, {12.0, 16.0, 24.0, 999.0});
+      }, {14.0, 20.0, 26.0, 999.0});
     });
 
     test('无小于 48 的 minimumSize 与 shrinkWrap', () {
@@ -309,6 +309,7 @@ void main() {
     });
 
     testWidgets('图表与解读弹层主要按钮带语义标签', (tester) async {
+      final semanticsHandle = tester.ensureSemantics();
       final state = _FakeState(diaries: const []);
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
@@ -356,6 +357,7 @@ void main() {
       expect(find.bySemanticsLabel('收下这份解读'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('收下这份解读'));
       await tester.pumpAndSettle();
+      semanticsHandle.dispose();
     });
 
     testWidgets('四套主题下核心页面在窄屏不溢出', (tester) async {

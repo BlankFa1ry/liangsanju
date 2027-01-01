@@ -80,8 +80,9 @@ class _StatsPageState extends State<StatsPage> {
                   MoodCalendar(diaries: state.diaries),
                 ] else ...[
                   const SizedBox(height: 16),
-                  Card(
+                  XgCard(
                   margin: EdgeInsets.zero,
+                  padding: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
                     child: Column(
@@ -130,8 +131,9 @@ class _StatsPageState extends State<StatsPage> {
                   builder: (context, dist) {
                     final data = dist.data ?? const <int, int>{};
                     final total = data.values.fold<int>(0, (a, b) => a + b);
-                    return Card(
+                    return XgCard(
                       margin: EdgeInsets.zero,
+                      padding: EdgeInsets.zero,
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(
@@ -201,8 +203,9 @@ class _StatsPageState extends State<StatsPage> {
                   future: state.emotionDistribution(),
                   builder: (context, dist) {
                     final data = dist.data ?? const <String, int>{};
-                    return Card(
+                    return XgCard(
                       margin: EdgeInsets.zero,
+                      padding: EdgeInsets.zero,
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(
@@ -386,7 +389,7 @@ class _RangeButton extends StatelessWidget {
         color: selected ? XgTheme.onPrimary : XgTheme.textSub,
       ),
       selectedColor: XgTheme.primary,
-      backgroundColor: XgTheme.surface,
+      backgroundColor: XgTheme.chipBg,
       side: BorderSide(color: selected ? XgTheme.primary : XgTheme.divider),
       onSelected: (_) => onTap(),
     );
@@ -433,11 +436,10 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return XgCard(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Column(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
           children: [
             Text(
               value,
@@ -454,7 +456,6 @@ class _Metric extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }

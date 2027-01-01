@@ -61,7 +61,7 @@ class TimelinePage extends StatelessWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: XgTheme.surface,
+      backgroundColor: XgTheme.sheetBg,
       builder: (sheetCtx) => FractionallySizedBox(
         heightFactor: 0.88,
         child: SafeArea(
@@ -128,7 +128,7 @@ class TimelinePage extends StatelessWidget {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(0, 2, 0, 136),
                   children: [
-                    const TodayCard(),
+                    const XgEntrance(order: 0, child: TodayCard()),
                     if (diaries.isEmpty)
                       _EmptyView(
                         hasFilter: state.hasActiveFilter,
@@ -142,14 +142,17 @@ class TimelinePage extends StatelessWidget {
                     else
                       for (var i = 0; i < groups.length; i++) ...[
                         if (i > 0) const SizedBox(height: 4),
-                        _DayGroup(
-                          key: ValueKey<String>(
-                              '${groups[i].day.millisecondsSinceEpoch}'
-                              '-${state.hasActiveFilter}'),
-                          data: groups[i],
-                          initiallyExpanded: state.hasActiveFilter || i == 0,
-                          searchQuery: state.searchQuery,
-                          state: state,
+                        XgEntrance(
+                          order: i + 1 > 4 ? 4 : i + 1,
+                          child: _DayGroup(
+                            key: ValueKey<String>(
+                                '${groups[i].day.millisecondsSinceEpoch}'
+                                '-${state.hasActiveFilter}'),
+                            data: groups[i],
+                            initiallyExpanded: state.hasActiveFilter || i == 0,
+                            searchQuery: state.searchQuery,
+                            state: state,
+                          ),
                         ),
                       ],
                   ],
@@ -204,7 +207,7 @@ class _FilterBarState extends State<_FilterBar> {
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-      color: XgTheme.background,
+      color: XgTheme.sheetBg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -230,7 +233,7 @@ class _FilterBarState extends State<_FilterBar> {
                       },
                     ),
               filled: true,
-              fillColor: XgTheme.surface,
+              fillColor: XgTheme.inputFill,
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               isDense: true,
@@ -585,7 +588,7 @@ class _DiaryTile extends StatelessWidget {
           child: child,
         ),
       ),
-      child: Card(
+      child: XgCard(padding: EdgeInsets.zero, 
         child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
         child: Column(

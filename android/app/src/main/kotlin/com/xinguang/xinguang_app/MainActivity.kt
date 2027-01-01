@@ -16,6 +16,7 @@ import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OnlineStream
 import com.k2fsa.sherpa.onnx.OnlineZipformer2CtcModelConfig
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -44,6 +45,7 @@ class MainActivity : FlutterActivity() {
     private var recordRunning = false
     private var player: MediaPlayer? = null
     private var pendingPermResult: MethodChannel.Result? = null
+    private var audioMethodChannel: MethodChannel? = null
 
     // V1.0.1 离线语音转文字（中文流式 int8 小模型，约 25MB，仅本机）。
     private val asrExecutor = Executors.newSingleThreadExecutor { r ->
@@ -52,6 +54,17 @@ class MainActivity : FlutterActivity() {
     @Volatile
     private var asrRecognizer: OnlineRecognizer? = null
     private val asrSampleRate = 16000
+
+    // V1.1 边说边出字：录音 PCM 分块实时喂给同一个流式识别器。
+    // 流状态只在 asrExecutor 单线程里读写，避免录音线程与收尾线程抢同一个 stream。
+    private var asrStream: OnlineStream? = null
+    private var asrStreamSession = 0
+    private var lastPartialText = ""
+    private var sessionCounter = 0
+    @Volatile
+    private var recordSession = 0
+    @Volatile
+    private var asrFailedSession = -1
 
     companion object {
         // 原生启动副作用在后台单线程执行，任何异常都不得阻断 Flutter 引擎启动。
@@ -127,8 +140,9 @@ class MainActivity : FlutterActivity() {
             }
 
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, audioChannel)
-            .setMethodCallHandler { call, result ->
+        val audioCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, audioChannel)
+        audioMethodChannel = audioCh
+        audioCh.setMethodCallHandler { call, result ->
                 runCatching {
                     when (call.method) {
                         "requestPermission" -> {
@@ -145,18 +159,35 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         "startRecording" -> {
+                            // V1.1：录音文件由原生落在应用私有目录，Dart 侧不再依赖 path_provider。
                             val path = call.argument<String>("path")
-                            if (path == null) {
-                                result.error("NO_PATH", "missing output path", null)
-                            } else {
-                                startVoiceRecording(path)
-                                result.success(true)
-                            }
+                                ?: File(filesDir, "voice_notes/voice_${System.currentTimeMillis()}.wav").absolutePath
+                            val session = startVoiceRecording(path)
+                            result.success(
+                                mapOf("path" to path, "session" to session),
+                            )
                         }
-                        "stopRecording" -> result.success(stopVoiceRecording())
+                        "stopRecording" -> stopVoiceRecordingAsync(result)
                         "cancelRecording" -> {
                             cancelVoiceRecording()
                             result.success(null)
+                        }
+                        "warmUpAsr" -> {
+                            asrExecutor.execute {
+                                val err = runCatching { getRecognizer() }.exceptionOrNull()
+                                runOnUiThread {
+                                    if (err == null) {
+                                        result.success(true)
+                                    } else {
+                                        android.util.Log.e("XgAsr", "warmUp failed", err)
+                                        result.error(
+                                            "ASR_INIT_FAILED",
+                                            err.message ?: "本机语音模型初始化失败",
+                                            null,
+                                        )
+                                    }
+                                }
+                            }
                         }
                         "play" -> {
                             val path = call.argument<String>("path").orEmpty()
@@ -228,8 +259,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun startVoiceRecording(path: String) {
+    private fun startVoiceRecording(path: String): Int {
         cancelVoiceRecording()
+        val sess = ++sessionCounter
+        recordSession = sess
+        asrFailedSession = -1
         val minBuf = AudioRecord.getMinBufferSize(
             asrSampleRate,
             AudioFormat.CHANNEL_IN_MONO,
@@ -258,21 +292,37 @@ class MainActivity : FlutterActivity() {
         recordPath = path
         recordStart = System.currentTimeMillis()
         recordRunning = true
-        recordThread = Thread({ recordLoop(ar, raf) }, "xinguang-record").apply {
+        recordThread = Thread({ recordLoop(ar, raf, sess) }, "xinguang-record").apply {
             isDaemon = true
             start()
         }
+        return sess
     }
 
-    private fun recordLoop(ar: AudioRecord, raf: RandomAccessFile) {
+    private fun recordLoop(ar: AudioRecord, raf: RandomAccessFile, sess: Int) {
         val buf = ByteArray(3200)
         var total = 0L
         try {
-            while (recordRunning) {
+            while (recordRunning && recordSession == sess) {
                 val n = ar.read(buf, 0, buf.size)
                 if (n > 0) {
                     raf.write(buf, 0, n)
                     total += n
+                    // 边说边出字：每 ~0.1 秒 PCM 直接送进流式识别器，不等待录音结束。
+                    val usable = n - (n % 2)
+                    if (usable > 0) {
+                        val samples = FloatArray(usable / 2)
+                        var i = 0
+                        var p = 0
+                        while (p < usable) {
+                            val lo = buf[p].toInt() and 0xff
+                            val hi = buf[p + 1].toInt()
+                            val s = ((hi shl 8) or lo).toShort()
+                            samples[i++] = s / 32768f
+                            p += 2
+                        }
+                        asrExecutor.execute { feedAsrStream(samples, sess) }
+                    }
                 } else if (n < 0) {
                     break
                 }
@@ -292,6 +342,56 @@ class MainActivity : FlutterActivity() {
             )
             raf.close()
         } catch (_: Exception) {
+        }
+    }
+
+    /// 在 asrExecutor 单线程上把一块 PCM 喂给同一个流式识别器，并回传累计文字。
+    private fun feedAsrStream(samples: FloatArray, sess: Int) {
+        if (recordSession != sess || sess == asrFailedSession) return
+        try {
+            val rec = getRecognizer()
+            var stream = asrStream
+            if (stream == null || asrStreamSession != sess) {
+                stream = rec.createStream()
+                asrStream = stream
+                asrStreamSession = sess
+                lastPartialText = ""
+            }
+            stream.acceptWaveform(samples, asrSampleRate)
+            while (rec.isReady(stream)) rec.decode(stream)
+            val text = rec.getResult(stream).text.trim()
+            if (text.isNotEmpty() && text != lastPartialText && recordSession == sess) {
+                lastPartialText = text
+                emitAsrEvent(sess, "partial", text, null)
+            }
+        } catch (t: Throwable) {
+            asrFailedSession = sess
+            android.util.Log.e("XgAsr", "streaming decode failed", t)
+            emitAsrEvent(
+                sess,
+                "error",
+                "",
+                t.message ?: "本机语音转文字暂时不可用",
+            )
+        }
+    }
+
+    private fun emitAsrEvent(
+        session: Int,
+        type: String,
+        text: String,
+        message: String?,
+    ) {
+        runOnUiThread {
+            audioMethodChannel?.invokeMethod(
+                "onAsrEvent",
+                mapOf(
+                    "session" to session,
+                    "type" to type,
+                    "text" to text,
+                    "message" to message,
+                ),
+            )
         }
     }
 
@@ -320,9 +420,18 @@ class MainActivity : FlutterActivity() {
         return bb.array()
     }
 
-    private fun stopVoiceRecording(): Long {
-        val ar = audioRecord ?: return 0L
+    /**
+     * 停止录音：先停麦克风并落盘，再在 asrExecutor 上把流式识别收尾（补 0.1 秒静音 + inputFinished），
+     * 发完 final 事件后才回 result，保证 Flutter 拿到 stop 结果时已经拿到最后一句文字。
+     */
+    private fun stopVoiceRecordingAsync(result: MethodChannel.Result) {
+        val ar = audioRecord
+        if (ar == null) {
+            result.success(0L)
+            return
+        }
         val path = recordPath
+        val sess = recordSession
         val elapsed = System.currentTimeMillis() - recordStart
         recordRunning = false
         audioRecord = null
@@ -334,15 +443,65 @@ class MainActivity : FlutterActivity() {
         val f = if (path != null) File(path) else null
         if (f == null || !f.exists() || f.length() <= 44) {
             f?.let { runCatching { it.delete() } }
-            return 0L
+            asrExecutor.execute { releaseAsrStreamForSession(sess) }
+            result.success(0L)
+            return
         }
-        return elapsed
+        asrExecutor.execute {
+            var finalText = ""
+            val stream = if (asrStreamSession == sess) asrStream else null
+            if (stream != null && recordSession == sess) {
+                try {
+                    val rec = getRecognizer()
+                    // 末尾补 0.1 秒静音，让最后一个字收尾。
+                    stream.acceptWaveform(FloatArray(asrSampleRate / 10), asrSampleRate)
+                    stream.inputFinished()
+                    while (rec.isReady(stream)) rec.decode(stream)
+                    finalText = rec.getResult(stream).text.trim()
+                    if (finalText.isNotEmpty() && recordSession == sess) {
+                        lastPartialText = finalText
+                        emitAsrEvent(sess, "final", finalText, null)
+                    } else if (recordSession == sess) {
+                        emitAsrEvent(sess, "final", lastPartialText, null)
+                    }
+                } catch (t: Throwable) {
+                    android.util.Log.e("XgAsr", "finalize failed", t)
+                    if (recordSession == sess) {
+                        emitAsrEvent(
+                            sess,
+                            "error",
+                            "",
+                            t.message ?: "本机语音转文字暂时不可用",
+                        )
+                    }
+                }
+            } else if (recordSession == sess && lastPartialText.isNotEmpty()) {
+                emitAsrEvent(sess, "final", lastPartialText, null)
+            } else if (recordSession == sess) {
+                emitAsrEvent(sess, "final", "", null)
+            }
+            releaseAsrStreamForSession(sess)
+            runOnUiThread { result.success(elapsed) }
+        }
+    }
+
+    private fun releaseAsrStreamForSession(sess: Int) {
+        if (asrStreamSession == sess) {
+            val s = asrStream
+            asrStream = null
+            asrStreamSession = 0
+            lastPartialText = ""
+            if (s != null) runCatching { s.release() }
+        }
     }
 
     private fun cancelVoiceRecording() {
+        val sess = recordSession
         val ar = audioRecord
         recordRunning = false
         audioRecord = null
+        sessionCounter += 1
+        recordSession = sessionCounter
         if (ar != null) {
             runCatching { ar.stop() }
             runCatching { recordThread?.join(1500) }
@@ -356,6 +515,7 @@ class MainActivity : FlutterActivity() {
             }
         }
         recordPath = null
+        asrExecutor.execute { releaseAsrStreamForSession(sess) }
     }
 
     // ------------------------- 离线语音转文字 -------------------------
@@ -382,21 +542,27 @@ class MainActivity : FlutterActivity() {
         }.getOrNull() ?: runCatching {
             assets.open(assetPath).use { it.available().toLong() }
         }.getOrNull()
-        if (target.exists() && expected != null && expected > 0 && target.length() == expected) {
+        if (target.exists() && target.length() > 0 &&
+            (expected == null || expected <= 0 || target.length() == expected)
+        ) {
             return target
         }
         target.parentFile?.mkdirs()
         val tmp = File(target.parentFile, target.name + ".tmp")
+        runCatching { if (tmp.exists()) tmp.delete() }
         assets.open(assetPath).use { input ->
             tmp.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
-        }
-        if (expected != null && expected > 0 && tmp.length() != expected) {
-            tmp.delete()
-            throw IllegalStateException("asr asset size mismatch: $assetName ${tmp.length()} != $expected")
         }
         if (tmp.length() <= 0L) {
             tmp.delete()
             throw IllegalStateException("asr asset empty: $assetName")
+        }
+        // 某些真机/ROM 上 available() 与实际解压长度会有偏差，只记日志不再误杀正常资产。
+        if (expected != null && expected > 0 && tmp.length() != expected) {
+            android.util.Log.w(
+                "XgAsr",
+                "asset length differs for $assetName: copied=${tmp.length()} expected=$expected",
+            )
         }
         // 先写临时文件再替换，避免中途被杀留下半截模型导致以后每次都失败。
         if (target.exists()) target.delete()
@@ -410,22 +576,34 @@ class MainActivity : FlutterActivity() {
     private fun getRecognizer(): OnlineRecognizer {
         asrRecognizer?.let { return it }
         val dir = File(filesDir, "asr_model")
-        val model = ensureAsrFile("model.int8.onnx", File(dir, "model.int8.onnx"))
-        val tokens = ensureAsrFile("tokens.txt", File(dir, "tokens.txt"))
-        val config = OnlineRecognizerConfig(
-            featConfig = FeatureConfig(sampleRate = asrSampleRate, featureDim = 80),
-            modelConfig = OnlineModelConfig(
-                zipformer2Ctc = OnlineZipformer2CtcModelConfig(model = model.absolutePath),
-                tokens = tokens.absolutePath,
-                numThreads = 2,
-                provider = "cpu",
-            ),
-            enableEndpoint = false,
-            decodingMethod = "greedy_search",
-        )
-        val rec = OnlineRecognizer(config = config)
-        asrRecognizer = rec
-        return rec
+        var lastError: Throwable? = null
+        for (attempt in 0 until 2) {
+            try {
+                val model = ensureAsrFile("model.int8.onnx", File(dir, "model.int8.onnx"))
+                val tokens = ensureAsrFile("tokens.txt", File(dir, "tokens.txt"))
+                val config = OnlineRecognizerConfig(
+                    featConfig = FeatureConfig(sampleRate = asrSampleRate, featureDim = 80),
+                    modelConfig = OnlineModelConfig(
+                        zipformer2Ctc = OnlineZipformer2CtcModelConfig(model = model.absolutePath),
+                        tokens = tokens.absolutePath,
+                        numThreads = 2,
+                        provider = "cpu",
+                    ),
+                    enableEndpoint = false,
+                    decodingMethod = "greedy_search",
+                )
+                val rec = OnlineRecognizer(config = config)
+                asrRecognizer = rec
+                return rec
+            } catch (t: Throwable) {
+                lastError = t
+                android.util.Log.e("XgAsr", "load recognizer failed (attempt $attempt)", t)
+                // 第一次失败可能是模型文件损坏/半截，清掉重解一次。
+                runCatching { File(dir, "model.int8.onnx").delete() }
+                runCatching { File(dir, "tokens.txt").delete() }
+            }
+        }
+        throw lastError ?: IllegalStateException("asr init failed")
     }
 
     private fun readWavSamples(file: File): FloatArray {
@@ -486,8 +664,14 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         cancelVoiceRecording()
         stopVoicePlay()
-        runCatching { asrRecognizer?.release() }
-        asrRecognizer = null
+        asrExecutor.execute {
+            runCatching { asrStream?.release() }
+            asrStream = null
+            asrStreamSession = 0
+            runCatching { asrRecognizer?.release() }
+            asrRecognizer = null
+        }
+        runCatching { asrExecutor.shutdown() }
         super.onDestroy()
     }
 

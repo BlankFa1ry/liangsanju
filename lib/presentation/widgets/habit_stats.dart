@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import 'xg_page.dart';
 
 /// 写作习惯统计：连续天数、近 30 天热力日历、时段分布。
 class HabitStats extends StatelessWidget {
@@ -27,7 +28,7 @@ class HabitStats extends StatelessWidget {
         ? 1
         : hourDistribution.values.reduce((a, b) => a > b ? a : b);
 
-    return Card(
+    return XgCard(padding: EdgeInsets.zero, 
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),

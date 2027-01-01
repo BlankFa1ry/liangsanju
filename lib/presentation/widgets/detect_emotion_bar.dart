@@ -124,7 +124,7 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: XgTheme.surface,
+                  color: XgTheme.chipBg,
                   borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 ),
                 child: Icon(Icons.auto_awesome_outlined,

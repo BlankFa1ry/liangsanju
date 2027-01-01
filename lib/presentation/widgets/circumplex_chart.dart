@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/emotion_model.dart';
 import '../../core/theme.dart';
+import 'xg_page.dart';
 import '../../domain/entities.dart';
 
 /// 情绪坐标图：横轴「不悦 → 愉悦」，纵轴「平静 → 激动」。
@@ -18,8 +19,10 @@ class CircumplexChart extends StatelessWidget {
         .where((d) => d.valence != null || d.arousal != null)
         .toList();
     return Semantics(
+      container: true,
+      explicitChildNodes: true,
       label: '情绪坐标图，横轴从不悦到愉悦，纵轴从平静到激动，共 ${points.length} 个记录点',
-      child: Card(
+      child: XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),

@@ -6,6 +6,7 @@ import '../../core/phase_profile.dart';
 import '../../core/self_understanding.dart';
 import '../../core/theme.dart';
 import '../providers.dart';
+import '../widgets/xg_page.dart';
 
 /// V3.8.1「这一阶段的你」二级详情页。
 /// 从洞察页顶部入口进入，不新增底部 Tab；全部内容由本地事实源计算。
@@ -31,7 +32,7 @@ class PhaseProfilePage extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
             children: [
-              Card(
+              XgCard(padding: EdgeInsets.zero, 
                 margin: EdgeInsets.zero,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -73,7 +74,7 @@ class PhaseProfilePage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               if (!profile.isMature)
-                Card(
+                XgCard(padding: EdgeInsets.zero, 
                   margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.all(28),
@@ -98,7 +99,7 @@ class PhaseProfilePage extends StatelessWidget {
                   ),
                 )
               else ...[
-                Card(
+                XgCard(padding: EdgeInsets.zero, 
                   margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -155,7 +156,7 @@ class PhaseProfilePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Card(
+                XgCard(padding: EdgeInsets.zero, 
                   margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -185,7 +186,7 @@ class PhaseProfilePage extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 12),
-              Card(
+              XgCard(padding: EdgeInsets.zero, 
                 margin: EdgeInsets.zero,
                 child: Padding(
                   padding: const EdgeInsets.all(16),

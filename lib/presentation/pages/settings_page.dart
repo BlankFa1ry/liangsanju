@@ -39,7 +39,7 @@ class SettingsPage extends StatelessWidget {
           XgCard(
             margin: EdgeInsets.zero,
             padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
-            color: XgTheme.primarySoft,
+            hero: true,
             onTap: () => _open(context, sections[0]),
             child: Row(
               children: [
@@ -47,10 +47,10 @@ class SettingsPage extends StatelessWidget {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: XgTheme.surface,
+                    color: XgTheme.tileMintBg,
                     borderRadius: BorderRadius.circular(XgTheme.radiusButton),
                   ),
-                  child: Icon(_icons[0], size: 26, color: XgTheme.primary),
+                  child: Icon(_icons[0], size: 26, color: XgTheme.tileMintFg),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -102,7 +102,7 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 20),
           Center(
             child: Text(
-              '两三句 V1.0.2 · 本地优先 · 无账号无云端 · MIT 开源',
+              '两三句 V1.1.0 · 本地优先 · 无账号无云端 · MIT 开源',
               style: TextStyle(
                 fontSize: XgTheme.fontLabel,
                 height: 1.6,
@@ -116,6 +116,19 @@ class SettingsPage extends StatelessWidget {
   }
 
   Widget _buildTile(BuildContext context, SettingsSection section, IconData icon) {
+    final index = section.index;
+    final bg = switch (index) {
+      1 => XgTheme.tileLemonBg,
+      2 => XgTheme.tilePeachBg,
+      3 => XgTheme.tileSkyBg,
+      _ => XgTheme.tileLilacBg,
+    };
+    final fg = switch (index) {
+      1 => XgTheme.tileLemonFg,
+      2 => XgTheme.tilePeachFg,
+      3 => XgTheme.tileSkyFg,
+      _ => XgTheme.tileLilacFg,
+    };
     return XgCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
@@ -131,10 +144,10 @@ class SettingsPage extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: XgTheme.chipBg,
+                    color: bg,
                     borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                   ),
-                  child: Icon(icon, size: 22, color: XgTheme.primary),
+                  child: Icon(icon, size: 22, color: fg),
                 ),
                 const Spacer(),
                 Icon(Icons.chevron_right_rounded,

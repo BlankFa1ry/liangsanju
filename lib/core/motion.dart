@@ -10,7 +10,7 @@ class XgMotion {
   XgMotion._();
 
   static const Duration instant = Duration(milliseconds: 90);
-  static const Duration press = Duration(milliseconds: 110);
+  static const Duration press = Duration(milliseconds: 140);
   static const Duration fast = Duration(milliseconds: 180);
   static const Duration normal = Duration(milliseconds: 280);
   static const Duration pop = Duration(milliseconds: 320);
@@ -19,13 +19,17 @@ class XgMotion {
   static const Duration sparkle = Duration(milliseconds: 600);
   static const Duration breathing = Duration(milliseconds: 900);
   static const Duration idleBreath = Duration(milliseconds: 6000);
-  static const Duration ripple = Duration(milliseconds: 3800);
-  static const Duration entrance = Duration(milliseconds: 320);
+  static const Duration breathCycle = Duration(milliseconds: 8000);
+  static const Duration ripple = Duration(milliseconds: 700);
+  static const Duration entrance = Duration(milliseconds: 260);
+  static const Duration sheet = Duration(milliseconds: 360);
 
   static const Curve standard = Curves.easeOutCubic;
   static const Curve soft = Curves.easeInOutCubic;
   static const Curve breath = Curves.easeInOutSine;
   static const Curve popCurve = Curves.easeOutBack;
+  static const Curve pressCurve = Cubic(0.34, 1.56, 0.64, 1);
+  static const Curve entranceCurve = Cubic(0.22, 0.9, 0.3, 1);
 
   /// 系统开启「减少动态效果」时收敛到极短过渡，而非完全静止。
   static Duration duration(BuildContext context, Duration value) =>
@@ -111,15 +115,15 @@ class XgEntrance extends StatelessWidget {
     final base = XgMotion.duration(context, XgMotion.entrance);
     final stagger = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : Duration(milliseconds: order * 55);
+        : Duration(milliseconds: order * 160);
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: base + stagger,
-      curve: XgMotion.standard,
+      curve: XgMotion.entranceCurve,
       builder: (context, t, child) => Opacity(
         opacity: t.clamp(0.0, 1.0),
         child: Transform.translate(
-          offset: Offset(0, (1 - t) * 18),
+          offset: Offset(0, (1 - t) * 16),
           child: child,
         ),
       ),

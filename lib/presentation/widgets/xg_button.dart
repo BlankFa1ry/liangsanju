@@ -81,21 +81,26 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
     final Color bg;
     final Color fg;
     final Color glowColor;
+    List<Color>? gradient;
+    Color? borderColor;
     switch (widget.variant) {
       case XgButtonVariant.primary:
         bg = XgTheme.primary;
         fg = XgTheme.onPrimary;
         glowColor = fg;
+        gradient = XgTheme.primaryGradient;
         break;
       case XgButtonVariant.tonal:
         bg = XgTheme.primarySoft;
         fg = XgTheme.primary;
         glowColor = fg;
+        borderColor = XgTheme.cardStroke;
         break;
       case XgButtonVariant.ghost:
         bg = XgTheme.chipBg;
         fg = XgTheme.primary;
         glowColor = fg;
+        borderColor = XgTheme.cardStroke;
         break;
     }
 
@@ -153,6 +158,8 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
                   child: CustomPaint(
                     painter: _XgButtonPainter(
                       bg: bg,
+                      gradient: gradient,
+                      borderColor: borderColor,
                       radius: widget.radius,
                       glowAt: _glowAt,
                       glowT: _glow.value,
@@ -180,6 +187,8 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
 
 class _XgButtonPainter extends CustomPainter {
   final Color bg;
+  final List<Color>? gradient;
+  final Color? borderColor;
   final double radius;
   final Offset? glowAt;
   final double glowT;
@@ -188,6 +197,8 @@ class _XgButtonPainter extends CustomPainter {
 
   const _XgButtonPainter({
     required this.bg,
+    this.gradient,
+    this.borderColor,
     required this.radius,
     required this.glowAt,
     required this.glowT,
@@ -201,7 +212,45 @@ class _XgButtonPainter extends CustomPainter {
       Offset.zero & size,
       Radius.circular(radius),
     );
-    canvas.drawRRect(body, Paint()..color = bg);
+    final rect = Offset.zero & size;
+    if (gradient != null && gradient!.length >= 2) {
+      canvas.drawRRect(
+        body,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: gradient!,
+          ).createShader(rect),
+      );
+      // 顶部内高光，让主按钮像一块润泽的玻璃。
+      canvas.save();
+      canvas.clipRRect(body);
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, size.width, size.height * 0.46),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              glowColor.withValues(alpha: 0.20),
+              glowColor.withValues(alpha: 0),
+            ],
+          ).createShader(rect),
+      );
+      canvas.restore();
+    } else {
+      canvas.drawRRect(body, Paint()..color = bg);
+      if (borderColor != null) {
+        canvas.drawRRect(
+          body.deflate(0.5),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..color = borderColor!,
+        );
+      }
+    }
 
     // 凝光：指尖柔光在按钮内扩散，克制、不抢眼。
     if (glowEnabled && glowAt != null && glowT > 0 && glowT < 1) {
@@ -224,6 +273,8 @@ class _XgButtonPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _XgButtonPainter old) =>
       old.bg != bg ||
+      old.gradient != gradient ||
+      old.borderColor != borderColor ||
       old.glowT != glowT ||
       old.glowAt != glowAt ||
       old.radius != radius;

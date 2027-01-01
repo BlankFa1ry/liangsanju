@@ -76,7 +76,7 @@ void main() {
       for (final label in ['AI 与智能', '提醒与小组件', '个性化', '隐私与数据', '关于我']) {
         expect(find.text(label), findsOneWidget);
       }
-      expect(find.textContaining('两三句 V1.0.2'), findsOneWidget);
+      expect(find.textContaining('两三句 V1.1.0'), findsOneWidget);
 
       // 大卡不是原来那种矮 ListTile：每张卡都至少 140 高。
       final tile = find.ancestor(

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -139,23 +141,38 @@ class _TodayCardState extends State<TodayCard> {
 
     final p = reduced ? 0.0 : _collapse;
     final radius = XgTheme.radiusCard + 4 * p;
-    final card = Container(
-      key: _cardKey,
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: XgTheme.surface,
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(
-            color: XgTheme.cardShadow,
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Stack(
+    final card = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: [
+            BoxShadow(
+              color: XgTheme.cardShadow,
+              blurRadius: 26,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              key: _cardKey,
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: XgTheme.heroGradient,
+                  stops: const [0.0, 0.52, 1.0],
+                ),
+                borderRadius: BorderRadius.circular(radius),
+                border: Border.all(color: XgTheme.heroBorder, width: 1),
+              ),
+              child: Stack(
         children: [
           Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,6 +353,10 @@ class _TodayCardState extends State<TodayCard> {
               ),
             ),
         ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
     if (reduced || p == 0) {

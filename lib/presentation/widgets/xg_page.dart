@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 
-/// 全站统一背景：顶部极浅青雾 → 底部近白的柔和渐变。
+/// 全站统一背景（V1.1 晨雾流光）：
+/// 四段清透晨雾渐变 + 四角青绿/天蓝/暖黄/淡紫柔光晕，不用一张底图、离线可用。
 class XgBackdrop extends StatelessWidget {
   final Widget child;
 
@@ -13,22 +14,75 @@ class XgBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [XgTheme.bgTop, XgTheme.bgBottom],
+    final colors = XgTheme.backdropColors;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: const Alignment(-0.35, -1),
+              end: const Alignment(0.35, 1),
+              colors: colors,
+              stops: const [0.0, 0.34, 0.66, 1.0],
+            ),
+          ),
         ),
-      ),
-      child: child,
+        Positioned(
+          top: -150,
+          left: -120,
+          width: 360,
+          height: 360,
+          child: IgnorePointer(child: _Halo(color: XgTheme.haloMint)),
+        ),
+        Positioned(
+          top: -90,
+          right: -140,
+          width: 320,
+          height: 320,
+          child: IgnorePointer(child: _Halo(color: XgTheme.haloSky)),
+        ),
+        Positioned(
+          bottom: 40,
+          right: -130,
+          width: 340,
+          height: 340,
+          child: IgnorePointer(child: _Halo(color: XgTheme.haloSun)),
+        ),
+        Positioned(
+          bottom: -120,
+          left: -130,
+          width: 340,
+          height: 340,
+          child: IgnorePointer(child: _Halo(color: XgTheme.haloLilac)),
+        ),
+        child,
+      ],
     );
   }
 }
 
-/// 主 Tab 页统一外壳（V1.0.1）：
-/// 渐变底 + 安全区 + 超大黑体标题 + 可选副标题/右侧操作 + 页面内容。
-/// 不再使用 Material AppBar，全站五个 Tab 共享同一套头部节奏。
+class _Halo extends StatelessWidget {
+  final Color color;
+
+  const _Halo({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color, color.withValues(alpha: 0)],
+          stops: const [0.0, 1.0],
+        ),
+      ),
+    );
+  }
+}
+
+/// 主 Tab 页统一外壳（V1.1）：
+/// 晨雾底 + 安全区 + 27/800 超大标题 + 可选副标题/右侧操作 + 页面内容。
 class XgPage extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -102,7 +156,7 @@ class XgPage extends StatelessWidget {
   }
 }
 
-/// 统一圆形浅底图标按钮（44×44）：标题栏右侧、卡片角落、工具条都用它。
+/// 统一圆形玻璃图标按钮（44×44）：标题栏右侧、卡片角落、工具条都用它。
 class XgIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
@@ -140,6 +194,17 @@ class XgIconButton extends StatelessWidget {
             decoration: BoxDecoration(
               color: highlighted ? XgTheme.primarySoft : XgTheme.chipBg,
               shape: BoxShape.circle,
+              border: Border.all(
+                color: highlighted ? XgTheme.primary : XgTheme.cardStroke,
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: XgTheme.cardShadow,
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
             ),
             child: Icon(
               icon,
@@ -154,7 +219,9 @@ class XgIconButton extends StatelessWidget {
   }
 }
 
-/// 统一白色大圆角卡片容器：纯白、24 圆角、极轻投影、无描边；需要点击时包 InkWell。
+/// 统一玻璃卡片（V1.1 晨雾流光）：
+/// 52% 白 + backdrop blur(18) + 1px 高光白边 + 顶部内高光 + 柔影；26 圆角。
+/// 需要点击时内部用透明 Material + InkWell，水波仍在玻璃卡内。
 class XgCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -162,6 +229,8 @@ class XgCard extends StatelessWidget {
   final Color? color;
   final double radius;
   final VoidCallback? onTap;
+  final bool hero;
+  final bool blur;
 
   const XgCard({
     super.key,
@@ -171,39 +240,72 @@ class XgCard extends StatelessWidget {
     this.color,
     this.radius = XgTheme.radiusCard,
     this.onTap,
+    this.hero = false,
+    this.blur = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final box = DecoratedBox(
+    final border = BorderRadius.circular(radius);
+    final body = Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(
-            color: XgTheme.cardShadow,
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        borderRadius: border,
+        color: hero ? null : (color ?? XgTheme.cardFill),
+        gradient: hero
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: XgTheme.heroGradient,
+                stops: const [0.0, 0.52, 1.0],
+              )
+            : null,
+        border: Border.all(
+          color: hero ? XgTheme.heroBorder : XgTheme.cardStroke,
+          width: 1,
+        ),
       ),
       child: Material(
-        color: color ?? XgTheme.surface,
-        borderRadius: BorderRadius.circular(radius),
+        color: XgTheme.surface.withValues(alpha: 0.0),
+        borderRadius: border,
         clipBehavior: Clip.antiAlias,
         child: onTap != null
             ? InkWell(
-                borderRadius: BorderRadius.circular(radius),
+                borderRadius: border,
                 onTap: onTap,
                 child: Padding(padding: padding, child: child),
               )
             : Padding(padding: padding, child: child),
       ),
     );
-    return Padding(padding: margin, child: box);
+    final glass = ClipRRect(
+      borderRadius: border,
+      child: blur
+          ? BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: body,
+            )
+          : body,
+    );
+    return Padding(
+      padding: margin,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: border,
+          boxShadow: [
+            BoxShadow(
+              color: XgTheme.cardShadow,
+              blurRadius: 26,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: RepaintBoundary(child: glass),
+      ),
+    );
   }
 }
 
-/// 统一选择胶囊：单选/多选/筛选共用，选中填充主色，未选中浅灰底。
+/// 统一选择胶囊：白玻璃底 + 高光边；选中实心青绿；切换时轻弹一下。
 class XgChoicePill extends StatelessWidget {
   final String label;
   final bool selected;
@@ -230,34 +332,57 @@ class XgChoicePill extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: XgMotion.duration(context, XgMotion.fast),
-          curve: XgMotion.standard,
-          padding: EdgeInsets.symmetric(
-            horizontal: dense ? 12 : 14,
-            vertical: dense ? 7 : 9,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? XgTheme.primary : XgTheme.chipBg,
-            borderRadius: BorderRadius.circular(XgTheme.radiusPill),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 15, color: fg),
-                const SizedBox(width: 5),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: XgTheme.fontBodySm,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: fg,
-                  height: 1.2,
-                ),
+        child: TweenAnimationBuilder<double>(
+          key: ValueKey<String>('pill-$label-$selected'),
+          tween: Tween<double>(begin: selected ? 0.90 : 1.0, end: 1.0),
+          duration: XgMotion.duration(context, XgMotion.popMicro),
+          curve: XgMotion.popCurve,
+          builder: (context, v, child) =>
+              Transform.scale(scale: v, child: child),
+          child: AnimatedContainer(
+            duration: XgMotion.duration(context, XgMotion.fast),
+            curve: XgMotion.standard,
+            padding: EdgeInsets.symmetric(
+              horizontal: dense ? 12 : 14,
+              vertical: dense ? 7 : 9,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? XgTheme.primary : XgTheme.chipBg,
+              borderRadius: BorderRadius.circular(XgTheme.radiusPill),
+              border: Border.all(
+                color: selected
+                    ? XgTheme.primary.withValues(alpha: 0.45)
+                    : XgTheme.cardStroke,
+                width: 1,
               ),
-            ],
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: XgTheme.primary.withValues(alpha: 0.22),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 15, color: fg),
+                  const SizedBox(width: 5),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: XgTheme.fontBodySm,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: fg,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -265,7 +390,7 @@ class XgChoicePill extends StatelessWidget {
   }
 }
 
-/// 屏内悬浮玻璃胶囊：真实背景模糊 + 半透明底 + 高光描边，四周始终留边在屏幕内。
+/// 屏内悬浮玻璃胶囊（L3）：blur 24 + 55% 白底 + 高光描边，四周始终留边。
 class XgGlassPanel extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
@@ -287,15 +412,15 @@ class XgGlassPanel extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: XgTheme.cardShadow,
-            blurRadius: 28,
-            offset: const Offset(0, 10),
+            blurRadius: 30,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
       child: ClipRRect(
         borderRadius: border,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: Container(
             padding: padding,
             decoration: BoxDecoration(

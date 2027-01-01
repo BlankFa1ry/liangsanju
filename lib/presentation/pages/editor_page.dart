@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -62,15 +63,22 @@ class _EditorPageState extends State<EditorPage> {
   bool _didRipple = false;
   int _rippleEpoch = 0;
 
-  // V1.0.1：语音便签。
+  // V1.0.1：语音便签。V1.1：录音时边说边出字。
   String? _voicePath;
   int _voiceMs = 0;
   bool _recording = false;
+  bool _finalizing = false;
   bool _playingVoice = false;
   bool _transcribing = false;
   int _recordSeconds = 0;
   Timer? _recordTimer;
   Timer? _playTimer;
+  StreamSubscription<VoiceAsrEvent>? _asrSub;
+  String _voicePrefix = '';
+  String _liveTranscript = '';
+  bool _liveTextDone = false;
+  String _asrMessage = '';
+  bool _asrError = false;
 
   @override
   void initState() {
@@ -93,6 +101,9 @@ class _EditorPageState extends State<EditorPage> {
     _arousal = widget.diary?.arousal ?? fallback.$2;
     final diary = widget.diary;
     if (diary != null) _loadVoice(diary.id);
+    _asrSub = VoiceNoteService.asrEvents.listen(_onAsrEvent);
+    // 后台预热离线识别模型，开口后第一句更快出现。
+    VoiceNoteService.warmUp();
   }
 
   Future<void> _loadVoice(String diaryId) async {
@@ -109,7 +120,8 @@ class _EditorPageState extends State<EditorPage> {
     _autoDetectTimer?.cancel();
     _recordTimer?.cancel();
     _playTimer?.cancel();
-    if (_recording) VoiceNoteService.cancel();
+    _asrSub?.cancel();
+    if (_recording || _finalizing) VoiceNoteService.cancel();
     if (_playingVoice) VoiceNoteService.stopPlay();
     _contentCtrl.dispose();
     _customTagCtrl.dispose();
@@ -117,10 +129,71 @@ class _EditorPageState extends State<EditorPage> {
     super.dispose();
   }
 
+  void _onAsrEvent(VoiceAsrEvent ev) {
+    if (!mounted) return;
+    final current = VoiceNoteService.currentSession;
+    if (ev.session != 0 && current != 0 && ev.session != current) return;
+    if (ev.isPartial) {
+      if (!_recording || _finalizing) return;
+      if (ev.text.trim().isEmpty) return;
+      setState(() {
+        _liveTranscript = ev.text;
+        _asrMessage = '';
+      });
+      _applyLiveText(ev.text);
+    } else if (ev.isFinal) {
+      final t = ev.text.trim();
+      if (t.isNotEmpty) {
+        setState(() => _liveTranscript = t);
+        _applyLiveText(t);
+      }
+      if (!mounted) return;
+      setState(() {
+        _liveTextDone = t.isNotEmpty;
+        if (t.isEmpty &&
+            _liveTranscript.trim().isEmpty &&
+            _asrMessage.isEmpty) {
+          _asrMessage = '没听清，再说一次试试';
+          _asrError = true;
+        }
+      });
+    } else if (ev.isError) {
+      setState(() {
+        _asrError = true;
+        _asrMessage = ev.message?.trim().isNotEmpty == true
+            ? '本机转文字暂时不可用：${ev.message!.trim()}'
+            : '本机转文字暂时不可用，先替你录下来了';
+      });
+      _snack('语音已录下，但实时转文字没成功，可稍后点「转成文字」重试');
+    }
+  }
+
+  /// 把实时识别到的累计文字续写到录音前已有正文后面，光标始终跟在句尾。
+  void _applyLiveText(String text) {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    final prefix = _voicePrefix;
+    final needBreak = prefix.isNotEmpty &&
+        !prefix.endsWith('\n') &&
+        !prefix.endsWith('。') &&
+        !prefix.endsWith('，') &&
+        !prefix.endsWith('.') &&
+        !prefix.endsWith(',') &&
+        !prefix.endsWith('！') &&
+        !prefix.endsWith('？');
+    final next = '$prefix${needBreak ? '\n' : ''}$t';
+    if (next == _contentCtrl.text) return;
+    _contentCtrl.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+  }
+
   /// 正文停顿 1.2 秒后静默识别一次，并让情绪区以涟漪浮现（只播一次）。
   void _onContentChanged() {
     _autoDetectTimer?.cancel();
     if (_userTouchedEmotions) return;
+    if (_recording || _finalizing) return;
     final text = _contentCtrl.text.trim();
     if (text.length < 4) return;
     _autoDetectTimer = Timer(const Duration(milliseconds: 1200), () {
@@ -175,6 +248,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Future<void> _toggleRecord() async {
+    if (_finalizing) return;
     if (_recording) {
       await _stopRecord();
       return;
@@ -197,7 +271,13 @@ class _EditorPageState extends State<EditorPage> {
       _voiceMs = 0;
       _transcribing = false;
       _recording = true;
+      _finalizing = false;
       _recordSeconds = 0;
+      _voicePrefix = _contentCtrl.text;
+      _liveTranscript = '';
+      _liveTextDone = false;
+      _asrMessage = '';
+      _asrError = false;
     });
     _recordTimer?.cancel();
     _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -208,28 +288,55 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Future<void> _stopRecord() async {
+    if (_finalizing) return;
     _recordTimer?.cancel();
+    final fallbackMs = _recordSeconds * 1000;
+    if (mounted) {
+      setState(() {
+        _finalizing = true;
+        _recordSeconds = 0;
+      });
+    }
     final ms = await VoiceNoteService.stop();
     if (!mounted) return;
     setState(() {
       _recording = false;
-      _voiceMs = ms > 0 ? ms : _recordSeconds * 1000;
-      _recordSeconds = 0;
+      _finalizing = false;
+      _voiceMs = ms > 0 ? ms : fallbackMs;
     });
     if (_voiceMs <= 0) {
       _discardVoice();
+      return;
     }
+    if (_liveTranscript.trim().isNotEmpty) {
+      _snack('已边说边转成文字');
+    } else if (!_asrError && _asrMessage.isEmpty) {
+      setState(() => _asrMessage = '没听清，再说一次试试');
+    }
+    // 录音期间不抢着浮现情绪；停止后再按「停笔 1 秒」的同一套机制触发。
+    _onContentChanged();
   }
 
   Future<void> _cancelRecord() async {
     _recordTimer?.cancel();
     await VoiceNoteService.cancel();
     if (!mounted) return;
+    if (_liveTranscript.trim().isNotEmpty && _contentCtrl.text != _voicePrefix) {
+      _contentCtrl.value = TextEditingValue(
+        text: _voicePrefix,
+        selection: TextSelection.collapsed(offset: _voicePrefix.length),
+      );
+    }
     setState(() {
       _recording = false;
+      _finalizing = false;
       _voicePath = null;
       _voiceMs = 0;
       _recordSeconds = 0;
+      _liveTranscript = '';
+      _liveTextDone = false;
+      _asrMessage = '';
+      _asrError = false;
     });
   }
 
@@ -241,16 +348,22 @@ class _EditorPageState extends State<EditorPage> {
       _voicePath = null;
       _voiceMs = 0;
       _transcribing = false;
+      _asrMessage = '';
+      _liveTextDone = false;
     });
   }
 
-  /// V1.0.1：把语音便签交给本机小模型转成文字，直接续写进日记正文。
+  /// 兜底通道：录完后的语音便签仍可手动再转一次，直接续写进日记正文。
   Future<void> _transcribeVoice() async {
     final p = _voicePath;
-    if (p == null || _transcribing || _recording) return;
+    if (p == null || _transcribing || _recording || _finalizing) return;
     await _stopPlayback();
     if (!mounted) return;
-    setState(() => _transcribing = true);
+    setState(() {
+      _transcribing = true;
+      _asrError = false;
+      _asrMessage = '';
+    });
     final text = await VoiceNoteService.transcribe(p);
     if (!mounted || _voicePath != p) return;
     setState(() => _transcribing = false);
@@ -269,12 +382,15 @@ class _EditorPageState extends State<EditorPage> {
         !cur.endsWith('。') &&
         !cur.endsWith('，') &&
         !cur.endsWith('.') &&
-        !cur.endsWith(',');
+        !cur.endsWith(',') &&
+        !cur.endsWith('！') &&
+        !cur.endsWith('？');
     final next = '$cur${needBreak ? '\n' : ''}$t';
     _contentCtrl.value = TextEditingValue(
       text: next,
       selection: TextSelection.collapsed(offset: next.length),
     );
+    setState(() => _liveTranscript = t);
     _snack('已转成文字，写进了日记');
   }
 
@@ -539,7 +655,7 @@ class _EditorPageState extends State<EditorPage> {
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                   children: [
                     _buildWritingCard(),
-                    if (_recording || _voicePath != null) ...[
+                    if (_recording || _finalizing || _voicePath != null) ...[
                       const SizedBox(height: 12),
                       _buildVoicePanel(),
                     ],
@@ -623,19 +739,9 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Widget _buildWritingCard() {
-    return Container(
+    return XgCard(
+      margin: EdgeInsets.zero,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-      decoration: BoxDecoration(
-        color: XgTheme.surface,
-        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-        boxShadow: [
-          BoxShadow(
-            color: XgTheme.cardShadow,
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -683,6 +789,7 @@ class _EditorPageState extends State<EditorPage> {
               ),
               _MicButton(
                 recording: _recording,
+                busy: _finalizing,
                 onTap: _toggleRecord,
               ),
             ],
@@ -711,19 +818,9 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Widget _buildMoodCard() {
-    return Container(
+    return XgCard(
+      margin: EdgeInsets.zero,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: XgTheme.surface,
-        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-        boxShadow: [
-          BoxShadow(
-            color: XgTheme.cardShadow,
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -761,39 +858,26 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Widget _buildVoicePanel() {
-    final recording = _recording;
-    final label = recording
-        ? '正在录音  ${_mmss(_recordSeconds * 1000)} / 05:00'
-        : '语音便签  ${_mmss(_voiceMs)}';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: XgTheme.surface,
-        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-        boxShadow: [
-          BoxShadow(
-            color: XgTheme.cardShadow,
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    final live = _recording || _finalizing;
+    final label = _finalizing
+        ? '正在收尾最后一句…'
+        : _recording
+            ? '正在听，边说边出字  ${_mmss(_recordSeconds * 1000)} / 05:00'
+            : '语音便签  ${_mmss(_voiceMs)}';
+    return XgCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: recording
-                      ? XgTheme.danger
-                      : XgTheme.primary.withValues(alpha: 0.7),
-                  shape: BoxShape.circle,
-                ),
-              ),
+              _LiveDot(active: _recording && !_finalizing),
               const SizedBox(width: 10),
+              if (_recording && !_finalizing) ...[
+                _VoiceWave(active: true),
+                const SizedBox(width: 10),
+              ],
               Expanded(
                 child: Text(
                   label,
@@ -805,7 +889,7 @@ class _EditorPageState extends State<EditorPage> {
                   ),
                 ),
               ),
-              if (recording) ...[
+              if (_recording && !_finalizing) ...[
                 XgChoicePill(
                   label: '取消',
                   selected: false,
@@ -819,7 +903,15 @@ class _EditorPageState extends State<EditorPage> {
                   dense: true,
                   onTap: _stopRecord,
                 ),
-              ] else ...[
+              ] else if (_finalizing)
+                Text(
+                  '马上就好',
+                  style: TextStyle(
+                    fontSize: XgTheme.fontLabel,
+                    color: XgTheme.textSub,
+                  ),
+                )
+              else ...[
                 XgIconButton(
                   icon: _playingVoice
                       ? Icons.pause_rounded
@@ -839,11 +931,73 @@ class _EditorPageState extends State<EditorPage> {
               ],
             ],
           ),
-          if (!recording) ...[
+          if (live) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: XgTheme.chipBg,
+                borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+                border: Border.all(color: XgTheme.cardStroke),
+              ),
+              child: Text(
+                _liveTranscript.trim().isNotEmpty
+                    ? _liveTranscript.trim()
+                    : (_asrError && _asrMessage.isNotEmpty
+                        ? _asrMessage
+                        : '开口说，文字会跟着声音一点点长出来…'),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: XgTheme.fontBody,
+                  height: 1.5,
+                  color: _asrError && _liveTranscript.trim().isEmpty
+                      ? XgTheme.danger
+                      : (_liveTranscript.trim().isNotEmpty
+                          ? XgTheme.textMain
+                          : XgTheme.textSub),
+                ),
+              ),
+            ),
+          ] else ...[
+            if (_liveTextDone && _liveTranscript.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(Icons.check_circle_rounded,
+                      size: 14, color: XgTheme.primary),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      '已边说边转成文字，光标在正文句尾',
+                      style: TextStyle(
+                        fontSize: XgTheme.fontLabel,
+                        color: XgTheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ] else if (_asrMessage.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                _asrMessage,
+                style: TextStyle(
+                  fontSize: XgTheme.fontLabel,
+                  height: 1.4,
+                  color: XgTheme.textSub,
+                ),
+              ),
+            ],
             const SizedBox(height: 6),
             XgChoicePill(
               key: const ValueKey<String>('editor-transcribe-btn'),
-              label: _transcribing ? '正在转成文字…' : '转成文字',
+              label: _transcribing
+                  ? '正在转成文字…'
+                  : (_liveTextDone && _liveTranscript.trim().isNotEmpty
+                      ? '重新转成文字'
+                      : '转成文字'),
               icon: _transcribing ? null : Icons.subtitles_outlined,
               selected: _transcribing,
               dense: true,
@@ -856,18 +1010,9 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Widget _buildTagsCard() {
-    return Container(
-      decoration: BoxDecoration(
-        color: XgTheme.surface,
-        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-        boxShadow: [
-          BoxShadow(
-            color: XgTheme.cardShadow,
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    return XgCard(
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -997,42 +1142,307 @@ class _EditorPageState extends State<EditorPage> {
   }
 }
 
-/// 写作卡右下角圆形麦克风按钮：录音中变主色实心 + 停止图标。
-class _MicButton extends StatelessWidget {
+/// 写作卡右下角圆形麦克风按钮：录音中青绿实心 + 停止图标 + 外圈呼吸脉冲。
+class _MicButton extends StatefulWidget {
   final bool recording;
+  final bool busy;
   final VoidCallback onTap;
 
-  const _MicButton({required this.recording, required this.onTap});
+  const _MicButton({
+    required this.recording,
+    this.busy = false,
+    required this.onTap,
+  });
+
+  @override
+  State<_MicButton> createState() => _MicButtonState();
+}
+
+class _MicButtonState extends State<_MicButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.recording) _pulse.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MicButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.recording != oldWidget.recording) {
+      if (widget.recording) {
+        _pulse.repeat();
+      } else {
+        _pulse.stop();
+        _pulse.value = 0;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final recording = widget.recording;
+    final reduced = XgMotion.reduced(context);
+    final label = widget.busy
+        ? '正在收尾'
+        : (recording ? '停止录音' : '录一段语音');
     return Semantics(
       button: true,
-      label: recording ? '停止录音' : '录一段语音',
+      label: label,
       child: Tooltip(
-        message: recording ? '停止录音' : '录一段语音',
+        message: label,
         child: GestureDetector(
           key: const ValueKey<String>('editor-mic-btn'),
           behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: XgMotion.duration(context, XgMotion.fast),
-            curve: XgMotion.standard,
-            width: 48,
-            height: 48,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: recording ? XgTheme.primary : XgTheme.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              recording ? Icons.stop_rounded : Icons.mic_none_rounded,
-              size: 22,
-              color: recording ? XgTheme.onPrimary : XgTheme.primary,
+          onTap: widget.onTap,
+          child: SizedBox(
+            width: 56,
+            height: 56,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (recording && !reduced)
+                  AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (context, _) {
+                      final t = _pulse.value;
+                      return Transform.scale(
+                        scale: 1.0 + 0.34 * t,
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: XgTheme.primary
+                                  .withValues(alpha: (1 - t) * 0.55),
+                              width: 1.6,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                AnimatedContainer(
+                  duration: XgMotion.duration(context, XgMotion.fast),
+                  curve: XgMotion.standard,
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: recording ? null : XgTheme.chipBg,
+                    gradient: recording
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: XgTheme.primaryGradient,
+                          )
+                        : null,
+                    border: Border.all(
+                      color: recording
+                          ? XgTheme.heroBorder
+                          : XgTheme.cardStroke,
+                      width: 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: XgTheme.cardShadow,
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    recording ? Icons.stop_rounded : Icons.mic_none_rounded,
+                    size: 22,
+                    color: recording ? XgTheme.onPrimary : XgTheme.primary,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 录音中的呼吸小圆点：边说边出字时给一个明确但不刺眼的“正在听”信号。
+class _LiveDot extends StatefulWidget {
+  final bool active;
+
+  const _LiveDot({required this.active});
+
+  @override
+  State<_LiveDot> createState() => _LiveDotState();
+}
+
+class _LiveDotState extends State<_LiveDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _c.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LiveDot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active != oldWidget.active) {
+      if (widget.active) {
+        _c.repeat(reverse: true);
+      } else {
+        _c.stop();
+        _c.value = 0;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active || XgMotion.reduced(context)) {
+      return Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(
+          color: widget.active
+              ? XgTheme.danger
+              : XgTheme.primary.withValues(alpha: 0.7),
+          shape: BoxShape.circle,
+        ),
+      );
+    }
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final t = _c.value;
+        return Container(
+          width: 10 + 4 * t,
+          height: 10 + 4 * t,
+          decoration: BoxDecoration(
+            color: XgTheme.danger.withValues(alpha: 0.55 + 0.45 * t),
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: XgTheme.danger.withValues(alpha: 0.28 * (1 - t)),
+                blurRadius: 8,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 边说边出字的音频律动条：5 根小声波跟着节奏起伏。
+class _VoiceWave extends StatefulWidget {
+  final bool active;
+
+  const _VoiceWave({required this.active});
+
+  @override
+  State<_VoiceWave> createState() => _VoiceWaveState();
+}
+
+class _VoiceWaveState extends State<_VoiceWave>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 760),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _VoiceWave oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active != oldWidget.active) {
+      if (widget.active) {
+        _c.repeat();
+      } else {
+        _c.stop();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.active || XgMotion.reduced(context)) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(
+          5,
+          (_) => Container(
+            width: 3.5,
+            height: 8,
+            margin: const EdgeInsets.symmetric(horizontal: 1.5),
+            decoration: BoxDecoration(
+              color: XgTheme.primary.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+            ),
+          ),
+        ),
+      );
+    }
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final t = _c.value;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(5, (i) {
+            final h = 6.0 +
+                12.0 *
+                    (0.5 +
+                        0.5 * math.sin(2 * math.pi * (t + i * 0.17)))
+                        .clamp(0.0, 1.0);
+            return Container(
+              width: 3.5,
+              height: h,
+              margin: const EdgeInsets.symmetric(horizontal: 1.5),
+              decoration: BoxDecoration(
+                color: XgTheme.primary.withValues(alpha: 0.75),
+                borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+              ),
+            );
+          }),
+        );
+      },
     );
   }
 }
@@ -1072,6 +1482,7 @@ class _RevealHint extends StatelessWidget {
           decoration: BoxDecoration(
             color: XgTheme.chipBg,
             borderRadius: BorderRadius.circular(XgTheme.radiusPill),
+            border: Border.all(color: XgTheme.cardStroke),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

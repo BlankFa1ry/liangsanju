@@ -111,21 +111,54 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
                     children: [
                       Expanded(
                         child: XgGlassPanel(
-                          padding: const EdgeInsets.all(5),
+                          padding: const EdgeInsets.all(4),
                           child: SizedBox(
                             height: 56,
-                            child: Row(
-                              children: [
-                                for (var i = 0; i < _items.length; i++)
-                                  Expanded(
-                                    child: _NavItem(
-                                      key: ValueKey<String>('xg-tab-$i'),
-                                      item: _items[i],
-                                      selected: _index == i,
-                                      onTap: () => _select(i),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final itemW = constraints.maxWidth / _items.length;
+                                final dur = XgMotion.duration(
+                                    context, XgMotion.normal);
+                                return Stack(
+                                  children: [
+                                    AnimatedPositioned(
+                                      duration: dur,
+                                      curve: XgMotion.standard,
+                                      left: _index * itemW + 2,
+                                      top: 0,
+                                      bottom: 0,
+                                      width: itemW - 4,
+                                      child: IgnorePointer(
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: XgTheme.primarySoft
+                                                .withValues(alpha: 0.90),
+                                            borderRadius: BorderRadius.circular(
+                                                XgTheme.radiusPill),
+                                            border: Border.all(
+                                              color: XgTheme.cardStroke,
+                                              width: 1,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                              ],
+                                    Row(
+                                      children: [
+                                        for (var i = 0; i < _items.length; i++)
+                                          Expanded(
+                                            child: _NavItem(
+                                              key: ValueKey<String>('xg-tab-$i'),
+                                              item: _items[i],
+                                              selected: _index == i,
+                                              onTap: () => _select(i),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -176,18 +209,17 @@ class _NavItem extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: XgMotion.duration(context, XgMotion.instant),
-          curve: XgMotion.standard,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          decoration: BoxDecoration(
-            color: selected ? XgTheme.primarySoft : XgTheme.surface.withValues(alpha: 0),
-            borderRadius: BorderRadius.circular(XgTheme.radiusPill),
-          ),
+        child: SizedBox(
+          height: 56,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              icon,
+              AnimatedScale(
+                scale: selected ? 1.06 : 1.0,
+                duration: XgMotion.duration(context, XgMotion.fast),
+                curve: XgMotion.pressCurve,
+                child: icon,
+              ),
               const SizedBox(height: 2),
               Text(
                 item.label,
@@ -207,40 +239,63 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// 写入口：圆形主色按钮，与玻璃胶囊同排、始终位于屏幕安全区内。
-class _WriteButton extends StatelessWidget {
+/// 写入口：圆形青绿渐变按钮，按下轻弹回位，与玻璃胶囊同排、始终在安全区内。
+class _WriteButton extends StatefulWidget {
   final VoidCallback onTap;
 
   const _WriteButton({required this.onTap});
 
   @override
+  State<_WriteButton> createState() => _WriteButtonState();
+}
+
+class _WriteButtonState extends State<_WriteButton> {
+  bool _down = false;
+
+  @override
   Widget build(BuildContext context) {
+    final reduced = XgMotion.reduced(context);
     return Semantics(
       button: true,
       label: '写两三句',
       child: GestureDetector(
         key: const ValueKey<String>('xg-write-btn'),
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          width: 60,
-          height: 60,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: XgTheme.primary,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: XgTheme.primary.withValues(alpha: 0.28),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) {
+          setState(() => _down = false);
+          widget.onTap();
+        },
+        child: AnimatedScale(
+          scale: _down && !reduced ? 0.92 : 1.0,
+          duration: XgMotion.duration(context, XgMotion.press),
+          curve: XgMotion.pressCurve,
+          child: Container(
+            width: 60,
+            height: 60,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: XgTheme.primaryGradient,
               ),
-            ],
-          ),
-          child: Icon(
-            Icons.edit_rounded,
-            size: 24,
-            color: XgTheme.onPrimary,
+              border: Border.all(color: XgTheme.heroBorder, width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: XgTheme.primary.withValues(alpha: 0.30),
+                  blurRadius: 18,
+                  offset: const Offset(0, 7),
+                ),
+              ],
+            ),
+            child: Icon(
+              Icons.edit_rounded,
+              size: 24,
+              color: XgTheme.onPrimary,
+            ),
           ),
         ),
       ),
