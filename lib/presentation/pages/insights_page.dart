@@ -11,11 +11,17 @@ import '../providers.dart';
 import '../widgets/analysis_card.dart';
 import '../widgets/cooccurrence_card.dart';
 import '../widgets/doctor_page.dart';
+import '../widgets/xg_button.dart';
 import '../widgets/xg_page.dart';
 import '../widgets/emotion_lesson_sheet.dart';
 import 'phase_profile_page.dart';
 
-/// 洞察页：这一阶段的你 + 读懂自己 + 情绪周报 + 按自然周合并的周报与逐篇解读。
+/// 洞察页（V1.0.2 整理版）：
+/// 统一用 XgCard 白色大圆角卡，按三个清晰分区自上而下：
+/// ① 读懂自己：这一阶段的你 + 场景与情绪；
+/// ② 每周回顾：情绪周报入口 + 按周回看的周报与逐篇解读；
+/// ③ 带去求助：给医生看的一页纸（低频工具，收在页尾不抢视线）。
+/// 功能、数据来源和内部逻辑与之前完全一致。
 class InsightsPage extends StatefulWidget {
   const InsightsPage({super.key});
 
@@ -184,118 +190,146 @@ class _InsightsPageState extends State<InsightsPage> {
           title: '洞察',
           subtitle: '慢慢看懂自己的情绪线索',
           child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 136),
-          children: [
-            // P2 · 给医生看的一页纸：放在原分析卡之前，L0 内容入口不奖励化。
-            const DoctorOnePageEntryCard(),
-            // V3.8.1：不新增底部 Tab，从洞察页顶部进入「这一阶段的你」二级页。
-            _PhaseEntryCard(
-              summary: profile.summary,
-              diaryCount: profile.diaryCount,
-              isMature: profile.isMature,
-              rangeLabel: profile.rangeLabel,
-              onOpen: () => Navigator.push<void>(
-                context,
-                XgPageRoute(builder: (_) => const PhaseProfilePage()),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 136),
+            children: [
+              const _SectionLabel(icon: Icons.explore_outlined, text: '读懂自己'),
+              const SizedBox(height: 10),
+              // V3.8.1：不新增底部 Tab，从洞察页顶部进入「这一阶段的你」二级页。
+              _PhaseEntryCard(
+                summary: profile.summary,
+                diaryCount: profile.diaryCount,
+                isMature: profile.isMature,
+                rangeLabel: profile.rangeLabel,
+                onOpen: () => Navigator.push<void>(
+                  context,
+                  XgPageRoute(builder: (_) => const PhaseProfilePage()),
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            CooccurrenceCard(
-              items: SelfUnderstanding.coOccurrences(state.diaries),
-              onOpenLesson: () => showEmotionLessonSheet(
-                context,
-                lessons: SelfUnderstanding.lessons(state.diaries),
+              const SizedBox(height: 12),
+              CooccurrenceCard(
+                items: SelfUnderstanding.coOccurrences(state.diaries),
+                onOpenLesson: () => showEmotionLessonSheet(
+                  context,
+                  lessons: SelfUnderstanding.lessons(state.diaries),
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+              const SizedBox(height: 16),
+              const _SectionLabel(icon: Icons.event_note_outlined, text: '每周回顾'),
+              const SizedBox(height: 8),
+              XgCard(
+                margin: EdgeInsets.zero,
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.summarize_outlined,
-                            color: XgTheme.primary),
-                        const SizedBox(width: 8),
-                        Text(
-                          '情绪周报',
-                          style: TextStyle(
-                              fontSize: XgTheme.fontSectionTitle,
-                              fontWeight: FontWeight.w600,
-                              color: XgTheme.textMain),
-                        ),
-                        const Spacer(),
-                        FilledButton.tonal(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: XgTheme.primarySoft,
-                            foregroundColor: XgTheme.primary,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 8),
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: XgTheme.primarySoft,
+                            borderRadius:
+                                BorderRadius.circular(XgTheme.radiusSmall),
                           ),
+                          child: Icon(Icons.summarize_outlined,
+                              size: 18, color: XgTheme.primary),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            '情绪周报',
+                            style: TextStyle(
+                                fontSize: XgTheme.fontSectionTitle,
+                                fontWeight: FontWeight.w700,
+                                color: XgTheme.textMain),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        XgButton(
+                          label: _generating ? '正在生成…' : '生成本周总结',
+                          variant: XgButtonVariant.tonal,
+                          height: 40,
                           onPressed: _generating
                               ? null
                               : () => _generateReport(context, state),
-                          child: const Text('生成本周总结',
-                              style: TextStyle(fontSize: XgTheme.fontBody)),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Text(
                       '本周指周一至周日（${_currentWeekRange()}），'
                       '按本地统计篇数与均分；只有授权后才把摘要发给自配接口润色，'
-                      '不授权则绝不联网。同一周重复生成会覆盖旧版。'
-                      '周报与当周逐篇解读已归入同一周分组。',
-                      style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
+                      '不授权则绝不联网。同一周重复生成会覆盖旧版。',
+                      style: TextStyle(
+                          fontSize: XgTheme.fontLabel,
+                          height: 1.5,
+                          color: XgTheme.textSub),
                     ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                '按周回看',
-                style: TextStyle(
-                    fontSize: XgTheme.fontBody,
-                    fontWeight: FontWeight.w600,
-                    color: XgTheme.textMain),
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (buckets.isEmpty)
-              Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(
+              const SizedBox(height: 16),
+              const _SectionLabel(icon: Icons.date_range_outlined, text: '按周回看'),
+              const SizedBox(height: 8),
+              if (buckets.isEmpty)
+                XgCard(
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.all(18),
                   child: Text(
                     '还没有周报或逐篇解读。在时间轴任意日记点「读懂这篇」，或在上方生成本周总结。',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
+                    style: TextStyle(
+                        fontSize: XgTheme.fontBody,
+                        height: 1.6,
+                        color: XgTheme.textSub),
                   ),
-                ),
-              )
-            else
-              for (var i = 0; i < buckets.length; i++) ...[
-                if (i > 0) const SizedBox(height: 6),
-                _InsightWeekGroup(
-                  key: ValueKey<int>(buckets[i].weekStart),
-                  bucket: buckets[i],
-                  diaries: state.diaries,
-                  initiallyExpanded: i == 0,
-                  weekRange: _weekRange(buckets[i].weekStart),
-                  weekTag: _weekTag(buckets[i].weekStart),
-                  onDeleteReport: (report) =>
-                      _confirmDelete(context, state, report),
-                ),
-              ],
-          ],
-        ),
-      );
+                )
+              else
+                for (var i = 0; i < buckets.length; i++)
+                  _InsightWeekGroup(
+                    key: ValueKey<int>(buckets[i].weekStart),
+                    bucket: buckets[i],
+                    diaries: state.diaries,
+                    initiallyExpanded: i == 0,
+                    weekRange: _weekRange(buckets[i].weekStart),
+                    weekTag: _weekTag(buckets[i].weekStart),
+                    onDeleteReport: (report) =>
+                        _confirmDelete(context, state, report),
+                  ),
+              const SizedBox(height: 10),
+              const _SectionLabel(icon: Icons.description_outlined, text: '带去求助'),
+              const SizedBox(height: 10),
+              // P2 · 给医生看的一页纸：低频工具收在页尾，L0 内容入口不奖励化。
+              const DoctorOnePageEntryCard(),
+            ],
+          ),
+        );
       },
+    );
+  }
+}
+
+/// 洞察页分区小标题：小图标胶囊 + 标题，和卡片保持同一节奏。
+class _SectionLabel extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _SectionLabel({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: XgTheme.primary),
+        const SizedBox(width: 6),
+        Text(
+          text,
+          style: TextStyle(
+              fontSize: XgTheme.fontBody,
+              fontWeight: FontWeight.w700,
+              color: XgTheme.textMain),
+        ),
+      ],
     );
   }
 }
@@ -325,62 +359,66 @@ class _PhaseEntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return XgCard(
       margin: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(Icons.auto_graph_outlined,
-                      color: XgTheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '这一阶段的你',
-                      style: TextStyle(
-                          fontSize: XgTheme.fontSectionTitle,
-                          fontWeight: FontWeight.w600,
-                          color: XgTheme.textMain),
-                    ),
-                  ),
-                  if (isMature)
-                    Text(
-                      rangeLabel,
-                      style:
-                          TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
-                    ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.chevron_right,
-                      size: 18, color: XgTheme.textSub),
-                ],
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: XgTheme.primarySoft,
+                  borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+                ),
+                child: Icon(Icons.auto_graph_outlined,
+                    size: 18, color: XgTheme.primary),
               ),
-              const SizedBox(height: 8),
-              Text(
-                isMature
-                    ? summary
-                    : '最近 28 天已记录 $diaryCount 篇，'
-                        '再写 ${PhaseProfile.minDiaries - diaryCount} 篇，'
-                        '就能看到这一阶段的自己。',
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  '这一阶段的你',
+                  style: TextStyle(
+                      fontSize: XgTheme.fontSectionTitle,
+                      fontWeight: FontWeight.w700,
+                      color: XgTheme.textMain),
+                ),
               ),
+              if (isMature)
+                Text(
+                  rangeLabel,
+                  style: TextStyle(
+                      fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
+                ),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right_rounded,
+                  size: 20, color: XgTheme.textSub),
             ],
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            isMature
+                ? summary
+                : '最近 28 天已记录 $diaryCount 篇，'
+                    '再写 ${PhaseProfile.minDiaries - diaryCount} 篇，'
+                    '就能看到这一阶段的自己。',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontSize: XgTheme.fontBody, height: 1.45, color: XgTheme.textSub),
+          ),
+        ],
       ),
     );
   }
 }
 
 /// V3.8.1：按自然周折叠，组内先周报、再当周逐篇解读。
+/// V1.0.2：整组收进一张 XgCard，去掉卡片套卡片的杂乱感。
 class _InsightWeekGroup extends StatefulWidget {
   final _WeekBucket bucket;
   final List<Diary> diaries;
@@ -414,141 +452,162 @@ class _InsightWeekGroupState extends State<_InsightWeekGroup> {
       if (report != null) '周报',
       if (analyses.isNotEmpty) '${analyses.length} 篇解读',
     ].join(' + ');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
-          onTap: () => setState(() => _expanded = !_expanded),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-            child: Row(
-              children: [
-                Icon(Icons.date_range_outlined,
-                    size: 15, color: XgTheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${widget.weekRange}'
-                    '${widget.weekTag.isEmpty ? '' : ' · ${widget.weekTag}'}'
-                    ' · $label',
-                    style: TextStyle(
-                        fontSize: XgTheme.fontBody,
-                        fontWeight: FontWeight.w600,
-                        color: XgTheme.textMain),
-                  ),
-                ),
-                AnimatedRotation(
-                  turns: _expanded ? 0.5 : 0,
-                  duration: XgMotion.duration(context, XgMotion.fast),
-                  child: Icon(Icons.keyboard_arrow_down,
-                      size: 18, color: XgTheme.textSub),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (_expanded) ...[
-          if (report != null)
-            Card(
-              margin: const EdgeInsets.symmetric(vertical: 6),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '本周总结 · ${report.diaryCount} 篇 · 均分 '
-                            '${report.averageMood.toStringAsFixed(1)}',
-                            style: TextStyle(
-                                fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: '删除这份周报',
-                          icon: Icon(Icons.delete_outline,
-                              size: 18, color: XgTheme.textSub),
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => widget.onDeleteReport(report),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      report.summary,
+    return XgCard(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(XgTheme.radiusCard),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${widget.weekRange}'
+                      '${widget.weekTag.isEmpty ? '' : ' · ${widget.weekTag}'}'
+                      ' · $label',
                       style: TextStyle(
                           fontSize: XgTheme.fontBody,
-                          height: 1.6,
+                          fontWeight: FontWeight.w600,
                           color: XgTheme.textMain),
                     ),
-                    if (report.highlight.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        '✨ ${report.highlight}',
-                        style: TextStyle(
-                            fontSize: XgTheme.fontBody,
-                            height: 1.5,
-                            color: XgTheme.primary),
-                      ),
-                    ],
-                    if (report.suggestion.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        '建议：${report.suggestion}',
-                        style: TextStyle(
-                            fontSize: XgTheme.fontBody,
-                            height: 1.5,
-                            color: XgTheme.textSub),
-                      ),
-                    ],
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 6),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: XgMotion.duration(context, XgMotion.fast),
+                    child: Icon(Icons.keyboard_arrow_down_rounded,
+                        size: 20, color: XgTheme.textSub),
+                  ),
+                ],
               ),
             ),
-          for (final item in analyses) ...[
-            Card(
-              margin: const EdgeInsets.symmetric(vertical: 6),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      DateFormat('M月d日 HH:mm').format(
-                        DateTime.fromMillisecondsSinceEpoch(item.createdAt),
+          ),
+          if (_expanded) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (report != null)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 8, 14),
+                      decoration: BoxDecoration(
+                        color: XgTheme.background,
+                        borderRadius:
+                            BorderRadius.circular(XgTheme.radiusSmall + 4),
                       ),
-                      style: TextStyle(
-                          fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '本周总结 · ${report.diaryCount} 篇 · 均分 '
+                                  '${report.averageMood.toStringAsFixed(1)}',
+                                  style: TextStyle(
+                                      fontSize: XgTheme.fontLabel,
+                                      fontWeight: FontWeight.w600,
+                                      color: XgTheme.textSub),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: '删除这份周报',
+                                icon: Icon(Icons.delete_outline,
+                                    size: 18, color: XgTheme.textSub),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => widget.onDeleteReport(report),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: Text(
+                              report.summary,
+                              style: TextStyle(
+                                  fontSize: XgTheme.fontBody,
+                                  height: 1.6,
+                                  color: XgTheme.textMain),
+                            ),
+                          ),
+                          if (report.highlight.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              '✨ ${report.highlight}',
+                              style: TextStyle(
+                                  fontSize: XgTheme.fontBody,
+                                  height: 1.5,
+                                  color: XgTheme.primary),
+                            ),
+                          ],
+                          if (report.suggestion.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              '建议：${report.suggestion}',
+                              style: TextStyle(
+                                  fontSize: XgTheme.fontBody,
+                                  height: 1.5,
+                                  color: XgTheme.textSub),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                    if (widget.diaries
-                        .where((d) => d.id == item.diaryId)
-                        .isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        widget.diaries
-                            .firstWhere((d) => d.id == item.diaryId)
-                            .content,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: XgTheme.fontBody,
-                          height: 1.5,
-                          color: XgTheme.textSub,
-                        ),
+                  for (final item in analyses) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: XgTheme.background,
+                        borderRadius:
+                            BorderRadius.circular(XgTheme.radiusSmall + 4),
                       ),
-                    ],
-                    const SizedBox(height: 12),
-                    AnalysisCard(analysis: item),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            DateFormat('M月d日 HH:mm').format(
+                              DateTime.fromMillisecondsSinceEpoch(item.createdAt),
+                            ),
+                            style: TextStyle(
+                                fontSize: XgTheme.fontLabel,
+                                color: XgTheme.textSub),
+                          ),
+                          if (widget.diaries
+                              .where((d) => d.id == item.diaryId)
+                              .isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              widget.diaries
+                                  .firstWhere((d) => d.id == item.diaryId)
+                                  .content,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: XgTheme.fontBody,
+                                height: 1.5,
+                                color: XgTheme.textSub,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          AnalysisCard(analysis: item),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ],
         ],
-      ],
+      ),
     );
   }
 }

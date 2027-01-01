@@ -5,7 +5,10 @@ import '../../core/theme.dart';
 import 'settings_detail_page.dart';
 import '../widgets/xg_page.dart';
 
-/// 设置首页（V1.0.1）：大标题 + 白色大圆角分组卡，功能分类与原版一致。
+/// 设置首页（V1.0.2）：把 5 个分类做成大面积卡片，撑满页面、一眼可点。
+/// - 「AI 与智能」作为通栏主卡；
+/// - 其余 4 项 2×2 大卡排列，图标、标题、说明都有足够留白；
+/// - 每个分类的文案与进入的二级页保持原样，不改内部功能。
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -17,78 +20,149 @@ class SettingsPage extends StatelessWidget {
     Icons.person_outline_rounded,
   ];
 
+  void _open(BuildContext context, SettingsSection section) {
+    Navigator.push<void>(
+      context,
+      XgPageRoute(builder: (_) => SettingsDetailPage(section: section)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final sections = SettingsSection.values;
     return XgPage(
       title: '设置',
       subtitle: '把两三句调成你舒服的样子',
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 136),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 136),
         children: [
           XgCard(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Column(
+            margin: EdgeInsets.zero,
+            padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
+            color: XgTheme.primarySoft,
+            onTap: () => _open(context, sections[0]),
+            child: Row(
               children: [
-                for (var i = 0; i < SettingsSection.values.length; i++) ...[
-                  if (i > 0)
-                    Divider(height: 1, color: XgTheme.divider, indent: 68),
-                  ListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                    leading: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: XgTheme.chipBg,
-                        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
-                      ),
-                      child: Icon(_icons[i], size: 20, color: XgTheme.primary),
-                    ),
-                    title: Text(
-                      SettingsSection.values[i].label,
-                      style: TextStyle(
-                        fontSize: XgTheme.fontBodyLg,
-                        fontWeight: FontWeight.w600,
-                        color: XgTheme.textMain,
-                      ),
-                    ),
-                    subtitle: Text(
-                      SettingsSection.values[i].subtitle,
-                      style: TextStyle(
-                        fontSize: XgTheme.fontLabel,
-                        color: XgTheme.textSub,
-                      ),
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: XgTheme.textSub,
-                    ),
-                    onTap: () => Navigator.push<void>(
-                      context,
-                      XgPageRoute(
-                        builder: (_) => SettingsDetailPage(
-                          section: SettingsSection.values[i],
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: XgTheme.surface,
+                    borderRadius: BorderRadius.circular(XgTheme.radiusButton),
+                  ),
+                  child: Icon(_icons[0], size: 26, color: XgTheme.primary),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        sections[0].label,
+                        style: TextStyle(
+                          fontSize: XgTheme.fontBodyLg,
+                          fontWeight: FontWeight.w700,
+                          color: XgTheme.textMain,
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 4),
+                      Text(
+                        sections[0].subtitle,
+                        style: TextStyle(
+                          fontSize: XgTheme.fontLabel,
+                          height: 1.4,
+                          color: XgTheme.textSub,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.arrow_forward_rounded,
+                    size: 20, color: XgTheme.primary),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _buildTile(context, sections[1], _icons[1])),
+              const SizedBox(width: 12),
+              Expanded(child: _buildTile(context, sections[2], _icons[2])),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _buildTile(context, sections[3], _icons[3])),
+              const SizedBox(width: 12),
+              Expanded(child: _buildTile(context, sections[4], _icons[4])),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Center(
             child: Text(
-              '两三句 V1.0.1 · 本地优先 · 无账号无云端 · MIT 开源',
+              '两三句 V1.0.2 · 本地优先 · 无账号无云端 · MIT 开源',
               style: TextStyle(
                 fontSize: XgTheme.fontLabel,
-                height: 1.7,
+                height: 1.6,
                 color: XgTheme.textSub,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTile(BuildContext context, SettingsSection section, IconData icon) {
+    return XgCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+      onTap: () => _open(context, section),
+      child: SizedBox(
+        height: 136,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: XgTheme.chipBg,
+                    borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+                  ),
+                  child: Icon(icon, size: 22, color: XgTheme.primary),
+                ),
+                const Spacer(),
+                Icon(Icons.chevron_right_rounded,
+                    size: 22, color: XgTheme.textSub),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              section.label,
+              style: TextStyle(
+                fontSize: XgTheme.fontBodyLg,
+                fontWeight: FontWeight.w700,
+                color: XgTheme.textMain,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              section.subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: XgTheme.fontLabel,
+                height: 1.4,
+                color: XgTheme.textSub,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

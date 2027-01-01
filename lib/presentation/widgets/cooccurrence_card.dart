@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/emotion_model.dart';
 import '../../core/self_understanding.dart';
 import '../../core/theme.dart';
+import 'xg_page.dart';
 
 /// 情绪—场景共现复盘卡（V3.5）：纯本地统计，最多 3 条，不下结论。
 class CooccurrenceCard extends StatelessWidget {
@@ -17,11 +18,10 @@ class CooccurrenceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return XgCard(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -51,40 +51,38 @@ class CooccurrenceCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Text(
-              '只看你本机写下的记录，同一种搭配至少出现 2 次、'
-              '且占该场景记录一半以上才展示',
+              '同一种搭配至少出现 2 次、且占该场景记录一半以上才展示，只读本机记录',
               style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             if (items.isEmpty)
               Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: XgTheme.primarySoft.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 ),
                 child: Text(
-                  '再多记几天，两三句会慢慢帮你发现：哪些日常场景最容易牵动你的情绪。',
+                  '再多记几天，这里会慢慢出现：哪些日常场景最容易牵动你的情绪。',
                   style: TextStyle(
-                      fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
+                      fontSize: XgTheme.fontBody, height: 1.45, color: XgTheme.textSub),
                 ),
               )
             else
               for (final item in items) ...[
                 _CooccurrenceRow(item: item),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
               ],
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text(
               '这只是记录里的共现，不是因果，也不构成诊断，供你温柔参考。',
               style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 

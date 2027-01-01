@@ -22,9 +22,11 @@ import '../widgets/xg_button.dart';
 import '../widgets/xg_page.dart';
 import '../widgets/xg_ripple_reveal.dart';
 
-/// 日记编辑页（V1.0.1「先写，后浮现」）：
+/// 日记编辑页（V1.0.1「先写，后浮现」，V1.0.2 明确触发机制）：
 /// - 初始只有日期、白色大留白写作卡、录音按钮和「写完了」，不再一进来就铺一片情绪控件；
-/// - 写完停顿 1.2 秒或点「写完了」后，本地引擎分析，情绪选项以涟漪方式逐层浮现；
+/// - 触发情绪浮现有两条明确路径：① 正文满 4 个字后停笔 1 秒自动触发；
+///   ② 随时点底部「写完了」立即触发（首次点击只分析，第二次点「保存」才落库）；
+/// - 写作卡下方实时提示当前处于哪一步，不用猜什么时候出现；
 /// - 语音便签：点麦克风录一段，可回放/删除，随日记绑定保存在本机；
 /// - 内部字段、识别与兜底口径不变，仅调整呈现时机与动效。
 class EditorPage extends StatefulWidget {
@@ -130,6 +132,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   void _analyzeAndReveal(String text) {
+    _autoDetectTimer?.cancel();
     final result = LocalEmotion.assess(
       text,
       moodScore: _baseMoodScore,
@@ -315,10 +318,9 @@ class _EditorPageState extends State<EditorPage> {
         _snack('先写点什么再保存吧');
         return;
       }
-      if (text.length < 4) {
-        await _save();
-        return;
-      }
+      // V1.0.2：不管写了几个字，第一次点「写完了」都先让情绪浮现，
+      // 再由用户确认「保存」，触发机制始终一致、可预期。
+      _contentFocus.unfocus();
       _analyzeAndReveal(text);
       return;
     }
@@ -598,15 +600,7 @@ class _EditorPageState extends State<EditorPage> {
                           ),
                         )
                       else
-                        Center(
-                          child: Text(
-                            '写完后停一停，情绪会慢慢浮出来',
-                            style: TextStyle(
-                              fontSize: XgTheme.fontLabel,
-                              color: XgTheme.textSub,
-                            ),
-                          ),
-                        ),
+                        _RevealHint(contentCtrl: _contentCtrl),
                     ],
                   ],
                 ),
@@ -1045,6 +1039,64 @@ class _MicButton extends StatelessWidget {
 
 /// 三分钟写作引导（V3.6）：默认折叠，点开只提供三问，
 /// 点任一问即插入正文，不强制回答、不打断自由书写。
+/// V1.0.2：把「情绪什么时候会浮现」说清楚，并随正文长度实时提示：
+/// - 还没写：停 1 秒自动浮现，也可点「写完了」立即查看；
+/// - 写了 1–3 个字：至少 4 个字才会触发；
+/// - 已满 4 个字：停笔 1 秒自动浮现（输入中会提示马上浮现）。
+class _RevealHint extends StatelessWidget {
+  final TextEditingController contentCtrl;
+
+  const _RevealHint({required this.contentCtrl});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: contentCtrl,
+      builder: (context, value, _) {
+        final len = value.text.trim().length;
+        final String text;
+        final IconData icon;
+        if (len == 0) {
+          icon = Icons.auto_awesome_outlined;
+          text = '停笔 1 秒，情绪会自动浮现；点「写完了」可立即查看';
+        } else if (len < 4) {
+          icon = Icons.edit_outlined;
+          text = '再多写几个字（至少 4 个），情绪就会浮现';
+        } else {
+          icon = Icons.blur_on_rounded;
+          text = '写完停 1 秒，情绪自动浮现；或点「写完了」立即查看';
+        }
+        return Container(
+          key: const ValueKey<String>('editor-reveal-hint'),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: XgTheme.chipBg,
+            borderRadius: BorderRadius.circular(XgTheme.radiusPill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: XgTheme.primary),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: XgTheme.fontLabel,
+                    height: 1.4,
+                    color: XgTheme.textSub,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _WritingGuide extends StatelessWidget {
   final bool expanded;
   final VoidCallback onToggle;

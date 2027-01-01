@@ -45,32 +45,44 @@ class _CalmPageState extends State<CalmPage> {
     final active = _activeKey == null
         ? null
         : RegulationCatalog.byKey(_activeKey!);
-    return AnimatedSwitcher(
-      duration: XgMotion.duration(context, XgMotion.normal),
-      switchInCurve: XgMotion.standard,
-      switchOutCurve: XgMotion.standard,
-      transitionBuilder: (child, anim) => FadeTransition(
-        opacity: anim,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.03),
-            end: Offset.zero,
-          ).animate(anim),
-          child: child,
+    // V1.0.2：练习页不是独立路由，而是急救页内部的一层。
+    // 以前系统返回键/侧滑会直接 pop 掉整个 AppShell 根路由退回桌面；
+    // 这里在练习进行中拦截返回，只收起练习、回到急救主界面。
+    return PopScope(
+      canPop: active == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _activeKey != null) {
+          setState(() => _activeKey = null);
+        }
+      },
+      child: AnimatedSwitcher(
+        duration: XgMotion.duration(context, XgMotion.normal),
+        switchInCurve: XgMotion.standard,
+        switchOutCurve: XgMotion.standard,
+        transitionBuilder: (child, anim) => FadeTransition(
+          opacity: anim,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.03),
+              end: Offset.zero,
+            ).animate(anim),
+            child: child,
+          ),
         ),
+        child: active != null
+            ? _ExerciseSession(
+                key: ValueKey<String>(active.key),
+                exercise: active,
+                onBack: () => setState(() => _activeKey = null),
+                onFeedback: (helpful) =>
+                    _recordFeedback(active.key, helpful),
+              )
+            : _CalmHome(
+                key: const ValueKey<String>('calm-home'),
+                feedback: _feedback,
+                onSelect: (key) => setState(() => _activeKey = key),
+              ),
       ),
-      child: active != null
-          ? _ExerciseSession(
-              key: ValueKey<String>(active.key),
-              exercise: active,
-              onBack: () => setState(() => _activeKey = null),
-              onFeedback: (helpful) => _recordFeedback(active.key, helpful),
-            )
-          : _CalmHome(
-              key: const ValueKey<String>('calm-home'),
-              feedback: _feedback,
-              onSelect: (key) => setState(() => _activeKey = key),
-            ),
     );
   }
 }
@@ -266,7 +278,7 @@ class _StepLine extends StatelessWidget {
   }
 }
 
-class _ExerciseCard extends StatefulWidget {
+class _ExerciseCard extends StatelessWidget {
   final RegulationExercise exercise;
   final String? badge;
   final VoidCallback onTap;
@@ -278,83 +290,60 @@ class _ExerciseCard extends StatefulWidget {
   });
 
   @override
-  State<_ExerciseCard> createState() => _ExerciseCardState();
-}
-
-class _ExerciseCardState extends State<_ExerciseCard> {
-  bool _pressed = false;
-
-  @override
   Widget build(BuildContext context) {
-    final ex = widget.exercise;
-    return AnimatedScale(
-      scale: _pressed ? 0.97 : 1.0,
-      duration: XgMotion.duration(context, XgMotion.fast),
-      curve: XgMotion.standard,
-      child: Card(
-        margin: const EdgeInsets.only(bottom: 10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTap: widget.onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-            child: Row(
+    final ex = exercise;
+    return XgCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: XgTheme.primarySoft,
+              borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+            ),
+            child: Icon(
+              ex.isTimed ? Icons.air_outlined : Icons.catching_pokemon_outlined,
+              size: 20,
+              color: XgTheme.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: XgTheme.primarySoft,
-                    borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
-                  ),
-                  child: Icon(
-                    ex.isTimed
-                        ? Icons.air_outlined
-                        : Icons.catching_pokemon_outlined,
-                    size: 20,
-                    color: XgTheme.primary,
-                  ),
+                Text(
+                  ex.title,
+                  style: TextStyle(
+                      fontSize: XgTheme.fontBodyLg,
+                      fontWeight: FontWeight.w600,
+                      color: XgTheme.textMain),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ex.title,
-                        style: TextStyle(
-                            fontSize: XgTheme.fontBody,
-                            fontWeight: FontWeight.w600,
-                            color: XgTheme.textMain),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${ex.subtitle} · ${ex.tag}',
-                        style: TextStyle(
-                            fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
-                      ),
-                      if (widget.badge != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          widget.badge!,
-                          style: TextStyle(
-                              fontSize: XgTheme.fontCaption,
-                              fontWeight: FontWeight.w600,
-                              color: XgTheme.primary),
-                        ),
-                      ],
-                    ],
-                  ),
+                const SizedBox(height: 3),
+                Text(
+                  '${ex.subtitle} · ${ex.tag}',
+                  style: TextStyle(
+                      fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                 ),
-                Icon(Icons.chevron_right,
-                    size: 18, color: XgTheme.textSub),
+                if (badge != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    badge!,
+                    style: TextStyle(
+                        fontSize: XgTheme.fontCaption,
+                        fontWeight: FontWeight.w600,
+                        color: XgTheme.primary),
+                  ),
+                ],
               ],
             ),
           ),
-        ),
+          Icon(Icons.chevron_right_rounded, size: 20, color: XgTheme.textSub),
+        ],
       ),
     );
   }
@@ -415,16 +404,37 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
         ? _elapsed >= (ex.breathing?.totalSeconds ?? 0)
         : _checked.length >= ex.checklist.length;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(ex.title),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: widget.onBack,
-        ),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+      backgroundColor: XgTheme.bgBottom,
+      body: XgBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Row(
+                  children: [
+                    XgIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: '返回急救',
+                      onPressed: widget.onBack,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        ex.title,
+                        style: TextStyle(
+                          fontSize: XgTheme.fontSectionTitle,
+                          fontWeight: FontWeight.w700,
+                          color: XgTheme.textMain,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           children: [
             Text(
               ex.psychology,
@@ -484,18 +494,15 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
                         style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
                       ),
                       const SizedBox(height: 12),
-                      FilledButton.icon(
+                      XgButton(
+                        label: '记下此刻',
+                        icon: Icons.edit_outlined,
+                        height: 44,
                         onPressed: () => Navigator.push<void>(
                           context,
                           XgPageRoute(
                             builder: (_) => const EditorPage(),
                           ),
-                        ),
-                        icon: const Icon(Icons.edit_outlined, size: 16),
-                        label:
-                            const Text('记下此刻', style: TextStyle(fontSize: XgTheme.fontBody)),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: XgTheme.primary,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -509,25 +516,26 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
                           '这个练习对你有帮助吗？只记在本机，不打分。',
                           style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         Row(
                           children: [
-                            OutlinedButton(
-                              onPressed: () {
+                            XgChoicePill(
+                              label: '对我有用',
+                              icon: Icons.thumb_up_alt_outlined,
+                              selected: true,
+                              onTap: () {
                                 setState(() => _feedbackGiven = true);
                                 widget.onFeedback(true);
                               },
-                              child: const Text('对我有用',
-                                  style: TextStyle(fontSize: XgTheme.fontBody)),
                             ),
                             const SizedBox(width: 8),
-                            TextButton(
-                              onPressed: () {
+                            XgChoicePill(
+                              label: '先不用',
+                              selected: false,
+                              onTap: () {
                                 setState(() => _feedbackGiven = true);
                                 widget.onFeedback(false);
                               },
-                              child: const Text('先不用',
-                                  style: TextStyle(fontSize: XgTheme.fontBody)),
                             ),
                           ],
                         ),
@@ -538,6 +546,10 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
               ),
             ],
           ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -736,18 +748,20 @@ class _BreathingViewState extends State<_BreathingView>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            OutlinedButton.icon(
+            XgButton(
+              label: widget.paused ? '继续' : '暂停',
+              icon: widget.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              variant: XgButtonVariant.tonal,
+              height: 44,
               onPressed: widget.onTogglePause,
-              icon: Icon(widget.paused ? Icons.play_arrow : Icons.pause,
-                  size: 16),
-              label: Text(widget.paused ? '继续' : '暂停',
-                  style: const TextStyle(fontSize: XgTheme.fontBody)),
             ),
             const SizedBox(width: 12),
-            TextButton.icon(
+            XgButton(
+              label: '重新开始',
+              icon: Icons.restart_alt,
+              variant: XgButtonVariant.ghost,
+              height: 44,
               onPressed: widget.onRestart,
-              icon: const Icon(Icons.restart_alt, size: 16),
-              label: const Text('重新开始', style: TextStyle(fontSize: XgTheme.fontBody)),
             ),
           ],
         ),

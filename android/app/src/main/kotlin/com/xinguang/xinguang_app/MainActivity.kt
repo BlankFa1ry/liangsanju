@@ -126,6 +126,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, audioChannel)
             .setMethodCallHandler { call, result ->
                 runCatching {
@@ -174,6 +175,7 @@ class MainActivity : FlutterActivity() {
                             val path = call.argument<String>("path").orEmpty()
                             transcribeVoice(path, result)
                         }
+
                         else -> result.notImplemented()
                     }
                 }.onFailure { e ->
@@ -365,22 +367,42 @@ class MainActivity : FlutterActivity() {
             return
         }
         asrExecutor.execute {
-            val text = runCatching { doTranscribe(f) }.getOrNull()
+            val text = runCatching { doTranscribe(f) }
+                .onFailure { android.util.Log.e("XgAsr", "transcribe failed: $path", it) }
+                .getOrNull()
             runOnUiThread { result.success(text) }
         }
     }
 
     private fun ensureAsrFile(assetName: String, target: File): File {
+        val assetPath = "flutter_assets/assets/models/asr/$assetName"
+        // 优先用 openFd 拿准确长度；资产被压缩时 openFd 会抛异常，退回 available() 估算。
         val expected = runCatching {
-            assets.openFd("flutter_assets/assets/models/asr/$assetName")
-                .use { it.length }
+            assets.openFd(assetPath).use { it.length }
+        }.getOrNull() ?: runCatching {
+            assets.open(assetPath).use { it.available().toLong() }
         }.getOrNull()
-        if (target.exists() && (expected == null || target.length() == expected)) {
+        if (target.exists() && expected != null && expected > 0 && target.length() == expected) {
             return target
         }
         target.parentFile?.mkdirs()
-        assets.open("flutter_assets/assets/models/asr/$assetName").use { input ->
-            target.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
+        val tmp = File(target.parentFile, target.name + ".tmp")
+        assets.open(assetPath).use { input ->
+            tmp.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
+        }
+        if (expected != null && expected > 0 && tmp.length() != expected) {
+            tmp.delete()
+            throw IllegalStateException("asr asset size mismatch: $assetName ${tmp.length()} != $expected")
+        }
+        if (tmp.length() <= 0L) {
+            tmp.delete()
+            throw IllegalStateException("asr asset empty: $assetName")
+        }
+        // 先写临时文件再替换，避免中途被杀留下半截模型导致以后每次都失败。
+        if (target.exists()) target.delete()
+        if (!tmp.renameTo(target)) {
+            tmp.copyTo(target, overwrite = true)
+            tmp.delete()
         }
         return target
     }
