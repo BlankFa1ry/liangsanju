@@ -29,6 +29,7 @@ class _StatsPageState extends State<StatsPage> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Consumer<AppState>(
       builder: (context, state, _) {
         if (state.loading) {
@@ -44,6 +45,7 @@ class _StatsPageState extends State<StatsPage> {
               title: '趋势',
               subtitle: '看看这些天的心情起伏',
               child: ListView(
+              physics: XgMotion.listPhysics,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 136),
               children: [
                 Row(
@@ -74,13 +76,18 @@ class _StatsPageState extends State<StatsPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                _SummaryRow(state: state),
+                XgEntrance(order: 0, child: _SummaryRow(state: state)),
                 if (_calendarMode) ...[
                   const SizedBox(height: 16),
-                  MoodCalendar(diaries: state.diaries),
+                  XgEntrance(
+                    order: 1,
+                    child: MoodCalendar(diaries: state.diaries),
+                  ),
                 ] else ...[
                   const SizedBox(height: 16),
-                  XgCard(
+                  XgEntrance(
+                    order: 1,
+                    child: XgCard(
                   margin: EdgeInsets.zero,
                   padding: EdgeInsets.zero,
                   child: Padding(
@@ -123,8 +130,12 @@ class _StatsPageState extends State<StatsPage> {
                     ),
                   ),
                 ),
+                  ),
                 const SizedBox(height: 16),
-                CircumplexChart(diaries: state.diaries),
+                XgEntrance(
+                  order: 2,
+                  child: CircumplexChart(diaries: state.diaries),
+                ),
                 const SizedBox(height: 16),
                 FutureBuilder<Map<int, int>>(
                   future: state.moodDistribution(),

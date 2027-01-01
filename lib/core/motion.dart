@@ -31,6 +31,10 @@ class XgMotion {
   static const Curve pressCurve = Cubic(0.34, 1.56, 0.64, 1);
   static const Curve entranceCurve = Cubic(0.22, 0.9, 0.3, 1);
 
+  /// 全站列表统一轻盈滑动：边界带回弹阻尼，但不做每项缩放/模糊，滚动只走光栅位移。
+  static const ScrollPhysics listPhysics =
+      BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
   /// 系统开启「减少动态效果」时收敛到极短过渡，而非完全静止。
   static Duration duration(BuildContext context, Duration value) =>
       MediaQuery.disableAnimationsOf(context)
@@ -103,31 +107,103 @@ class XgPageRoute<T> extends PageRouteBuilder<T> {
         );
 }
 
+/// 入场动效重播作用域：AppShell 每次选中某个 Tab 时把 epoch +1 并标记 active，
+/// 缓存页面里的 [XgEntrance] 会据此重新播放错峰入场，而不是只在首次建页时播一次。
+class XgEntranceScope extends InheritedWidget {
+  final int epoch;
+  final bool active;
+
+  const XgEntranceScope({
+    super.key,
+    required this.epoch,
+    required this.active,
+    required super.child,
+  });
+
+  static XgEntranceScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<XgEntranceScope>();
+
+  @override
+  bool updateShouldNotify(XgEntranceScope oldWidget) =>
+      epoch != oldWidget.epoch || active != oldWidget.active;
+}
+
 /// 错落入场：内容淡入并轻微上浮，可给 [order] 制造依次浮现的节奏。
-class XgEntrance extends StatelessWidget {
+/// 放在 [XgEntranceScope] 内时，每次切换到所属 Tab 都会重新播放。
+class XgEntrance extends StatefulWidget {
   final Widget child;
   final int order;
 
   const XgEntrance({super.key, required this.child, this.order = 0});
 
   @override
-  Widget build(BuildContext context) {
+  State<XgEntrance> createState() => _XgEntranceState();
+}
+
+class _XgEntranceState extends State<XgEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this);
+  int? _epoch;
+  bool _played = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = XgEntranceScope.maybeOf(context);
+    if (scope == null) {
+      if (!_played) {
+        _played = true;
+        _play();
+      }
+      return;
+    }
+    if (!scope.active) return;
+    if (!_played || _epoch != scope.epoch) {
+      _epoch = scope.epoch;
+      _played = true;
+      _play();
+    }
+  }
+
+  void _play() {
     final base = XgMotion.duration(context, XgMotion.entrance);
     final stagger = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : Duration(milliseconds: order * 160);
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: base + stagger,
-      curve: XgMotion.entranceCurve,
-      builder: (context, t, child) => Opacity(
-        opacity: t.clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(0, (1 - t) * 16),
-          child: child,
-        ),
-      ),
-      child: child,
+        : Duration(milliseconds: widget.order * 160);
+    _c.duration = base + stagger;
+    _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (context, child) {
+        final t =
+            XgMotion.entranceCurve.transform(_c.value).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, (1 - t) * 16),
+            child: child,
+          ),
+        );
+      },
     );
   }
+}
+
+/// 全应用统一滚动行为：所有页面默认带轻盈回弹阻尼。
+class XgScrollBehavior extends MaterialScrollBehavior {
+  const XgScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => XgMotion.listPhysics;
 }

@@ -4,7 +4,9 @@ import '../../core/emotion_model.dart';
 import '../../core/emotion_scale.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import 'xg_reactive.dart';
 
+import 'xg_toast.dart';
 /// 一次性情绪录入（V3）：
 /// 1. 四个大方向本身可直接点选，点一下即换算出 Russell 二维坐标；
 /// 2. 再按需补选更贴近此刻的白话词，坐标随之细化，无需回答额外问题；
@@ -96,9 +98,7 @@ class EmotionPicker extends StatelessWidget {
       next.remove(def.key);
     } else {
       if (next.length >= 6) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('最多选 6 个词，先点掉一个再选吧')),
-        );
+        showXgToast(context, '最多选 6 个词，先点掉一个再选吧', error: true);
         return;
       }
       next.add(def.key);
@@ -215,11 +215,18 @@ class EmotionPicker extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final def in EmotionCatalog.inMacro(group.key))
-                _EmotionChip(
-                  def: def,
-                  selected: selected.contains(def.key),
-                  onTap: () => _toggleEmotion(context, def),
+              for (var i = 0; i < EmotionCatalog.inMacro(group.key).length; i++)
+                XgPopIn(
+                  key: ValueKey<String>(
+                      'emotion-${EmotionCatalog.inMacro(group.key)[i].key}'),
+                  index: orderedMacros.indexOf(group) * 4 + i,
+                  child: _EmotionChip(
+                    def: EmotionCatalog.inMacro(group.key)[i],
+                    selected: selected.contains(
+                        EmotionCatalog.inMacro(group.key)[i].key),
+                    onTap: () =>
+                        _toggleEmotion(context, EmotionCatalog.inMacro(group.key)[i]),
+                  ),
                 ),
             ],
           ),
@@ -424,17 +431,28 @@ class _EmotionChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedScale(
-              scale: selected ? 1.15 : 1.0,
-              duration: XgMotion.duration(context, XgMotion.fast),
-              curve: XgMotion.standard,
-              child: Icon(
-                selected ? Icons.check_circle : Icons.circle_outlined,
-                size: 13,
-                color: selected ? def.color : XgTheme.textSub,
+            SizedBox(
+              width: 26,
+              height: 26,
+              child: XgRippleBurst(
+                trigger: selected ? 1 : 0,
+                color: def.color,
+                dimension: 26,
+                child: Center(
+                  child: AnimatedScale(
+                    scale: selected ? 1.08 : 1.0,
+                    duration: XgMotion.duration(context, XgMotion.fast),
+                    curve: XgMotion.popCurve,
+                    child: Icon(
+                      selected ? Icons.star_rounded : Icons.circle_outlined,
+                      size: 14,
+                      color: selected ? def.color : XgTheme.textSub,
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 3),
             Text(
               def.label,
               style: TextStyle(

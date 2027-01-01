@@ -29,14 +29,18 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final sections = SettingsSection.values;
     return XgPage(
       title: '设置',
       subtitle: '把两三句调成你舒服的样子',
       child: ListView(
+        physics: XgMotion.listPhysics,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 136),
         children: [
-          XgCard(
+          XgEntrance(
+            order: 0,
+            child: XgCard(
             margin: EdgeInsets.zero,
             padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
             hero: true,
@@ -83,26 +87,39 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
           ),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: _buildTile(context, sections[1], _icons[1])),
+              Expanded(
+                  child: XgEntrance(
+                      order: 1,
+                      child: _buildTile(context, sections[1], _icons[1]))),
               const SizedBox(width: 12),
-              Expanded(child: _buildTile(context, sections[2], _icons[2])),
+              Expanded(
+                  child: XgEntrance(
+                      order: 2,
+                      child: _buildTile(context, sections[2], _icons[2]))),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: _buildTile(context, sections[3], _icons[3])),
+              Expanded(
+                  child: XgEntrance(
+                      order: 3,
+                      child: _buildTile(context, sections[3], _icons[3]))),
               const SizedBox(width: 12),
-              Expanded(child: _buildTile(context, sections[4], _icons[4])),
+              Expanded(
+                  child: XgEntrance(
+                      order: 4,
+                      child: _buildTile(context, sections[4], _icons[4]))),
             ],
           ),
           const SizedBox(height: 20),
           Center(
             child: Text(
-              '两三句 V1.1.0 · 本地优先 · 无账号无云端 · MIT 开源',
+              '两三句 V1.1.1 · 本地优先 · 无账号无云端 · MIT 开源',
               style: TextStyle(
                 fontSize: XgTheme.fontLabel,
                 height: 1.6,

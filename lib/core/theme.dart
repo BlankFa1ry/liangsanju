@@ -151,35 +151,92 @@ class XgTheme {
 
   static bool get isDark => current.dark;
 
-  /// 晨雾流光背景四段色（浅色）：青绿 → 雾青白 → 近白 → 淡天蓝。
-  static List<Color> get backdropColors => current.dark
-      ? [
-          Color.lerp(current.background, current.primary, 0.06)!,
-          current.background,
-          Color.lerp(current.background, current.surface, 0.28)!,
-          current.background,
-        ]
-      : const [
+  /// 晨雾流光背景四段色（浅色）：每套浅色主题各自拥有完整晨雾，而非只换强调色。
+  static List<Color> get backdropColors {
+    if (current.dark) {
+      return [
+        Color.lerp(current.background, current.primary, 0.06)!,
+        current.background,
+        Color.lerp(current.background, current.surface, 0.28)!,
+        current.background,
+      ];
+    }
+    switch (current.key) {
+      case 'apricot':
+        return const [
+          Color(0xFFFBE3D3),
+          Color(0xFFFDEFE5),
+          Color(0xFFFFFAF6),
+          Color(0xFFF7E7DB),
+        ];
+      case 'mist':
+        return const [
+          Color(0xFFD6E7F6),
+          Color(0xFFE6F1FA),
+          Color(0xFFF5FAFE),
+          Color(0xFFE1EDF8),
+        ];
+      default:
+        return const [
           Color(0xFFD6F2EA),
           Color(0xFFE9F8F4),
           Color(0xFFF5FBFA),
           Color(0xFFE8F4FA),
         ];
+    }
+  }
 
-  /// 四角晨雾光晕：青绿 / 天蓝 / 暖黄 / 淡紫。
-  static Color get haloMint => current.dark
-      ? current.primary.withValues(alpha: 0.20)
-      : const Color(0x9450D6BA);
-  static Color get haloSky => current.dark
-      ? current.primary.withValues(alpha: 0.14)
-      : const Color(0x5C74C8F6);
-  static Color get haloSun => current.dark
-      ? current.warning.withValues(alpha: 0.12)
-      : const Color(0x57FFDE8C);
-  static Color get haloLilac => current.dark
-      ? Color.lerp(current.primary, current.moodColors[1], 0.5)!
-          .withValues(alpha: 0.14)
-      : const Color(0x47A098F2);
+  /// 四角晨雾光晕：随主题整体变化（青绿系 / 暖杏系 / 暮蓝系）。
+  static Color get haloMint {
+    if (current.dark) return current.primary.withValues(alpha: 0.20);
+    switch (current.key) {
+      case 'apricot':
+        return const Color(0x94F0A984);
+      case 'mist':
+        return const Color(0x9474B8F0);
+      default:
+        return const Color(0x9450D6BA);
+    }
+  }
+
+  static Color get haloSky {
+    if (current.dark) return current.primary.withValues(alpha: 0.14);
+    switch (current.key) {
+      case 'apricot':
+        return const Color(0x5CF7C28F);
+      case 'mist':
+        return const Color(0x6697C9F8);
+      default:
+        return const Color(0x5C74C8F6);
+    }
+  }
+
+  static Color get haloSun {
+    if (current.dark) return current.warning.withValues(alpha: 0.12);
+    switch (current.key) {
+      case 'apricot':
+        return const Color(0x5CFFD9A3);
+      case 'mist':
+        return const Color(0x4D9FBBFF);
+      default:
+        return const Color(0x57FFDE8C);
+    }
+  }
+
+  static Color get haloLilac {
+    if (current.dark) {
+      return Color.lerp(current.primary, current.moodColors[1], 0.5)!
+          .withValues(alpha: 0.14);
+    }
+    switch (current.key) {
+      case 'apricot':
+        return const Color(0x47E9A9A2);
+      case 'mist':
+        return const Color(0x47B3A6F0);
+      default:
+        return const Color(0x47A098F2);
+    }
+  }
 
   /// 玻璃内容卡（L1）：52% 白 + 顶部内高光 + 1px 白边。
   static Color get cardFill => current.dark
@@ -192,19 +249,31 @@ class XgTheme {
       ? current.textMain.withValues(alpha: 0.10)
       : const Color(0xD1FFFFFF);
 
-  /// 主卡（通栏/重点卡）玻璃渐变与高光边。
-  static List<Color> get heroGradient => current.dark
-      ? [
-          current.primarySoft.withValues(alpha: 0.86),
-          current.surface.withValues(alpha: 0.72),
-          Color.lerp(current.surface, current.primarySoft, 0.35)!
-              .withValues(alpha: 0.82),
-        ]
-      : const [
-          Color(0xD6CBF1E7),
-          Color(0x94FFFFFF),
-          Color(0xCCDDF3FA),
-        ];
+  /// 主卡（通栏/重点卡）玻璃渐变与高光边：浅色主题随各自色系变化。
+  static List<Color> get heroGradient {
+    if (current.dark) {
+      return [
+        current.primarySoft.withValues(alpha: 0.86),
+        current.surface.withValues(alpha: 0.72),
+        Color.lerp(current.surface, current.primarySoft, 0.35)!
+            .withValues(alpha: 0.82),
+      ];
+    }
+    if (current.key == 'sage') {
+      return const [
+        Color(0xD6CBF1E7),
+        Color(0x94FFFFFF),
+        Color(0xCCDDF3FA),
+      ];
+    }
+    final tail = backdropColors.last;
+    return [
+      Color.lerp(current.surface, current.primarySoft, 0.92)!
+          .withValues(alpha: 0.88),
+      current.surface.withValues(alpha: 0.58),
+      Color.lerp(current.surface, tail, 0.72)!.withValues(alpha: 0.84),
+    ];
+  }
   static Color get heroBorder => current.dark
       ? current.textMain.withValues(alpha: 0.14)
       : const Color(0xEBFFFFFF);
@@ -217,18 +286,18 @@ class XgTheme {
   static Color get cardBorder =>
       current.dark ? divider : const Color(0xD1FFFFFF);
 
-  /// 屏内玻璃胶囊底与描边（L3 底栏：55% 白 + 白边）。
+  /// 屏内玻璃胶囊底与描边（L3 底栏）：无实时模糊，用高白度半透明玻璃保证通透与可读。
   static Color get glass => current.dark
-      ? surface.withValues(alpha: 0.82)
-      : const Color(0x8CFFFFFF);
+      ? surface.withValues(alpha: 0.88)
+      : const Color(0xD9FFFFFF);
   static Color get glassBorder => current.dark
       ? textMain.withValues(alpha: 0.10)
       : const Color(0xE0FFFFFF);
 
-  /// 弹层 / 底部抽屉（L2）：86% 雾白底。
+  /// 弹层 / 底部抽屉（L2）：随主题的 90% 雾白底（不再写死青绿）。
   static Color get sheetBg => current.dark
       ? surface.withValues(alpha: 0.94)
-      : const Color(0xDCF4FCF9);
+      : Color.lerp(background, surface, 0.74)!.withValues(alpha: 0.92);
   static Color get sheetBorder => current.dark
       ? textMain.withValues(alpha: 0.10)
       : const Color(0xE6FFFFFF);
@@ -241,21 +310,45 @@ class XgTheme {
   static Color get inputFill =>
       current.dark ? surface.withValues(alpha: 0.70) : const Color(0x8CFFFFFF);
 
-  /// 主按钮青绿渐变。
-  static List<Color> get primaryGradient => current.dark
-      ? [current.primary, Color.lerp(current.primary, surface, 0.28)!]
-      : const [Color(0xFF229684), Color(0xFF157565)];
+  /// 主按钮渐变：晨雾流光保留定版青绿，其余浅色主题随主色派生。
+  static List<Color> get primaryGradient {
+    if (current.dark) {
+      return [current.primary, Color.lerp(current.primary, surface, 0.28)!];
+    }
+    if (current.key == 'sage') {
+      return const [Color(0xFF229684), Color(0xFF157565)];
+    }
+    return [
+      Color.lerp(current.primary, Colors.white, 0.12)!,
+      Color.lerp(current.primary, Colors.black, 0.12)!,
+    ];
+  }
 
-  /// 呼吸球玻璃球体。
-  static List<Color> get breathGradient => current.dark
-      ? [current.primary.withValues(alpha: 0.34), current.primarySoft]
-      : const [Color(0xD9EAFBF5), Color(0x99C9F0E4)];
+  /// 呼吸球玻璃球体：随主题色系变化。
+  static List<Color> get breathGradient {
+    if (current.dark) {
+      return [current.primary.withValues(alpha: 0.34), current.primarySoft];
+    }
+    if (current.key == 'sage') {
+      return const [Color(0xD9EAFBF5), Color(0x99C9F0E4)];
+    }
+    return [
+      Color.lerp(current.primarySoft, Colors.white, 0.30)!.withValues(alpha: 0.90),
+      current.primarySoft.withValues(alpha: 0.56),
+    ];
+  }
 
-  /// 图标瓦片五组低饱和色（前：底；后：前景）。
+  /// 图标瓦片五组低饱和色（前：底；后：前景）；第一组跟随主题主色。
   static Color get tileMintBg => current.dark
       ? current.primarySoft
-      : const Color(0xFFD6F2E9);
-  static Color get tileMintFg => current.dark ? current.primary : const Color(0xFF1F8A78);
+      : (current.key == 'sage'
+          ? const Color(0xFFD6F2E9)
+          : Color.lerp(current.primarySoft, current.surface, 0.20)!);
+  static Color get tileMintFg => current.dark
+      ? current.primary
+      : (current.key == 'sage'
+          ? const Color(0xFF1F8A78)
+          : Color.lerp(current.primary, Colors.black, 0.04)!);
   static Color get tileLemonBg => current.dark
       ? current.warning.withValues(alpha: 0.20)
       : const Color(0xFFFFF3C4);
@@ -308,12 +401,30 @@ class XgTheme {
   static Color get highlightBg =>
       warning.withValues(alpha: current.dark ? 0.26 : 0.20);
 
-  /// 纸感固定色：分享卡与「给医生看的一页纸」固定米白纸面。
-  static const Color paperBg = Color(0xFFFAF7F2);
-  static const Color paperInk = Color(0xFF2F3A38);
-  static const Color paperSub = Color(0xFF5C6B66);
-  static const Color paperLine = Color(0xFFEDE8E0);
-  static const Color paperBrand = Color(0xFF3F7568);
+  /// 纸感固定色：分享卡与「给医生看的一页纸」统一为晨雾冷白纸面，不再用米黄。
+  /// 纸感色随主题整套变化：晨雾流光保留冷白纸面，其它浅色主题带各自纸底，
+  /// 深色主题用深纸面，避免切到墨夜静后打开「给医生看的一页纸 / 分享卡」刺眼。
+  static Color get paperBg {
+    if (current.dark) {
+      return Color.lerp(current.background, current.surface, 0.55)!;
+    }
+    if (current.key == 'sage') {
+      return const Color(0xFFF7FCFA);
+    }
+    return Color.lerp(const Color(0xFFF7FCFA), current.surface, 0.55)!;
+  }
+  static Color get paperInk => current.textMain;
+  static Color get paperSub => current.textSub;
+  static Color get paperLine => current.dark
+      ? divider
+      : Color.lerp(current.divider, current.primarySoft, 0.35)!;
+  static Color get paperBrand => current.primary;
+
+  /// N4 应用图标同源品牌色：深墨绿底 + 米白日记本 + 金色四角星。
+  static const Color brandSeal = Color(0xFF1B463C);
+  static const Color brandSealDeep = Color(0xFF10332C);
+  static const Color brandCream = Color(0xFFF7ECD7);
+  static const Color brandGold = Color(0xFFD9B36A);
 
   static Color get unrecordedBg =>
       current.dark ? surface.withValues(alpha: 0.55) : const Color(0x70FFFFFF);

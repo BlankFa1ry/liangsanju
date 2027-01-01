@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../providers.dart';
 
+import 'xg_toast.dart';
 /// 心语收藏夹（V3.2）：回看收藏的温柔句子，可设为桌面组件与今日主屏固定句。
 Future<void> showFavoritesSheet(BuildContext context) =>
     showModalBottomSheet<void>(
@@ -252,10 +253,7 @@ class FavoritesSheet extends StatelessWidget {
                     onPressed: () async {
                       await state.nextQuote();
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('已换一句，点主屏星标即可收藏')),
-                        );
+                        showXgToast(context, '已换一句，点主屏星标即可收藏');
                       }
                     },
                     icon: const Icon(Icons.refresh, size: 16),

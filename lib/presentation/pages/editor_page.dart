@@ -23,6 +23,7 @@ import '../widgets/xg_button.dart';
 import '../widgets/xg_page.dart';
 import '../widgets/xg_ripple_reveal.dart';
 
+import '../widgets/xg_toast.dart';
 /// 日记编辑页（V1.0.1「先写，后浮现」，V1.0.2 明确触发机制）：
 /// - 初始只有日期、白色大留白写作卡、录音按钮和「写完了」，不再一进来就铺一片情绪控件；
 /// - 触发情绪浮现有两条明确路径：① 正文满 4 个字后停笔 1 秒自动触发；
@@ -244,7 +245,7 @@ class _EditorPageState extends State<EditorPage> {
 
   void _snack(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    showXgToast(context, msg);
   }
 
   Future<void> _toggleRecord() async {
@@ -608,6 +609,7 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final isEdit = widget.diary != null;
     return Scaffold(
       backgroundColor: XgTheme.background,
@@ -726,8 +728,10 @@ class _EditorPageState extends State<EditorPage> {
                 child: XgButton(
                   key: const ValueKey<String>('editor-finish-btn'),
                   label: _saving ? '保存中…' : (_revealEmotions ? '保存' : '写完了'),
+                  variant: XgButtonVariant.tonal,
+                  icon: _revealEmotions ? Icons.check_rounded : Icons.edit_outlined,
                   expand: true,
-                  height: 52,
+                  height: 48,
                   onPressed: _saving ? null : _finishTap,
                 ),
               ),

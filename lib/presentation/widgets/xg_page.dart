@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion.dart';
@@ -219,8 +217,9 @@ class XgIconButton extends StatelessWidget {
   }
 }
 
-/// 统一玻璃卡片（V1.1 晨雾流光）：
-/// 52% 白 + backdrop blur(18) + 1px 高光白边 + 顶部内高光 + 柔影；26 圆角。
+/// 统一玻璃卡片（V1.1.1 晨雾流光 · 轻量玻璃）：
+/// 52% 白 + 1px 高光白边 + 柔影 + 26 圆角；不再对每张卡做实时 BackdropFilter——
+/// 背景只是柔和渐变，实时模糊几乎无视觉收益，却会在列表快速滚动时拖垮 GPU 并闪白。
 /// 需要点击时内部用透明 Material + InkWell，水波仍在玻璃卡内。
 class XgCard extends StatelessWidget {
   final Widget child;
@@ -230,7 +229,6 @@ class XgCard extends StatelessWidget {
   final double radius;
   final VoidCallback? onTap;
   final bool hero;
-  final bool blur;
 
   const XgCard({
     super.key,
@@ -241,7 +239,6 @@ class XgCard extends StatelessWidget {
     this.radius = XgTheme.radiusCard,
     this.onTap,
     this.hero = false,
-    this.blur = true,
   });
 
   @override
@@ -277,15 +274,6 @@ class XgCard extends StatelessWidget {
             : Padding(padding: padding, child: child),
       ),
     );
-    final glass = ClipRRect(
-      borderRadius: border,
-      child: blur
-          ? BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: body,
-            )
-          : body,
-    );
     return Padding(
       padding: margin,
       child: DecoratedBox(
@@ -294,12 +282,12 @@ class XgCard extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: XgTheme.cardShadow,
-              blurRadius: 26,
-              offset: const Offset(0, 10),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: RepaintBoundary(child: glass),
+        child: ClipRRect(borderRadius: border, child: body),
       ),
     );
   }
@@ -390,7 +378,8 @@ class XgChoicePill extends StatelessWidget {
   }
 }
 
-/// 屏内悬浮玻璃胶囊（L3）：blur 24 + 55% 白底 + 高光描边，四周始终留边。
+/// 屏内悬浮玻璃胶囊（L3）：高白度半透明玻璃 + 高光描边，四周始终留边。
+/// 不做实时模糊，滚动时由 GPU 友好地直接合成，避免白闪与掉帧。
 class XgGlassPanel extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
@@ -419,17 +408,14 @@ class XgGlassPanel extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: border,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              color: XgTheme.glass,
-              borderRadius: border,
-              border: Border.all(color: XgTheme.glassBorder, width: 1),
-            ),
-            child: child,
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            color: XgTheme.glass,
+            borderRadius: border,
+            border: Border.all(color: XgTheme.glassBorder, width: 1),
           ),
+          child: child,
         ),
       ),
     );

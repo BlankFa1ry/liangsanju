@@ -5,6 +5,7 @@ import '../../core/quote_selector.dart';
 import '../../core/theme.dart';
 import '../providers.dart';
 
+import 'xg_toast.dart';
 /// 把笔记里的一句话设为「我的心语」（V3.4）。
 /// - 自动从正文提取候选短句，用户也可直接改写；
 /// - 保存后进入「今日心语」与桌面组件的随机池，偶尔自己翻到，给自己一个惊喜。
@@ -76,11 +77,7 @@ class _PersonalQuoteSheetState extends State<PersonalQuoteSheet> {
       );
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('已存为我的心语，它会悄悄出现在今日心语与桌面组件里'),
-        ),
-      );
+      showXgToast(context, '已存为我的心语，它会悄悄出现在今日心语与桌面组件里');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -91,9 +88,7 @@ class _PersonalQuoteSheetState extends State<PersonalQuoteSheet> {
     await state.removePersonalQuoteForDiary(widget.diaryId);
     if (!mounted) return;
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已取消这篇笔记的心语')),
-    );
+    showXgToast(context, '已取消这篇笔记的心语', error: true);
   }
 
   @override

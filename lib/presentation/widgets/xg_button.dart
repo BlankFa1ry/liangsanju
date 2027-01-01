@@ -41,16 +41,15 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
     vsync: this,
     duration: XgMotion.press,
   );
-  late final AnimationController _glow = AnimationController(
+  late final AnimationController _halo = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 280),
+    duration: const Duration(milliseconds: 360),
   );
-  Offset? _glowAt;
 
   @override
   void dispose() {
+    _halo.dispose();
     _lift.dispose();
-    _glow.dispose();
     super.dispose();
   }
 
@@ -58,9 +57,8 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
 
   void _onTapDown(TapDownDetails d) {
     if (!_enabled || XgMotion.reduced(context)) return;
-    _glowAt = d.localPosition;
+    // 只保留整颗按钮的轻压缩放，不再画局部指尖光斑（局部亮块像没铺满的波浪）。
     _lift.animateTo(1, duration: XgMotion.press, curve: XgMotion.standard);
-    _glow.forward(from: 0);
   }
 
   void _release() {
@@ -72,6 +70,10 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
 
   void _onTapUp(TapUpDetails d) {
     _release();
+    // 定版动效「06 按钮按压回弹」：松手时一圈很淡的光晕向外散开。
+    if (_enabled && !XgMotion.reduced(context)) {
+      _halo.forward(from: 0);
+    }
     widget.onPressed?.call();
   }
 
@@ -80,26 +82,22 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
     final enabled = _enabled;
     final Color bg;
     final Color fg;
-    final Color glowColor;
     List<Color>? gradient;
     Color? borderColor;
     switch (widget.variant) {
       case XgButtonVariant.primary:
         bg = XgTheme.primary;
         fg = XgTheme.onPrimary;
-        glowColor = fg;
         gradient = XgTheme.primaryGradient;
         break;
       case XgButtonVariant.tonal:
         bg = XgTheme.primarySoft;
         fg = XgTheme.primary;
-        glowColor = fg;
         borderColor = XgTheme.cardStroke;
         break;
       case XgButtonVariant.ghost:
         bg = XgTheme.chipBg;
         fg = XgTheme.primary;
-        glowColor = fg;
         borderColor = XgTheme.cardStroke;
         break;
     }
@@ -149,32 +147,53 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
             height: widget.height,
             width: widget.expand ? double.infinity : null,
             child: AnimatedBuilder(
-              animation: Listenable.merge([_lift, _glow]),
+              animation: _lift,
               builder: (context, _) {
                 final lift = _lift.value.clamp(0.0, 1.0);
                 final scale = 1 - 0.03 * lift;
-                return Transform.scale(
-                  scale: scale,
-                  child: CustomPaint(
-                    painter: _XgButtonPainter(
-                      bg: bg,
-                      gradient: gradient,
-                      borderColor: borderColor,
-                      radius: widget.radius,
-                      glowAt: _glowAt,
-                      glowT: _glow.value,
-                      glowColor: glowColor,
-                      glowEnabled: widget.variant != XgButtonVariant.ghost,
-                    ),
-                    child: SizedBox(
-                      height: widget.height,
-                      width: widget.expand ? double.infinity : null,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Center(child: content),
-                      ),
+                final body = CustomPaint(
+                  painter: _XgButtonPainter(
+                    bg: bg,
+                    gradient: gradient,
+                    borderColor: borderColor,
+                    radius: widget.radius,
+                    topHighlight: fg,
+                  ),
+                  child: SizedBox(
+                    height: widget.height,
+                    width: widget.expand ? double.infinity : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Center(child: content),
                     ),
                   ),
+                );
+                return Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedBuilder(
+                      animation: _halo,
+                      builder: (context, _) {
+                        final p = _halo.value;
+                        if (p <= 0 || p >= 1) {
+                          return const SizedBox.shrink();
+                        }
+                        return Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: _ButtonHaloPainter(
+                                progress: p,
+                                radius: widget.radius,
+                                color: fg,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    Transform.scale(scale: scale, child: body),
+                  ],
                 );
               },
             ),
@@ -185,25 +204,53 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
   }
 }
 
+class _ButtonHaloPainter extends CustomPainter {
+  final double progress;
+  final double radius;
+  final Color color;
+
+  const _ButtonHaloPainter({
+    required this.progress,
+    required this.radius,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final e = Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
+    final inflate = 2 + 7 * e;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.inflate(inflate),
+      Radius.circular(radius),
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = color.withValues(alpha: (1 - e) * 0.26),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ButtonHaloPainter old) =>
+      old.progress != progress || old.color != color;
+}
+
 class _XgButtonPainter extends CustomPainter {
   final Color bg;
   final List<Color>? gradient;
   final Color? borderColor;
   final double radius;
-  final Offset? glowAt;
-  final double glowT;
-  final Color glowColor;
-  final bool glowEnabled;
+  final Color topHighlight;
 
   const _XgButtonPainter({
     required this.bg,
     this.gradient,
     this.borderColor,
     required this.radius,
-    required this.glowAt,
-    required this.glowT,
-    required this.glowColor,
-    required this.glowEnabled,
+    required this.topHighlight,
   });
 
   @override
@@ -233,8 +280,8 @@ class _XgButtonPainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              glowColor.withValues(alpha: 0.20),
-              glowColor.withValues(alpha: 0),
+              topHighlight.withValues(alpha: 0.20),
+              topHighlight.withValues(alpha: 0),
             ],
           ).createShader(rect),
       );
@@ -251,31 +298,9 @@ class _XgButtonPainter extends CustomPainter {
         );
       }
     }
-
-    // 凝光：指尖柔光在按钮内扩散，克制、不抢眼。
-    if (glowEnabled && glowAt != null && glowT > 0 && glowT < 1) {
-      canvas.save();
-      canvas.clipRRect(body);
-      final r = size.longestSide *
-          (0.18 + 0.85 * Curves.easeOutCubic.transform(glowT));
-      final a = (1 - glowT) * 0.14;
-      for (final k in const [1.0, 0.72, 0.44]) {
-        canvas.drawCircle(
-          glowAt!,
-          r * k,
-          Paint()..color = glowColor.withValues(alpha: a * (1.6 - k)),
-        );
-      }
-      canvas.restore();
-    }
   }
 
   @override
   bool shouldRepaint(covariant _XgButtonPainter old) =>
-      old.bg != bg ||
-      old.gradient != gradient ||
-      old.borderColor != borderColor ||
-      old.glowT != glowT ||
-      old.glowAt != glowAt ||
-      old.radius != radius;
+      old.bg != bg || old.gradient != gradient || old.borderColor != borderColor;
 }

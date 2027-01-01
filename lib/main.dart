@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/constants.dart';
+import 'core/motion.dart';
 import 'core/theme.dart';
 import 'data/locale_service.dart';
 import 'data/secure_config.dart';
@@ -38,6 +39,7 @@ class XingGuangApp extends StatelessWidget {
       title: XgConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: XgTheme.light,
+      scrollBehavior: const XgScrollBehavior(),
       locale: locale,
       supportedLocales: LocaleService.supported,
       // 必须注册中文 Material/Widgets/Cupertino 本地化委托：

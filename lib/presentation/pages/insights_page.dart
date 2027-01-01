@@ -16,11 +16,10 @@ import '../widgets/xg_page.dart';
 import '../widgets/emotion_lesson_sheet.dart';
 import 'phase_profile_page.dart';
 
-/// 洞察页（V1.0.2 整理版）：
-/// 统一用 XgCard 白色大圆角卡，按三个清晰分区自上而下：
-/// ① 读懂自己：这一阶段的你 + 场景与情绪；
-/// ② 每周回顾：情绪周报入口 + 按周回看的周报与逐篇解读；
-/// ③ 带去求助：给医生看的一页纸（低频工具，收在页尾不抢视线）。
+import '../widgets/xg_toast.dart';
+/// 洞察页（V1.1.1 整理版）：
+/// 自上而下：① 一分钟小课（置顶入口）→ ② 读懂自己：这一阶段的你 + 场景与情绪
+/// → ③ 每周回顾：情绪周报 → ④ 按周回看 → ⑤ 带去求助（收在页尾）。
 /// 功能、数据来源和内部逻辑与之前完全一致。
 class InsightsPage extends StatefulWidget {
   const InsightsPage({super.key});
@@ -107,9 +106,7 @@ class _InsightsPageState extends State<InsightsPage> {
     if (ok != true || !context.mounted) return;
     await state.deleteWeeklyReport(report.id);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('周报已删除')),
-      );
+      showXgToast(context, '周报已删除');
     }
   }
 
@@ -166,9 +163,7 @@ class _InsightsPageState extends State<InsightsPage> {
         dialogOpen = false;
       }
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('周报已生成：${report.summary}')),
-      );
+      showXgToast(context, '周报已生成：${report.summary}');
     } finally {
       if (context.mounted && dialogOpen) Navigator.pop(context);
       if (mounted) setState(() => _generating = false);
@@ -177,6 +172,7 @@ class _InsightsPageState extends State<InsightsPage> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Consumer<AppState>(
       builder: (context, state, _) {
         if (state.loading) {
@@ -190,121 +186,213 @@ class _InsightsPageState extends State<InsightsPage> {
           title: '洞察',
           subtitle: '慢慢看懂自己的情绪线索',
           child: ListView(
+            physics: XgMotion.listPhysics,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 136),
             children: [
-              const _SectionLabel(icon: Icons.explore_outlined, text: '读懂自己'),
-              const SizedBox(height: 10),
-              // V3.8.1：不新增底部 Tab，从洞察页顶部进入「这一阶段的你」二级页。
-              _PhaseEntryCard(
-                summary: profile.summary,
-                diaryCount: profile.diaryCount,
-                isMature: profile.isMature,
-                rangeLabel: profile.rangeLabel,
-                onOpen: () => Navigator.push<void>(
-                  context,
-                  XgPageRoute(builder: (_) => const PhaseProfilePage()),
-                ),
-              ),
-              const SizedBox(height: 12),
-              CooccurrenceCard(
-                items: SelfUnderstanding.coOccurrences(state.diaries),
-                onOpenLesson: () => showEmotionLessonSheet(
-                  context,
+              XgEntrance(
+                order: 0,
+                child: _LessonEntryCard(
                   lessons: SelfUnderstanding.lessons(state.diaries),
                 ),
               ),
-              const SizedBox(height: 16),
-              const _SectionLabel(icon: Icons.event_note_outlined, text: '每周回顾'),
-              const SizedBox(height: 8),
-              XgCard(
-                margin: EdgeInsets.zero,
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: XgTheme.primarySoft,
-                            borderRadius:
-                                BorderRadius.circular(XgTheme.radiusSmall),
-                          ),
-                          child: Icon(Icons.summarize_outlined,
-                              size: 18, color: XgTheme.primary),
-                        ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Text(
-                            '情绪周报',
-                            style: TextStyle(
-                                fontSize: XgTheme.fontSectionTitle,
-                                fontWeight: FontWeight.w700,
-                                color: XgTheme.textMain),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        XgButton(
-                          label: _generating ? '正在生成…' : '生成本周总结',
-                          variant: XgButtonVariant.tonal,
-                          height: 40,
-                          onPressed: _generating
-                              ? null
-                              : () => _generateReport(context, state),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '本周指周一至周日（${_currentWeekRange()}），'
-                      '按本地统计篇数与均分；只有授权后才把摘要发给自配接口润色，'
-                      '不授权则绝不联网。同一周重复生成会覆盖旧版。',
-                      style: TextStyle(
-                          fontSize: XgTheme.fontLabel,
-                          height: 1.5,
-                          color: XgTheme.textSub),
-                    ),
-                  ],
+              const SizedBox(height: 14),
+              const XgEntrance(
+                order: 1,
+                child: _SectionLabel(icon: Icons.explore_outlined, text: '读懂自己'),
+              ),
+              const SizedBox(height: 10),
+              // V3.8.1：不新增底部 Tab，从洞察页顶部进入「这一阶段的你」二级页。
+              XgEntrance(
+                order: 2,
+                child: _PhaseEntryCard(
+                  summary: profile.summary,
+                  diaryCount: profile.diaryCount,
+                  isMature: profile.isMature,
+                  rangeLabel: profile.rangeLabel,
+                  onOpen: () => Navigator.push<void>(
+                    context,
+                    XgPageRoute(builder: (_) => const PhaseProfilePage()),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              XgEntrance(
+                order: 3,
+                child: CooccurrenceCard(
+                  items: SelfUnderstanding.coOccurrences(state.diaries),
                 ),
               ),
               const SizedBox(height: 16),
-              const _SectionLabel(icon: Icons.date_range_outlined, text: '按周回看'),
+              const XgEntrance(
+                order: 4,
+                child: _SectionLabel(
+                    icon: Icons.event_note_outlined, text: '每周回顾'),
+              ),
+              const SizedBox(height: 8),
+              XgEntrance(
+                order: 4,
+                child: XgCard(
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: XgTheme.primarySoft,
+                              borderRadius:
+                                  BorderRadius.circular(XgTheme.radiusSmall),
+                            ),
+                            child: Icon(Icons.summarize_outlined,
+                                size: 18, color: XgTheme.primary),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              '情绪周报',
+                              style: TextStyle(
+                                  fontSize: XgTheme.fontSectionTitle,
+                                  fontWeight: FontWeight.w700,
+                                  color: XgTheme.textMain),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          XgButton(
+                            label: _generating ? '正在生成…' : '生成本周总结',
+                            variant: XgButtonVariant.tonal,
+                            height: 40,
+                            onPressed: _generating
+                                ? null
+                                : () => _generateReport(context, state),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '本周指周一至周日（${_currentWeekRange()}），'
+                        '按本地统计篇数与均分；只有授权后才把摘要发给自配接口润色，'
+                        '不授权则绝不联网。同一周重复生成会覆盖旧版。',
+                        style: TextStyle(
+                            fontSize: XgTheme.fontLabel,
+                            height: 1.5,
+                            color: XgTheme.textSub),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const XgEntrance(
+                order: 4,
+                child: _SectionLabel(
+                    icon: Icons.date_range_outlined, text: '按周回看'),
+              ),
               const SizedBox(height: 8),
               if (buckets.isEmpty)
-                XgCard(
-                  margin: EdgeInsets.zero,
-                  padding: const EdgeInsets.all(18),
-                  child: Text(
-                    '还没有周报或逐篇解读。在时间轴任意日记点「读懂这篇」，或在上方生成本周总结。',
-                    style: TextStyle(
-                        fontSize: XgTheme.fontBody,
-                        height: 1.6,
-                        color: XgTheme.textSub),
+                XgEntrance(
+                  order: 4,
+                  child: XgCard(
+                    margin: EdgeInsets.zero,
+                    padding: const EdgeInsets.all(18),
+                    child: Text(
+                      '还没有周报或逐篇解读。在时间轴任意日记点「读懂这篇」，或在上方生成本周总结。',
+                      style: TextStyle(
+                          fontSize: XgTheme.fontBody,
+                          height: 1.6,
+                          color: XgTheme.textSub),
+                    ),
                   ),
                 )
               else
                 for (var i = 0; i < buckets.length; i++)
-                  _InsightWeekGroup(
-                    key: ValueKey<int>(buckets[i].weekStart),
-                    bucket: buckets[i],
-                    diaries: state.diaries,
-                    initiallyExpanded: i == 0,
-                    weekRange: _weekRange(buckets[i].weekStart),
-                    weekTag: _weekTag(buckets[i].weekStart),
-                    onDeleteReport: (report) =>
-                        _confirmDelete(context, state, report),
+                  XgEntrance(
+                    order: 4,
+                    child: _InsightWeekGroup(
+                      key: ValueKey<int>(buckets[i].weekStart),
+                      bucket: buckets[i],
+                      diaries: state.diaries,
+                      initiallyExpanded: i == 0,
+                      weekRange: _weekRange(buckets[i].weekStart),
+                      weekTag: _weekTag(buckets[i].weekStart),
+                      onDeleteReport: (report) =>
+                          _confirmDelete(context, state, report),
+                    ),
                   ),
               const SizedBox(height: 10),
-              const _SectionLabel(icon: Icons.description_outlined, text: '带去求助'),
+              const XgEntrance(
+                order: 4,
+                child: _SectionLabel(
+                    icon: Icons.description_outlined, text: '带去求助'),
+              ),
               const SizedBox(height: 10),
               // P2 · 给医生看的一页纸：低频工具收在页尾，L0 内容入口不奖励化。
-              const DoctorOnePageEntryCard(),
+              const XgEntrance(order: 4, child: DoctorOnePageEntryCard()),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// 页首「一分钟小课」独立入口：4 张本地生成的 1 分钟情绪科普卡。
+class _LessonEntryCard extends StatelessWidget {
+  final List<LessonCard> lessons;
+
+  const _LessonEntryCard({required this.lessons});
+
+  @override
+  Widget build(BuildContext context) {
+    return XgCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      onTap: () => showEmotionLessonSheet(context, lessons: lessons),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: XgTheme.tileMintBg,
+              borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+            ),
+            child: Icon(Icons.menu_book_outlined,
+                size: 21, color: XgTheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '一分钟小课',
+                  style: TextStyle(
+                    fontSize: XgTheme.fontSectionTitle,
+                    fontWeight: FontWeight.w700,
+                    color: XgTheme.textMain,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '4 张白话小卡片，1 分钟认识自己的情绪 · 本地生成',
+                  style: TextStyle(
+                    fontSize: XgTheme.fontLabel,
+                    height: 1.4,
+                    color: XgTheme.textSub,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right_rounded,
+              size: 22, color: XgTheme.textSub),
+        ],
+      ),
     );
   }
 }

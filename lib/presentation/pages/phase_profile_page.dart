@@ -15,6 +15,7 @@ class PhaseProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Consumer<AppState>(
       builder: (context, state, _) {
         final profile = state.phaseProfile;

@@ -8,12 +8,15 @@ import 'xg_page.dart';
 /// 情绪—场景共现复盘卡（V3.5）：纯本地统计，最多 3 条，不下结论。
 class CooccurrenceCard extends StatelessWidget {
   final List<CoOccurrence> items;
-  final VoidCallback onOpenLesson;
+
+  /// 兼容旧调用：传入时仍在卡头显示「一分钟小课」入口；
+  /// 洞察页已把一分钟小课独立到页首，因此这里不再重复放按钮。
+  final VoidCallback? onOpenLesson;
 
   const CooccurrenceCard({
     super.key,
     required this.items,
-    required this.onOpenLesson,
+    this.onOpenLesson,
   });
 
   @override
@@ -38,17 +41,18 @@ class CooccurrenceCard extends StatelessWidget {
                         color: XgTheme.textMain),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: onOpenLesson,
-                  icon: const Icon(Icons.menu_book_outlined, size: 15),
-                  label: const Text('一分钟小课',
-                      style: TextStyle(fontSize: XgTheme.fontBody)),
-                  style: TextButton.styleFrom(
-                    foregroundColor: XgTheme.primary,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    minimumSize: const Size(48, 48),
+                if (onOpenLesson != null)
+                  TextButton.icon(
+                    onPressed: onOpenLesson,
+                    icon: const Icon(Icons.menu_book_outlined, size: 15),
+                    label: const Text('一分钟小课',
+                        style: TextStyle(fontSize: XgTheme.fontBody)),
+                    style: TextButton.styleFrom(
+                      foregroundColor: XgTheme.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(48, 48),
+                    ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 4),

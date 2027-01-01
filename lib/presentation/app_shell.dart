@@ -1,3 +1,4 @@
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/motion.dart';
@@ -26,6 +27,13 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   int _index = 0;
   int _tabDir = 1;
+
+  /// 首次进入某个 Tab 时才真正构建页面：既减少启动负担，也让该页的卡片
+  /// 错峰上浮入场真实可见；已访问过的页面保留状态与滚动位置。
+  final List<bool> _visited = <bool>[true, false, false, false, false];
+
+  /// 每次切到某个 Tab 时递增该页 epoch，让页面里已缓存的 XgEntrance 重播入场。
+  final List<int> _entranceEpoch = <int>[0, 0, 0, 0, 0];
   late final AnimationController _tabFade = AnimationController(
     vsync: this,
     duration: XgMotion.normal,
@@ -42,6 +50,13 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
     reverseCurve: XgMotion.standard,
   );
 
+  /// 底栏玻璃滑块的果冻位置：用弹簧物理代替固定曲线，滑动中轻微横向拉伸、
+  /// 纵向压扁，越过目标后自然回弹，像一颗会呼吸的果冻。
+  late final AnimationController _pill = AnimationController.unbounded(
+    vsync: this,
+    value: 0,
+  );
+
   static const _items = <({String label, IconData icon, IconData active})>[
     (label: '今日', icon: Icons.today_outlined, active: Icons.today_rounded),
     (label: '趋势', icon: Icons.show_chart_rounded, active: Icons.show_chart_rounded),
@@ -52,6 +67,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _pill.dispose();
     _tabSlideCurve.dispose();
     _tabSlide.dispose();
     _tabFade.dispose();
@@ -61,13 +77,31 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   void _select(int i) {
     if (i == _index) return;
     _tabDir = i > _index ? 1 : -1;
-    setState(() => _index = i);
+    final reduced = XgMotion.reduced(context);
+    setState(() {
+      _index = i;
+      _visited[i] = true;
+      _entranceEpoch[i]++;
+    });
+    if (reduced) {
+      _pill.value = i.toDouble();
+    } else {
+      _pill.animateWith(
+        SpringSimulation(
+          XgSpring.bouncy,
+          _pill.value,
+          i.toDouble(),
+          0,
+        ),
+      );
+    }
     _tabFade.forward(from: 0.35);
     _tabSlide.forward(from: 0);
   }
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     _tabFade.duration = XgMotion.duration(context, XgMotion.normal);
     _tabSlide.duration = XgMotion.duration(context, XgMotion.fast);
     final pages = <Widget>[
@@ -96,7 +130,22 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
                       child: child,
                     );
                   },
-                  child: IndexedStack(index: _index, children: pages),
+                  child: IndexedStack(
+                    index: _index,
+                    children: [
+                      for (var i = 0; i < pages.length; i++)
+                        TickerMode(
+                          enabled: _index == i,
+                          child: XgEntranceScope(
+                            epoch: _entranceEpoch[i],
+                            active: _index == i,
+                            child: _visited[i]
+                                ? pages[i]
+                                : const SizedBox.expand(),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -117,31 +166,61 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
                             child: LayoutBuilder(
                               builder: (context, constraints) {
                                 final itemW = constraints.maxWidth / _items.length;
-                                final dur = XgMotion.duration(
-                                    context, XgMotion.normal);
                                 return Stack(
                                   children: [
-                                    AnimatedPositioned(
-                                      duration: dur,
-                                      curve: XgMotion.standard,
-                                      left: _index * itemW + 2,
-                                      top: 0,
-                                      bottom: 0,
-                                      width: itemW - 4,
-                                      child: IgnorePointer(
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: XgTheme.primarySoft
-                                                .withValues(alpha: 0.90),
-                                            borderRadius: BorderRadius.circular(
-                                                XgTheme.radiusPill),
-                                            border: Border.all(
-                                              color: XgTheme.cardStroke,
-                                              width: 1,
+                                    AnimatedBuilder(
+                                      animation: _pill,
+                                      builder: (context, _) {
+                                        final pos = _pill.value;
+                                        // 离目标越远越被拉长、压扁；到站后恢复 1:1。
+                                        final stretch = (pos - _index)
+                                            .abs()
+                                            .clamp(0.0, 1.0);
+                                        final reduced =
+                                            XgMotion.reduced(context);
+                                        final sx = reduced
+                                            ? 1.0
+                                            : 1.0 + 0.16 * stretch;
+                                        final sy = reduced
+                                            ? 1.0
+                                            : 1.0 - 0.07 * stretch;
+                                        return Positioned(
+                                          left: pos * itemW + 2,
+                                          top: 0,
+                                          bottom: 0,
+                                          width: itemW - 4,
+                                          child: IgnorePointer(
+                                            child: Transform.scale(
+                                              scaleX: sx,
+                                              scaleY: sy,
+                                              alignment: Alignment.center,
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  color: XgTheme.primarySoft
+                                                      .withValues(alpha: 0.90),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          XgTheme.radiusPill),
+                                                  border: Border.all(
+                                                    color: XgTheme.cardStroke,
+                                                    width: 1,
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: XgTheme.primary
+                                                          .withValues(
+                                                              alpha: 0.12),
+                                                      blurRadius: 12,
+                                                      offset:
+                                                          const Offset(0, 3),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ),
+                                        );
+                                      },
                                     ),
                                     Row(
                                       children: [
@@ -240,6 +319,7 @@ class _NavItem extends StatelessWidget {
 }
 
 /// 写入口：圆形青绿渐变按钮，按下轻弹回位，与玻璃胶囊同排、始终在安全区内。
+/// V1.1.1：加回弹簧回弹与松手淡光晕，和定版「06 按钮按压回弹」一致。
 class _WriteButton extends StatefulWidget {
   final VoidCallback onTap;
 
@@ -249,8 +329,35 @@ class _WriteButton extends StatefulWidget {
   State<_WriteButton> createState() => _WriteButtonState();
 }
 
-class _WriteButtonState extends State<_WriteButton> {
-  bool _down = false;
+class _WriteButtonState extends State<_WriteButton>
+    with TickerProviderStateMixin {
+  late final AnimationController _press = AnimationController(
+    vsync: this,
+    duration: XgMotion.press,
+  );
+  late final AnimationController _halo = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 360),
+  );
+
+  @override
+  void dispose() {
+    _halo.dispose();
+    _press.dispose();
+    super.dispose();
+  }
+
+  void _down() {
+    if (XgMotion.reduced(context)) return;
+    _press.animateTo(1, duration: XgMotion.press, curve: XgMotion.standard);
+  }
+
+  void _release() {
+    if (XgMotion.reduced(context)) return;
+    _press.animateWith(
+      XgSpring.settle(spring: XgSpring.snap, from: _press.value),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -261,42 +368,75 @@ class _WriteButtonState extends State<_WriteButton> {
       child: GestureDetector(
         key: const ValueKey<String>('xg-write-btn'),
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
+        onTapDown: (_) => _down(),
+        onTapCancel: _release,
         onTapUp: (_) {
-          setState(() => _down = false);
+          _release();
+          if (!reduced) _halo.forward(from: 0);
           widget.onTap();
         },
-        child: AnimatedScale(
-          scale: _down && !reduced ? 0.92 : 1.0,
-          duration: XgMotion.duration(context, XgMotion.press),
-          curve: XgMotion.pressCurve,
-          child: Container(
-            width: 60,
-            height: 60,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: XgTheme.primaryGradient,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            if (!reduced)
+              AnimatedBuilder(
+                animation: _halo,
+                builder: (context, _) {
+                  final p = _halo.value;
+                  if (p <= 0 || p >= 1) return const SizedBox.shrink();
+                  final e = Curves.easeOutCubic.transform(p);
+                  final s = 60 + 22 * e;
+                  return IgnorePointer(
+                    child: Container(
+                      width: s,
+                      height: s,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: XgTheme.primary
+                              .withValues(alpha: (1 - e) * 0.28),
+                          width: 1.6,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
-              border: Border.all(color: XgTheme.heroBorder, width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: XgTheme.primary.withValues(alpha: 0.30),
-                  blurRadius: 18,
-                  offset: const Offset(0, 7),
+            AnimatedBuilder(
+              animation: _press,
+              builder: (context, child) => Transform.scale(
+                scale: 1 - 0.08 * _press.value,
+                child: child,
+              ),
+              child: Container(
+                width: 60,
+                height: 60,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: XgTheme.primaryGradient,
+                  ),
+                  border: Border.all(color: XgTheme.heroBorder, width: 1),
+                  boxShadow: [
+                    BoxShadow(
+                      color: XgTheme.primary.withValues(alpha: 0.30),
+                      blurRadius: 18,
+                      offset: const Offset(0, 7),
+                    ),
+                  ],
                 ),
-              ],
+                child: Icon(
+                  Icons.edit_rounded,
+                  size: 24,
+                  color: XgTheme.onPrimary,
+                ),
+              ),
             ),
-            child: Icon(
-              Icons.edit_rounded,
-              size: 24,
-              color: XgTheme.onPrimary,
-            ),
-          ),
+          ],
         ),
       ),
     );

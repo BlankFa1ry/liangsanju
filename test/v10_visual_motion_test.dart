@@ -143,13 +143,16 @@ void main() {
       expect(find.textContaining('今天'), findsWidgets);
     });
 
-    testWidgets('状态 B：今天已记且连续 → 情绪词 + 看看这篇 / 再记一条', (tester) async {
+    testWidgets('状态 B：今天已记且连续 → 情绪词 + 连续天数，卡片内不再放跳转按钮', (tester) async {
       final now = DateTime.now();
       final state = _FakeState([_diary(createdAt: now)], streak: 3);
       addTearDown(state.dispose);
       await pumpCard(tester, state);
-      expect(find.byKey(const ValueKey<String>('today-view-btn')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('today-again-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('today-view-btn')), findsNothing);
+      expect(find.text('打开今天的记录'), findsNothing);
+      expect(find.byKey(const ValueKey<String>('today-write-btn')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('today-again-btn')), findsNothing);
+      expect(find.text('再记一条'), findsNothing);
       expect(find.textContaining('已连续 3 天'), findsOneWidget);
     });
 

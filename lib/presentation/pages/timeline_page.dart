@@ -107,6 +107,8 @@ class TimelinePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 订阅 Theme：切换颜色主题时整页用新 token 重建（页面大量读取静态 XgTheme 颜色）。
+    Theme.of(context);
     return Consumer<AppState>(
       builder: (context, state, _) {
         final diaries = state.filteredDiaries;
@@ -126,6 +128,7 @@ class TimelinePage extends StatelessWidget {
                   child: CircularProgressIndicator(color: XgTheme.primary),
                 )
               : ListView(
+                  physics: XgMotion.listPhysics,
                   padding: const EdgeInsets.fromLTRB(0, 2, 0, 136),
                   children: [
                     const XgEntrance(order: 0, child: TodayCard()),
@@ -536,12 +539,16 @@ class _DayGroupState extends State<_DayGroup> {
           ),
         ),
         if (_expanded)
-          for (final diary in widget.data.diaries)
-            _DiaryTile(
-              diary: diary,
-              hasAnalysis: widget.state.analysisFor(diary.id) != null,
-              searchQuery: widget.searchQuery,
-              state: widget.state,
+          for (var j = 0; j < widget.data.diaries.length; j++)
+            XgEntrance(
+              order: j > 3 ? 3 : j,
+              child: _DiaryTile(
+                diary: widget.data.diaries[j],
+                hasAnalysis:
+                    widget.state.analysisFor(widget.data.diaries[j].id) != null,
+                searchQuery: widget.searchQuery,
+                state: widget.state,
+              ),
             ),
       ],
     );
@@ -576,207 +583,196 @@ class _DiaryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = XgTheme.moodColor(diary.moodScore);
-    // V3.3：新卡片入场淡入上浮，已存在的卡片保持不动（由 child 缓存复用）。
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: XgMotion.duration(context, XgMotion.normal),
-      curve: XgMotion.standard,
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, (1 - t) * 10),
-          child: child,
-        ),
-      ),
-      child: XgCard(padding: EdgeInsets.zero, 
-        child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 8),
-                Text(
+    // V1.1.1 紧凑时间流：头部信息 + 正文 + 底部一行操作，情绪词与标签合并一行，
+    // 去掉大段空白和分隔线，把垂直空间还给正文；入场动效由外层 XgEntrance 统一负责。
+    final compactAction = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      minimumSize: const Size(48, 48),
+      visualDensity: VisualDensity.compact,
+    );
+    return XgCard(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
                   '${XgConstants.moodLabels[diary.moodScore]} · ${_dateLabel(diary.createdTime)}',
-                  style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: XgTheme.fontBodySm, color: XgTheme.textSub),
                 ),
-                if (state.personalQuoteFor(diary.id) != null) ...[
-                  const SizedBox(width: 6),
-                  Tooltip(
-                    message: '已存为我的心语',
-                    child: Icon(Icons.auto_awesome,
-                        size: 12, color: XgTheme.primary),
-                  ),
-                ],
-                const Spacer(),
-                PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  onSelected: (action) async {
-                    if (action == 'edit') {
-                      await Navigator.push<void>(
-                        context,
-                        XgPageRoute(
-                          builder: (_) => EditorPage(diary: diary),
-                        ),
-                      );
-                    } else if (action == 'quote') {
-                      await showPersonalQuoteSheet(
-                        context,
-                        diary.id,
-                        content: diary.content,
-                      );
-                    } else if (action == 'delete') {
-                      final ok = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('删除这篇日记？'),
-                          content: const Text('删除后无法恢复，相关分析记录也会一并移除。'),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: const Text('取消'),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: Text(
-                                '删除',
-                                style: TextStyle(color: XgTheme.danger),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (ok == true) await state.deleteDiary(diary.id);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'quote',
-                      child: Text(state.personalQuoteFor(diary.id) != null
-                          ? '编辑我的心语'
-                          : '设为我的心语'),
-                    ),
-                    const PopupMenuItem(value: 'edit', child: Text('编辑')),
-                    const PopupMenuItem(value: 'delete', child: Text('删除')),
-                  ],
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Center(
-                      child: Icon(Icons.more_horiz,
-                          size: 20, color: XgTheme.textSub),
-                    ),
-                  ),
+              ),
+              if (state.personalQuoteFor(diary.id) != null) ...[
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: '已存为我的心语',
+                  child: Icon(Icons.auto_awesome,
+                      size: 12, color: XgTheme.primary),
                 ),
               ],
-            ),
-            const SizedBox(height: 10),
-            _HighlightText(
-              text: diary.content,
-              query: searchQuery,
-              fontSize: XgTheme.fontBody,
-              height: 1.65,
-              maxLines: 6,
-            ),
-            if (diary.emotions.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                children: diary.emotions
-                    .map(
-                      (key) => Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: EmotionCatalog.colorOf(key)
-                              .withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
-                        ),
-                        child: Text(
-                          EmotionCatalog.labelOf(key),
-                          style: TextStyle(
-                            fontSize: XgTheme.fontLabel,
-                            color: EmotionCatalog.colorOf(key),
-                          ),
-                        ),
+              PopupMenuButton<String>(
+                padding: EdgeInsets.zero,
+                onSelected: (action) async {
+                  if (action == 'edit') {
+                    await Navigator.push<void>(
+                      context,
+                      XgPageRoute(
+                        builder: (_) => EditorPage(diary: diary),
                       ),
-                    )
-                    .toList(),
-              ),
-            ],
-            if (diary.tags.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                children: diary.tags
-                    .map(
-                      (t) => Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: XgTheme.primarySoft,
-                          borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
-                        ),
-                        child: Text(
-                          '#$t',
-                          style: TextStyle(
-                            fontSize: XgTheme.fontLabel,
-                            color: XgTheme.primary,
+                    );
+                  } else if (action == 'quote') {
+                    await showPersonalQuoteSheet(
+                      context,
+                      diary.id,
+                      content: diary.content,
+                    );
+                  } else if (action == 'delete') {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('删除这篇日记？'),
+                        content: const Text('删除后无法恢复，相关分析记录也会一并移除。'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('取消'),
                           ),
-                        ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: Text(
+                              '删除',
+                              style: TextStyle(color: XgTheme.danger),
+                            ),
+                          ),
+                        ],
                       ),
-                    )
-                    .toList(),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Divider(height: 1, color: XgTheme.divider),
-            Row(
-              children: [
-                Semantics(
-                  label: hasAnalysis ? '查看这篇日记的已有解读' : '读懂这篇日记',
-                  button: true,
-                  child: TextButton.icon(
-                    onPressed: hasAnalysis
-                        ? () => showAnalysisDetailDialog(
-                              context,
-                              state.analysisFor(diary.id)!,
-                              onReanalyze: () => showAnalyzeFlow(context, diary),
-                            )
-                        : () => showAnalyzeFlow(context, diary),
-                    icon: Icon(
-                      hasAnalysis ? Icons.visibility_outlined : Icons.auto_awesome_outlined,
-                      size: 16,
-                    ),
-                    label: Text(
-                      hasAnalysis ? '查看解读' : '读懂这篇',
-                      style: const TextStyle(fontSize: XgTheme.fontBody),
-                    ),
+                    );
+                    if (ok == true) await state.deleteDiary(diary.id);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'quote',
+                    child: Text(state.personalQuoteFor(diary.id) != null
+                        ? '编辑我的心语'
+                        : '设为我的心语'),
+                  ),
+                  const PopupMenuItem(value: 'edit', child: Text('编辑')),
+                  const PopupMenuItem(value: 'delete', child: Text('删除')),
+                ],
+                child: SizedBox(
+                  width: 34,
+                  height: 32,
+                  child: Center(
+                    child: Icon(Icons.more_horiz,
+                        size: 19, color: XgTheme.textSub),
                   ),
                 ),
-                if (hasAnalysis)
-                  Semantics(
-                    label: '重新解读这篇日记',
-                    button: true,
-                    child: TextButton.icon(
-                      onPressed: () => showAnalyzeFlow(context, diary),
-                      icon: const Icon(Icons.refresh, size: 15),
-                      label: const Text('重新解读',
-                          style: TextStyle(fontSize: XgTheme.fontBody)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          _HighlightText(
+            text: diary.content,
+            query: searchQuery,
+            fontSize: XgTheme.fontBody,
+            height: 1.55,
+            maxLines: 4,
+          ),
+          if (diary.emotions.isNotEmpty || diary.tags.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 5,
+              runSpacing: 4,
+              children: [
+                for (final key in diary.emotions)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: EmotionCatalog.colorOf(key).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+                    ),
+                    child: Text(
+                      EmotionCatalog.labelOf(key),
+                      style: TextStyle(
+                        fontSize: XgTheme.fontCaption,
+                        color: EmotionCatalog.colorOf(key),
+                      ),
+                    ),
+                  ),
+                for (final t in diary.tags)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: XgTheme.primarySoft,
+                      borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+                    ),
+                    child: Text(
+                      '#$t',
+                      style: TextStyle(
+                        fontSize: XgTheme.fontCaption,
+                        color: XgTheme.primary,
+                      ),
                     ),
                   ),
               ],
             ),
           ],
-        ),
+          Row(
+            children: [
+              Semantics(
+                label: hasAnalysis ? '查看这篇日记的已有解读' : '读懂这篇日记',
+                button: true,
+                child: TextButton.icon(
+                  style: compactAction,
+                  onPressed: hasAnalysis
+                      ? () => showAnalysisDetailDialog(
+                            context,
+                            state.analysisFor(diary.id)!,
+                            onReanalyze: () => showAnalyzeFlow(context, diary),
+                          )
+                      : () => showAnalyzeFlow(context, diary),
+                  icon: Icon(
+                    hasAnalysis
+                        ? Icons.visibility_outlined
+                        : Icons.auto_awesome_outlined,
+                    size: 15,
+                  ),
+                  label: Text(
+                    hasAnalysis ? '查看解读' : '读懂这篇',
+                    style: const TextStyle(fontSize: XgTheme.fontBodySm),
+                  ),
+                ),
+              ),
+              if (hasAnalysis)
+                Semantics(
+                  label: '重新解读这篇日记',
+                  button: true,
+                  child: TextButton.icon(
+                    style: compactAction,
+                    onPressed: () => showAnalyzeFlow(context, diary),
+                    icon: const Icon(Icons.refresh, size: 14),
+                    label: const Text('重新解读',
+                        style: TextStyle(fontSize: XgTheme.fontBodySm)),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
-    ),
     );
   }
 }

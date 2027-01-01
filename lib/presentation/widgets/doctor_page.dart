@@ -16,10 +16,11 @@ import '../../core/theme.dart';
 import '../../core/xg_vectors.dart';
 import '../providers.dart';
 import 'xg_button.dart';
+import 'xg_page.dart';
 
-/// P2 · 洞察页顶部入口卡：「给医生看的一页纸」。
-/// - 左上折角 12px 小三角（两笔画出纸页感），无金色、不奖励化（L0 内容入口）；
-/// - 按下整体下沉 1px；点击后从卡片位置容器变换展开成全屏纸页（C4，不回弹）。
+import 'xg_toast.dart';
+/// P2 · 洞察页底部入口卡：「给医生看的一页纸」。
+/// V1.1.1：改为与全站一致的玻璃卡 + 图标瓦片，去掉纸页折角小三角和扁平白底。
 class DoctorOnePageEntryCard extends StatefulWidget {
   const DoctorOnePageEntryCard({super.key});
 
@@ -29,7 +30,6 @@ class DoctorOnePageEntryCard extends StatefulWidget {
 
 class _DoctorOnePageEntryCardState extends State<DoctorOnePageEntryCard> {
   final GlobalKey _key = GlobalKey();
-  bool _pressed = false;
 
   Future<void> _open() async {
     final box = _key.currentContext?.findRenderObject() as RenderBox?;
@@ -47,88 +47,55 @@ class _DoctorOnePageEntryCardState extends State<DoctorOnePageEntryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final reduced = XgMotion.reduced(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
+    Theme.of(context);
+    return XgCard(
+      key: _key,
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       onTap: _open,
-      child: AnimatedContainer(
-        key: _key,
-        duration: reduced ? Duration.zero : const Duration(milliseconds: 110),
-        curve: Curves.easeOutCubic,
-        transform: Matrix4.translationValues(0, _pressed ? 1 : 0, 0),
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: XgTheme.surface,
-          borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-          border: Border.all(color: XgTheme.divider),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: CustomPaint(
-          painter: _FoldCornerPainter(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
-            child: Row(
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: XgTheme.tileSkyBg,
+              borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+            ),
+            child: Icon(Icons.description_outlined,
+                size: 21, color: XgTheme.tileSkyFg),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '给医生看的一页纸',
-                        style: TextStyle(
-                          fontSize: XgTheme.fontSectionTitle,
-                          fontWeight: FontWeight.w700,
-                          color: XgTheme.textMain,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '把最近的状态整理成一页，可导出 PDF / 图片',
-                        style: TextStyle(
-                          fontSize: XgTheme.fontLabel,
-                          color: XgTheme.textSub,
-                        ),
-                      ),
-                    ],
+                Text(
+                  '给医生看的一页纸',
+                  style: TextStyle(
+                    fontSize: XgTheme.fontSectionTitle,
+                    fontWeight: FontWeight.w700,
+                    color: XgTheme.textMain,
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: XgTheme.textSub),
+                const SizedBox(height: 3),
+                Text(
+                  '把最近的状态整理成一页，可导出 PDF / 图片',
+                  style: TextStyle(
+                    fontSize: XgTheme.fontLabel,
+                    height: 1.4,
+                    color: XgTheme.textSub,
+                  ),
+                ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right_rounded, color: XgTheme.textSub),
+        ],
       ),
     );
   }
-}
-
-/// 左上 12px 折角：两笔短线画出纸页被翻起的观感。
-class _FoldCornerPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    const s = 12.0;
-    final paint = Paint()
-      ..color = XgTheme.divider
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeJoin = StrokeJoin.round;
-    final path = Path()
-      ..moveTo(0, s)
-      ..lineTo(s, 0);
-    canvas.drawPath(path, paint);
-    final fill = Path()
-      ..moveTo(0, s)
-      ..lineTo(s, 0)
-      ..lineTo(s, s)
-      ..close();
-    canvas.drawPath(fill, Paint()..color = XgTheme.divider.withValues(alpha: 0.45));
-  }
-
-  @override
-  bool shouldRepaint(covariant _FoldCornerPainter oldDelegate) => false;
 }
 
 /// 一页纸数据快照：全部来自本地日记，最近 30 天，脱敏（无精确时间、无账号信息）。
@@ -139,6 +106,8 @@ class _DoctorSummary {
   final int days;
   final double avgMood;
   final List<String> topEmotions;
+  final List<({String label, int count})> emotionCounts;
+  final List<double> moodTrend;
   final List<MapEntry<String, int>> weekly;
   final List<String> excerpts;
 
@@ -149,6 +118,8 @@ class _DoctorSummary {
     required this.days,
     required this.avgMood,
     required this.topEmotions,
+    required this.emotionCounts,
+    required this.moodTrend,
     required this.weekly,
     required this.excerpts,
   });
@@ -179,6 +150,16 @@ class _DoctorSummary {
     final sortedEmotions = emotionCount.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final top = sortedEmotions.take(5).map((e) => EmotionCatalog.labelOf(e.key)).toList();
+    final topWithCounts = sortedEmotions
+        .take(4)
+        .map((e) => (label: EmotionCatalog.labelOf(e.key), count: e.value))
+        .toList();
+    final trend = recent
+        .take(12)
+        .toList()
+        .reversed
+        .map((dynamic d) => (d.moodScore as int).toDouble())
+        .toList();
 
     // 最近 4 个自然周（周一为一周开始），从旧到新。
     final thisMonday = today.subtract(Duration(days: today.weekday - 1));
@@ -208,6 +189,8 @@ class _DoctorSummary {
       days: daySet.length,
       avgMood: recent.isEmpty ? 0 : moodSum / recent.length,
       topEmotions: top,
+      emotionCounts: topWithCounts,
+      moodTrend: trend,
       weekly: weekly,
       excerpts: excerpts,
     );
@@ -262,15 +245,11 @@ class _DoctorOnePagePreviewPageState extends State<DoctorOnePagePreviewPage> {
         ),
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已生成一页纸图片（${w}px 宽）：${file.path}')),
-        );
+        showXgToast(context, '已生成一页纸图片（${w}px 宽）：${file.path}');
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('导出图片失败，请稍后再试')),
-        );
+        showXgToast(context, '导出图片失败，请稍后再试', error: true);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -301,15 +280,11 @@ class _DoctorOnePagePreviewPageState extends State<DoctorOnePagePreviewPage> {
         ),
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已生成一页纸 PDF：${file.path}')),
-        );
+        showXgToast(context, '已生成一页纸 PDF：${file.path}');
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('导出 PDF 失败，可改用「导出图片」')),
-        );
+        showXgToast(context, '导出 PDF 失败，可改用「导出图片」', error: true);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -318,41 +293,72 @@ class _DoctorOnePagePreviewPageState extends State<DoctorOnePagePreviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final state = context.watch<AppState>();
     final summary = _DoctorSummary.build(state.diaries, DateTime.now());
     final moodWord = summary.entries == 0
         ? '暂无记录'
         : (XgConstants.moodLabels[summary.avgMood.round().clamp(1, 5).toInt()] ?? '—');
-    return Scaffold(
-      appBar: AppBar(title: const Text('给医生看的一页纸')),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                child: Center(
-                  child: RepaintBoundary(
-                    key: _paperKey,
+    return XgBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('给医生看的一页纸')),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: XgMotion.listPhysics,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                  child: Center(
                     child: Container(
-                      width: 520,
-                      color: XgTheme.paperBg,
-                      padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
-                      child: _PaperContent(summary: summary, moodWord: moodWord),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
+                        boxShadow: [
+                          BoxShadow(
+                            color: XgTheme.cardShadow,
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
+                        child: RepaintBoundary(
+                          key: _paperKey,
+                          child: Container(
+                            width: 520,
+                            color: XgTheme.paperBg,
+                            padding:
+                                const EdgeInsets.fromLTRB(28, 28, 28, 24),
+                            child: _PaperContent(
+                              summary: summary,
+                              moodWord: moodWord,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Container(
-              color: XgTheme.surface,
+              Container(
+                decoration: BoxDecoration(
+                  color: XgTheme.sheetBg,
+                  border: Border(
+                    top: BorderSide(color: XgTheme.cardStroke, width: 1),
+                  ),
+                ),
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
               child: Row(
                 children: [
                   Expanded(
                     child: XgButton(
                       label: _busy ? '处理中…' : '导出 PDF',
+                      variant: XgButtonVariant.tonal,
+                      icon: Icons.picture_as_pdf_outlined,
                       expand: true,
+                      height: 44,
                       onPressed: _busy ? null : _exportPdf,
                     ),
                   ),
@@ -360,8 +366,9 @@ class _DoctorOnePagePreviewPageState extends State<DoctorOnePagePreviewPage> {
                   Expanded(
                     child: XgButton(
                       label: '导出图片',
-                      variant: XgButtonVariant.tonal,
+                      variant: XgButtonVariant.ghost,
                       expand: true,
+                      height: 44,
                       icon: Icons.image_outlined,
                       onPressed: _busy ? null : _exportPng,
                     ),
@@ -372,7 +379,8 @@ class _DoctorOnePagePreviewPageState extends State<DoctorOnePagePreviewPage> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }
 
@@ -387,44 +395,165 @@ class _PaperContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final body = TextStyle(
-      fontSize: XgTheme.fontBodyLg,
-      height: 1.6,
+      fontSize: XgTheme.fontBody,
+      height: 1.65,
       color: XgTheme.paperInk,
     );
+    final avgLabel = summary.entries == 0
+        ? '—'
+        : summary.avgMood.toStringAsFixed(1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: XgTheme.paperBrand.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(XgTheme.radiusPill),
+                border: Border.all(
+                  color: XgTheme.paperBrand.withValues(alpha: 0.18),
+                ),
+              ),
+              child: Text(
+                '两三句 · 状态自述',
+                style: TextStyle(
+                  fontSize: XgTheme.fontCaption,
+                  fontWeight: FontWeight.w700,
+                  color: XgTheme.paperBrand,
+                ),
+              ),
+            ),
+            const Spacer(),
+            Text(
+              _d(summary.to),
+              style: TextStyle(
+                fontSize: XgTheme.fontCaption,
+                color: XgTheme.paperSub,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         Text(
-          '给医生看的一页纸',
+          '最近状态一页纸',
           style: TextStyle(
             fontSize: XgTheme.fontPageTitle,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             color: XgTheme.paperInk,
+            height: 1.2,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 5),
         Text(
-          '两三句 · 本人自述记录整理 · ${_d(summary.to)}',
-          style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.paperSub),
-        ),
-        const SizedBox(height: 20),
-        _PaperSection(
-          title: '记录范围',
-          child: Text(
-            '最近 30 天（${_d(summary.from)}–${_d(summary.to)}）：'
-            '共 ${summary.entries} 篇记录，覆盖 ${summary.days} 天。',
-            style: body,
+          '给医生看的情绪与记录摘要 · 最近 30 天 · 本人自述整理',
+          style: TextStyle(
+            fontSize: XgTheme.fontLabel,
+            height: 1.45,
+            color: XgTheme.paperSub,
           ),
         ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: _PaperStat(value: '${summary.entries}', label: '记录篇数'),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _PaperStat(value: '${summary.days} 天', label: '覆盖天数'),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _PaperStat(
+                value: avgLabel,
+                label: summary.entries == 0 ? '平均心情' : '平均心情 · $moodWord',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
         _PaperSection(
-          title: '情绪总体',
-          child: Text(
-            summary.entries == 0
-                ? '最近 30 天还没有记录。'
-                : '平均心情：${summary.avgMood.toStringAsFixed(1)} / 5（偏向「$moodWord」）。\n'
-                    '出现最多的情绪词：${summary.topEmotions.isEmpty ? '暂未标注' : summary.topEmotions.join('、')}。',
-            style: body,
-          ),
+          title: '情绪整体趋势',
+          trailing: summary.moodTrend.isEmpty
+              ? null
+              : '最近 ${summary.moodTrend.length} 篇 · 越高越松弛',
+          child: summary.moodTrend.isEmpty
+              ? Text('最近 30 天还没有记录。', style: body)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 96,
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                      decoration: BoxDecoration(
+                        color: XgTheme.paperBrand.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+                      ),
+                      child: CustomPaint(
+                        painter: _MiniTrendPainter(
+                          points: summary.moodTrend,
+                          line: XgTheme.paperBrand,
+                          fill: XgTheme.paperBrand.withValues(alpha: 0.12),
+                          grid: XgTheme.paperLine,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '平均心情 $avgLabel / 5，整体偏向「$moodWord」。',
+                      style: body,
+                    ),
+                  ],
+                ),
+        ),
+        _PaperSection(
+          title: '常出现的感受',
+          child: summary.emotionCounts.isEmpty
+              ? Text('暂未标注情绪词。', style: body)
+              : Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final e in summary.emotionCounts)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: XgTheme.paperBrand.withValues(alpha: 0.08),
+                          borderRadius:
+                              BorderRadius.circular(XgTheme.radiusPill),
+                          border: Border.all(
+                            color: XgTheme.paperBrand.withValues(alpha: 0.16),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: XgTheme.paperBrand,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${e.label} · ${e.count} 次',
+                              style: TextStyle(
+                                fontSize: XgTheme.fontBodySm,
+                                fontWeight: FontWeight.w600,
+                                color: XgTheme.paperInk,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
         ),
         _PaperSection(
           title: '最近 4 周记录频率',
@@ -433,26 +562,41 @@ class _PaperContent extends StatelessWidget {
             children: [
               for (final w in summary.weekly)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.only(bottom: 7),
                   child: Row(
                     children: [
                       SizedBox(
-                        width: 56,
-                        child: Text(w.key, style: body),
+                        width: 54,
+                        child: Text(
+                          w.key,
+                          style: TextStyle(
+                            fontSize: XgTheme.fontBodySm,
+                            fontWeight: FontWeight.w600,
+                            color: XgTheme.paperInk,
+                          ),
+                        ),
                       ),
                       Expanded(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: w.value == 0
-                                ? 0.02
-                                : (w.value / 7).clamp(0.05, 1.0).toDouble(),
-                            child: Container(
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: XgTheme.paperBrand.withValues(alpha: 0.75),
-                                borderRadius:
-                                    BorderRadius.circular(XgTheme.radiusPill),
+                        child: ClipRRect(
+                          borderRadius:
+                              BorderRadius.circular(XgTheme.radiusPill),
+                          child: Container(
+                            height: 9,
+                            color: XgTheme.paperLine.withValues(alpha: 0.55),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FractionallySizedBox(
+                                widthFactor: w.value == 0
+                                    ? 0.02
+                                    : (w.value / 7).clamp(0.06, 1.0).toDouble(),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: XgTheme.paperBrand
+                                        .withValues(alpha: 0.78),
+                                    borderRadius: BorderRadius.circular(
+                                        XgTheme.radiusPill),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -460,61 +604,163 @@ class _PaperContent extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       SizedBox(
-                        width: 54,
-                        child: Text('${w.value} 篇', style: body),
+                        width: 42,
+                        child: Text(
+                          '${w.value} 篇',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontSize: XgTheme.fontLabel,
+                            color: XgTheme.paperSub,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
-              Text('（每周 7 天最多按满条计）', style: TextStyle(fontSize: XgTheme.fontCaption, color: XgTheme.paperSub)),
+              Text(
+                '每周 7 天最多按满条计',
+                style: TextStyle(
+                  fontSize: XgTheme.fontCaption,
+                  color: XgTheme.paperSub,
+                ),
+              ),
             ],
           ),
         ),
         _PaperSection(
-          title: '最近自述摘录（最多 3 条，每条 ≤60 字）',
+          title: '最近自述摘录',
+          trailing: '最多 3 条 · 每条 ≤60 字',
           child: summary.excerpts.isEmpty
               ? Text('暂无自述内容。', style: body)
               : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (var i = 0; i < summary.excerpts.length; i++)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: Text('· ${summary.excerpts[i]}', style: body),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                          decoration: BoxDecoration(
+                            color: XgTheme.paperLine.withValues(alpha: 0.30),
+                            borderRadius:
+                                BorderRadius.circular(XgTheme.radiusSmall),
+                            border: Border(
+                              left: BorderSide(
+                                color: XgTheme.paperBrand
+                                    .withValues(alpha: 0.55),
+                                width: 2.5,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            summary.excerpts[i],
+                            style: TextStyle(
+                              fontSize: XgTheme.fontBodySm,
+                              height: 1.6,
+                              color: XgTheme.paperInk,
+                            ),
+                          ),
+                        ),
                       ),
                   ],
                 ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 2),
         Container(height: 1, color: XgTheme.paperLine),
         const SizedBox(height: 10),
-        Text(
-          '以上为本人自述记录整理，不构成医学诊断',
-          style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.paperSub),
+        Row(
+          children: [
+            Icon(Icons.lock_outline_rounded,
+                size: 13, color: XgTheme.paperSub),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '以上为本人自述记录整理，不构成医学诊断；数据仅保存在本机。',
+                style: TextStyle(
+                  fontSize: XgTheme.fontCaption,
+                  height: 1.5,
+                  color: XgTheme.paperSub,
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
+class _PaperStat extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _PaperStat({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+      decoration: BoxDecoration(
+        color: XgTheme.paperBrand.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(XgTheme.radiusButton),
+        border: Border.all(
+          color: XgTheme.paperBrand.withValues(alpha: 0.14),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: XgTheme.fontSectionTitle,
+              fontWeight: FontWeight.w800,
+              color: XgTheme.paperBrand,
+              height: 1.15,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: XgTheme.fontCaption,
+              color: XgTheme.paperSub,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PaperSection extends StatelessWidget {
   final String title;
+  final String? trailing;
   final Widget child;
 
-  const _PaperSection({required this.title, required this.child});
+  const _PaperSection({
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: 3,
-                height: 16,
+                height: 15,
                 decoration: BoxDecoration(
                   color: XgTheme.paperBrand,
                   borderRadius: BorderRadius.circular(XgTheme.radiusPill),
@@ -525,20 +771,100 @@ class _PaperSection extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: XgTheme.fontBodyLg,
+                    fontSize: XgTheme.fontBody,
                     fontWeight: FontWeight.w700,
                     color: XgTheme.paperInk,
                   ),
                 ),
               ),
+              if (trailing != null)
+                Text(
+                  trailing!,
+                  style: TextStyle(
+                    fontSize: XgTheme.fontCaption,
+                    color: XgTheme.paperSub,
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           child,
         ],
       ),
     );
   }
+}
+
+class _MiniTrendPainter extends CustomPainter {
+  final List<double> points;
+  final Color line;
+  final Color fill;
+  final Color grid;
+
+  const _MiniTrendPainter({
+    required this.points,
+    required this.line,
+    required this.fill,
+    required this.grid,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = grid.withValues(alpha: 0.55)
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 2; i++) {
+      final y = size.height * i / 2;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+    if (points.isEmpty) return;
+    double xAt(int i) =>
+        points.length == 1 ? size.width / 2 : size.width * i / (points.length - 1);
+    double yAt(double mood) {
+      final t = ((mood - 1) / 4).clamp(0.0, 1.0);
+      return size.height - 6 - t * (size.height - 12);
+    }
+
+    final path = Path();
+    for (var i = 0; i < points.length; i++) {
+      final p = Offset(xAt(i), yAt(points[i]));
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        final prev = Offset(xAt(i - 1), yAt(points[i - 1]));
+        final mid = Offset((prev.dx + p.dx) / 2, (prev.dy + p.dy) / 2);
+        path.quadraticBezierTo(prev.dx, prev.dy, mid.dx, mid.dy);
+      }
+    }
+    final last = Offset(xAt(points.length - 1), yAt(points.last));
+    path.lineTo(last.dx, last.dy);
+
+    final area = Path.from(path)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(area, Paint()..color = fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    for (var i = 0; i < points.length; i++) {
+      final p = Offset(xAt(i), yAt(points[i]));
+      canvas.drawCircle(p, 3.2, Paint()..color = line);
+      canvas.drawCircle(p, 1.4, Paint()..color = fill);
+    }
+    canvas.drawCircle(last, 4.4, Paint()..color = line.withValues(alpha: 0.18));
+    canvas.drawCircle(last, 3.0, Paint()..color = line);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniTrendPainter old) =>
+      old.points != points || old.line != line;
 }
 
 /// 手写最小单页 PDF（A4）：把纸页截图以 FlateDecode RGB 图嵌入，不引第三方 PDF 库。

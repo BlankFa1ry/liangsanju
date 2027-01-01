@@ -7,6 +7,7 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import 'emotion_picker.dart' show EmotionPicker;
 
+import 'xg_toast.dart';
 /// 一次「按正文识别」的结果，交给编辑页一次性写回所有情绪状态。
 class EmotionDetection {
   final String? macroKey;
@@ -49,9 +50,7 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
   void _detect() {
     final text = widget.contentCtrl.text.trim();
     if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('先写几句，再让两三句帮你识别吧')),
-      );
+      showXgToast(context, '先写几句，再让两三句帮你识别吧', error: true);
       return;
     }
     final result = LocalEmotion.assess(
@@ -76,15 +75,9 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
         .map(EmotionCatalog.labelOf)
         .take(3)
         .join('、');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '识别到${names.isEmpty ? '此刻的状态' : '「$names」'} · '
+    showXgToast(context, '识别到${names.isEmpty ? '此刻的状态' : '「$names」'} · '
           '${EmotionPicker.describe(valence, arousal)}'
-          '${cueText.isEmpty ? '' : '（线索：$cueText）'}',
-        ),
-      ),
-    );
+          '${cueText.isEmpty ? '' : '（线索：$cueText）'}',);
   }
 
   @override

@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -8,18 +6,18 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/xg_vectors.dart';
 import '../../domain/entities.dart';
-import '../pages/editor_page.dart';
 import '../pages/share_card_page.dart';
 import '../providers.dart';
 import 'quick_note_sheet.dart';
 import 'xg_button.dart';
+import 'xg_reactive.dart';
 import 'xg_star_icon.dart';
 
-/// 首页「今日卡」（V1.0 M2 · 视觉层）：
+/// 首页「今日卡」（V1.1.1 · 轻量玻璃版）：
 /// - 状态 A 今天还没记：描边星（极慢呼吸）+ 一句问候 + 唯一主按钮「写两三句」→ 3 秒快记；
-/// - 状态 B 今天已记：实心金星 + 今日情绪词 + 「已连续 N 天」+ 次按钮「看看这篇」/ Ghost「再记一条」；
+/// - 状态 B 今天已记：实心金星 + 今日情绪词 + 连续天数小字；不再放跳转按钮，时间流下面直接能看到今天记录；
 /// - 状态 C 断档后回来再记：文案「回来就好，今天重新开始」，不红叉、不罚断签。
-/// 所有数据都来自现有 AppState（diaries / streakDays），不新增任何表或引擎逻辑。
+/// 写入只保留底栏常驻的圆形笔按钮，避免卡内重复入口。
 class TodayCard extends StatefulWidget {
   const TodayCard({super.key});
 
@@ -29,43 +27,6 @@ class TodayCard extends StatefulWidget {
 
 class _TodayCardState extends State<TodayCard> {
   final GlobalKey _cardKey = GlobalKey();
-  ScrollPosition? _pos;
-  double _collapse = 0;
-  double _glowX = 0;
-  double _glow = 0;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final pos = Scrollable.maybeOf(context)?.position;
-    if (pos != _pos) {
-      _pos?.removeListener(_onScroll);
-      _pos = pos;
-      _pos?.addListener(_onScroll);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pos?.removeListener(_onScroll);
-    super.dispose();
-  }
-
-  /// S4：首页上滑时今日卡按滚动比例轻缩（1→0.96）、圆角 24→28；回顶还原。
-  void _onScroll() {
-    final p = (_pos?.pixels ?? 0).clamp(0.0, 120.0) / 120.0;
-    if ((p - _collapse).abs() > 0.02) {
-      setState(() => _collapse = p);
-    }
-  }
-
-  void _setGlow(double x, double v) {
-    if (!mounted) return;
-    setState(() {
-      _glowX = x;
-      _glow = v;
-    });
-  }
 
   DateTime get _now => DateTime.now();
 
@@ -113,12 +74,6 @@ class _TodayCardState extends State<TodayCard> {
     await maybeShowMilestone(context, state, saved: saved);
   }
 
-  void _openTodayDiary(Diary diary) {
-    Navigator.of(context).push<void>(
-      XgPageRoute(builder: (_) => EditorPage(diary: diary)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -139,8 +94,7 @@ class _TodayCardState extends State<TodayCard> {
       if (monthDays > 0) '这个月来了 $monthDays 天',
     ];
 
-    final p = reduced ? 0.0 : _collapse;
-    final radius = XgTheme.radiusCard + 4 * p;
+    const radius = XgTheme.radiusCard;
     final card = Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: DecoratedBox(
@@ -149,34 +103,28 @@ class _TodayCardState extends State<TodayCard> {
           boxShadow: [
             BoxShadow(
               color: XgTheme.cardShadow,
-              blurRadius: 26,
-              offset: const Offset(0, 10),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              key: _cardKey,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: XgTheme.heroGradient,
-                  stops: const [0.0, 0.52, 1.0],
-                ),
-                borderRadius: BorderRadius.circular(radius),
-                border: Border.all(color: XgTheme.heroBorder, width: 1),
-              ),
-              child: Stack(
-        children: [
-          Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        child: Container(
+          key: _cardKey,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: XgTheme.heroGradient,
+              stops: const [0.0, 0.52, 1.0],
+            ),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: XgTheme.heroBorder, width: 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           Row(
             children: [
               Text(
@@ -299,88 +247,23 @@ class _TodayCardState extends State<TodayCard> {
             ),
           ),
           _QuoteLine(state: state),
-          const SizedBox(height: 12),
-          if (!hasToday)
+          if (!hasToday) ...[
+            const SizedBox(height: 12),
             XgButton(
               key: const ValueKey<String>('today-write-btn'),
               label: '写两三句',
               expand: true,
-              height: 52,
+              height: 50,
+              icon: Icons.edit_outlined,
               onPressed: _openQuickNote,
-            )
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: XgButton(
-                    key: const ValueKey<String>('today-view-btn'),
-                    label: '看看这篇',
-                    variant: XgButtonVariant.tonal,
-                    expand: true,
-                    onPressed: () => _openTodayDiary(today.first),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                XgButton(
-                  key: const ValueKey<String>('today-again-btn'),
-                  label: '再记一条',
-                  variant: XgButtonVariant.ghost,
-                  onPressed: _openQuickNote,
-                ),
-              ],
             ),
           ],
-        ),
-          // G2 跟手光：按住卡片左右滑动时一道柔光带跟着手指走，松手淡出。
-          if (_glow > 0 && !reduced)
-            Positioned(
-              left: _glowX - 30,
-              top: 0,
-              bottom: 0,
-              width: 60,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        XgTheme.primary.withValues(alpha: 0),
-                        XgTheme.primary.withValues(alpha: 0.18 * _glow),
-                        XgTheme.primary.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-              ),
-            ),
+            ],
           ),
         ),
       ),
     );
-    if (reduced || p == 0) {
-      return GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragStart: (d) => _setGlow(d.localPosition.dx, 1),
-        onHorizontalDragUpdate: (d) => _setGlow(d.localPosition.dx, 1),
-        onHorizontalDragEnd: (_) => _setGlow(_glowX, 0),
-        onHorizontalDragCancel: () => _setGlow(_glowX, 0),
-        child: card,
-      );
-    }
-    return Transform.scale(
-      scale: 1 - 0.04 * p,
-      alignment: Alignment.topCenter,
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragStart: (d) => _setGlow(d.localPosition.dx, 1),
-        onHorizontalDragUpdate: (d) => _setGlow(d.localPosition.dx, 1),
-        onHorizontalDragEnd: (_) => _setGlow(_glowX, 0),
-        onHorizontalDragCancel: () => _setGlow(_glowX, 0),
-        child: card,
-      ),
-    );
+    return card;
   }
 }
 
@@ -446,13 +329,22 @@ class _BreathingStarState extends State<_BreathingStar>
 }
 
 /// 今日心语并入今日卡：一行轻量文案 + 收藏 / 换一句 / 分享三个小图标。
-class _QuoteLine extends StatelessWidget {
+/// 点收藏星标时触发定版动效「01 星标涟漪」：柔光从星标向外扩，星标轻转回正。
+class _QuoteLine extends StatefulWidget {
   final AppState state;
 
   const _QuoteLine({required this.state});
 
   @override
+  State<_QuoteLine> createState() => _QuoteLineState();
+}
+
+class _QuoteLineState extends State<_QuoteLine> {
+  int _favoriteTick = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
@@ -485,12 +377,20 @@ class _QuoteLine extends StatelessWidget {
                   ),
                 ),
               ),
-              _MiniIcon(
-                icon: state.isTodayQuoteFavorite
-                    ? Icons.star_rounded
-                    : Icons.star_border_rounded,
-                tooltip: state.isTodayQuoteFavorite ? '取消收藏' : '收藏这句',
-                onTap: () => state.toggleFavoriteQuote(),
+              XgRippleBurst(
+                trigger: _favoriteTick,
+                color: XgTheme.accentGold,
+                dimension: 32,
+                child: _MiniIcon(
+                  icon: state.isTodayQuoteFavorite
+                      ? Icons.star_rounded
+                      : Icons.star_border_rounded,
+                  tooltip: state.isTodayQuoteFavorite ? '取消收藏' : '收藏这句',
+                  onTap: () {
+                    state.toggleFavoriteQuote();
+                    setState(() => _favoriteTick++);
+                  },
+                ),
               ),
               _MiniIcon(
                 icon: Icons.refresh_rounded,

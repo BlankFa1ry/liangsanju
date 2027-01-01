@@ -12,6 +12,7 @@ import '../widgets/favorites_sheet.dart';
 import '../widgets/xg_blink_star.dart';
 import 'phase_profile_page.dart';
 
+import '../widgets/xg_toast.dart';
 /// V3.8.1 设置二级分类。
 enum SettingsSection {
   ai('AI 与智能', '接口、润色边界与授权'),
@@ -83,9 +84,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
   Future<void> _saveConfig(AppState state) async {
     await state.updateConfig(_draftConfig(state));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('AI 配置已保存到本机安全存储')),
-    );
+    showXgToast(context, 'AI 配置已保存到本机安全存储');
   }
 
   Future<void> _test(AppState state) async {
@@ -117,7 +116,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
     );
     _refreshReminderStatus(state);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    showXgToast(context, msg);
   }
 
   Future<void> _exportBackup(AppState state, {bool share = false}) async {
@@ -130,15 +129,11 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           password: password.isEmpty ? null : password,
         );
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已保存到下载目录：$path')),
-        );
+        showXgToast(context, '已保存到下载目录：$path');
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('导出失败：$e')),
-      );
+      showXgToast(context, '导出失败：$e', error: true);
     }
   }
 
@@ -186,19 +181,13 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
         replace: replace,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('导入成功，新增 $count 篇日记')),
-      );
+      showXgToast(context, '导入成功，新增 $count 篇日记');
     } on FormatException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      showXgToast(context, e.message);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('导入失败：$e')),
-      );
+      showXgToast(context, '导入失败：$e', error: true);
     }
   }
 
@@ -269,9 +258,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
     if (second != true) return;
     await state.clearAllData();
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已清空全部本地数据')),
-    );
+    showXgToast(context, '已清空全部本地数据');
   }
 
   void _openPhaseProfile(BuildContext context) {
@@ -310,21 +297,54 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.section.label)),
-      body: Consumer<AppState>(
-        builder: (context, state, _) {
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-            children: switch (widget.section) {
-              SettingsSection.ai => _buildAi(state),
-              SettingsSection.reminder => _buildReminder(state),
-              SettingsSection.personalization => _buildPersonalization(state),
-              SettingsSection.privacy => _buildPrivacy(state),
-              SettingsSection.about => _buildAbout(state),
+    return XgBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(title: Text(widget.section.label)),
+        body: Theme(
+          data: Theme.of(context).copyWith(
+            listTileTheme: ListTileThemeData(
+              iconColor: XgTheme.primary,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              minLeadingWidth: 30,
+              titleTextStyle: TextStyle(
+                fontSize: XgTheme.fontBody,
+                fontWeight: FontWeight.w600,
+                color: XgTheme.textMain,
+                height: 1.35,
+              ),
+              subtitleTextStyle: TextStyle(
+                fontSize: XgTheme.fontLabel,
+                height: 1.45,
+                color: XgTheme.textSub,
+              ),
+            ),
+          ),
+          child: Consumer<AppState>(
+            builder: (context, state, _) {
+              return SafeArea(
+                bottom: false,
+                child: SingleChildScrollView(
+                  physics: XgMotion.listPhysics,
+                  padding: const EdgeInsets.fromLTRB(16, kToolbarHeight - 2, 16, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: switch (widget.section) {
+                      SettingsSection.ai => _buildAi(state),
+                      SettingsSection.reminder => _buildReminder(state),
+                      SettingsSection.personalization =>
+                        _buildPersonalization(state),
+                      SettingsSection.privacy => _buildPrivacy(state),
+                      SettingsSection.about => _buildAbout(state),
+                    },
+                  ),
+                ),
+              );
             },
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -432,21 +452,19 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
         margin: EdgeInsets.zero,
         child: Column(
           children: [
-            SwitchListTile(
+            _XgSwitchTile(
               title: const Text('保存后自动解读'),
               subtitle: const Text(
                   '关闭时可手动点「读懂这篇」；未配置接口时始终由本地引擎离线解读'),
-              activeThumbColor: XgTheme.primary,
               value: cfg.autoAnalyze,
               onChanged: (v) =>
                   state.updateConfig(cfg.copyWith(autoAnalyze: v)),
             ),
             Divider(height: 1, color: XgTheme.divider),
-            SwitchListTile(
+            _XgSwitchTile(
               title: const Text('附带「这一阶段的你」'),
               subtitle: const Text(
                   '授权 AI 解读时附带本地统计心境卡（不含日记原文），帮助理解语境'),
-              activeThumbColor: XgTheme.primary,
               value: cfg.includePhaseProfile,
               onChanged: (v) => state.updateConfig(
                   cfg.copyWith(includePhaseProfile: v)),
@@ -479,14 +497,13 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
         margin: EdgeInsets.zero,
         child: Column(
           children: [
-            SwitchListTile(
+            _XgSwitchTile(
               title: const Text('每日温柔提醒'),
               subtitle: Text(
                 cfg.reminderEnabled
                     ? '每天 ${cfg.reminderHour}:${cfg.reminderMinute.toString().padLeft(2, '0')} 送上一句温柔的心语'
                     : '在固定时间收到一句温暖的话，不催促、不打扰',
               ),
-              activeThumbColor: XgTheme.primary,
               value: cfg.reminderEnabled,
               onChanged: (v) async {
                 final msg = await state.setReminder(
@@ -496,8 +513,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 );
                 _refreshReminderStatus(state);
                 if (mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(msg)));
+                  showXgToast(context, msg);
                 }
               },
             ),
@@ -542,8 +558,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                   );
                   _refreshReminderStatus(state);
                   if (mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(msg)));
+                    showXgToast(context, msg);
                   }
                 },
               ),
@@ -609,8 +624,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 final msg = await state.sendTestReminder();
                 _refreshReminderStatus(state);
                 if (mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(msg)));
+                  showXgToast(context, msg);
                 }
               },
             ),
@@ -690,7 +704,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           ),
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 12),
       const _SectionTitle('颜色主题'),
       XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
@@ -717,7 +731,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           ),
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 12),
       const _SectionTitle('属于你的语境'),
       XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
@@ -737,10 +751,9 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               onTap: () => _openPhaseProfile(context),
             ),
             Divider(height: 1, color: XgTheme.divider),
-            SwitchListTile(
+            _XgSwitchTile(
               title: const Text('随授权 AI 附带心境卡'),
               subtitle: const Text('关闭后 AI 只看当篇与当周材料'),
-              activeThumbColor: XgTheme.primary,
               value: cfg.includePhaseProfile,
               onChanged: (v) =>
                   state.updateConfig(cfg.copyWith(includePhaseProfile: v)),
@@ -774,16 +787,15 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
       const _SectionTitle('发送与授权'),
       XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
-        child: SwitchListTile(
+        child: _XgSwitchTile(
           title: const Text('发送前确认'),
           subtitle: const Text('每次联网发送日记正文前弹窗提示'),
-          activeThumbColor: XgTheme.primary,
           value: cfg.confirmBeforeUpload,
           onChanged: (v) =>
               state.updateConfig(cfg.copyWith(confirmBeforeUpload: v)),
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 12),
       const _SectionTitle('加密备份与恢复'),
       XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
@@ -930,7 +942,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           ),
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 12),
       const _SectionTitle('关于两三句'),
       XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
@@ -945,7 +957,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '两三句 V1.0.0 · 本地优先 · 无账号无云端 · MIT 开源',
+                      '两三句 V1.1.1 · 本地优先 · 无账号无云端 · MIT 开源',
                       style: TextStyle(
                           fontSize: XgTheme.fontBody,
                           fontWeight: FontWeight.w600,
@@ -972,7 +984,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           ),
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 12),
       const _SectionTitle('支持两三句'),
       XgCard(padding: EdgeInsets.zero, 
         margin: EdgeInsets.zero,
@@ -1066,7 +1078,7 @@ class _ThemeOption extends StatelessWidget {
       },
       borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
           children: [
             Container(
@@ -1189,6 +1201,111 @@ class _StatusLine extends StatelessWidget {
   }
 }
 
+/// V1.1.1 设置页统一开关行：玻璃卡内左文右胶囊开关，不再用原生 SwitchListTile，
+/// 与定版「AI 与智能 / 隐私与数据」的开关形状、颜色、间距保持一致。
+class _XgSwitchTile extends StatelessWidget {
+  final Widget title;
+  final Widget? subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  const _XgSwitchTile({
+    required this.title,
+    this.subtitle,
+    required this.value,
+    this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      toggled: value,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DefaultTextStyle(
+                        style: TextStyle(
+                          fontSize: XgTheme.fontBody,
+                          fontWeight: FontWeight.w600,
+                          color: XgTheme.textMain,
+                          height: 1.35,
+                        ),
+                        child: title,
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 4),
+                        DefaultTextStyle(
+                          style: TextStyle(
+                            fontSize: XgTheme.fontLabel,
+                            height: 1.45,
+                            color: XgTheme.textSub,
+                          ),
+                          child: subtitle!,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                AnimatedContainer(
+                  duration: XgMotion.duration(context, XgMotion.fast),
+                  curve: XgMotion.standard,
+                  width: 48,
+                  height: 30,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: value ? XgTheme.primary : XgTheme.chipBg,
+                    borderRadius: BorderRadius.circular(XgTheme.radiusPill),
+                    border: Border.all(
+                      color: value
+                          ? XgTheme.primary.withValues(alpha: 0.45)
+                          : XgTheme.cardStroke,
+                      width: 1,
+                    ),
+                  ),
+                  child: AnimatedAlign(
+                    duration: XgMotion.duration(context, XgMotion.popMicro),
+                    curve: XgMotion.pressCurve,
+                    alignment:
+                        value ? Alignment.centerRight : Alignment.centerLeft,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: value ? XgTheme.onPrimary : XgTheme.surface,
+                        boxShadow: [
+                          BoxShadow(
+                            color: XgTheme.cardShadow,
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SectionTitle extends StatelessWidget {
   final String title;
 
@@ -1197,7 +1314,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
       child: Text(
         title,
         style: TextStyle(

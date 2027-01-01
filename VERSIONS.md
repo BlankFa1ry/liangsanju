@@ -1,8 +1,7 @@
 # 心光 APP 本地版本台账
 
 本文件随 Git 仓库追踪，记录每个交付版本的源码提交、安装包元信息与 SHA256 校验值。
-交付副本目录：`C:/Users/LXD10/Desktop/心光APP/releases/`（安装包）、`docs/`（迭代说明）、`design/`（图标设计源）。
-仓库路径：`D:/Dev/xinguang_app`（Git 分支 `main`，无远端，纯本地版本管理）。
+交付副本目录：`D:\dev\asr_work\dist\`（安装包），GitHub 仓库：`https://github.com/BlankFa1ry/liangsanju`（分支 `main`，源码在 `D:\dev\xinguang_app`）。
 
 ## 版本发布约定（每版必做）
 
@@ -40,6 +39,8 @@
 | V3.8.2 | 2018 / 18 | `377d63e` / `v3.8.2` | arm64 `22dfd569…a4d7d3cfa0a2dc048` · 通用 `75081b19…fed4153` |
 | V3.8.3 | 2019 / 19 | `7a09574` / `v3.8.3` | arm64 `303fc1cde7b30b06e53b87ceef6eea59ed64cc3dab93144c792a79dab0cfd94b` · 通用 `c875119a745741188527c650887db7c8da37b44ef1c5df76ab712e948676269a` |
 | V3.8.4 | 2020 / 20 | `a2905a1` / `v3.8.4` | arm64 `decc5cb37dfb61791b15a7eda221b25ef57cdfdd47d5db94ac571f17361e1e69` · 通用 `7f82057bf3aee5ac6a7209edd837bf34b9879e14b67f42f6e32d32fb7602dfe2` |
+| V1.1.0 | 2024 / 1024（arm64 / v7a） | `6e1dd22` / `v1.1.0` | arm64 `liangsanju-v1.1.0-arm64.apk` 62.6 MB · v7a `liangsanju-v1.1.0-armeabi-v7a.apk` 53.4 MB |
+| V1.1.1 | 2028 / 1028（arm64 / v7a） | `v1.1.1` | arm64 `liangsanju-v1.1.1-arm64.apk` `fa576675755f33fde307ce8860056133f0b8f4f5347e1fabc2b697d60222c748` · v7a `liangsanju-v1.1.1-armeabi-v7a.apk` `c085ab887c79e14d1affef6a8030dce4c8f396ffe3e9950316a01a400ba88876` |
 
 ## 版本回退（已工具化并实测）
 

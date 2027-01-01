@@ -8,6 +8,7 @@ import '../../core/motion.dart';
 import '../../core/regulation.dart';
 import '../../core/self_care.dart';
 import '../../core/theme.dart';
+import '../../core/xg_vectors.dart';
 import '../../data/exercise_feedback.dart';
 import '../providers.dart';
 import 'editor_page.dart';
@@ -99,6 +100,7 @@ class _CalmHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Consumer<AppState>(
       builder: (context, state, _) {
         final latest = state.diaries.isEmpty ? null : state.diaries.first;
@@ -111,6 +113,7 @@ class _CalmHome extends StatelessWidget {
           title: '急救',
           subtitle: '先慢下来，跟我做一次',
           child: ListView(
+          physics: XgMotion.listPhysics,
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 136),
           children: [
             XgEntrance(
@@ -161,7 +164,9 @@ class _CalmHome extends StatelessWidget {
                     XgButton(
                       label: '现在开始',
                       icon: Icons.play_arrow_rounded,
-                      height: 44,
+                      variant: XgButtonVariant.tonal,
+                      expand: true,
+                      height: 46,
                       onPressed: () => onSelect(steps.exerciseKey),
                     ),
                   ],
@@ -390,6 +395,7 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final ex = widget.exercise;
     final done = ex.isTimed
         ? _elapsed >= (ex.breathing?.totalSeconds ?? 0)
@@ -425,7 +431,9 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
               ),
               Expanded(
                 child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          // 完成态底部多留 168：AppShell 的悬浮底栏会盖住页面底部，
+          // 留出足够滚动空间，保证「记下此刻」始终能滑出来、点得到。
+          padding: EdgeInsets.fromLTRB(20, 8, 20, done ? 168 : 40),
           children: [
             Text(
               ex.psychology,
@@ -459,80 +467,104 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
                 }),
               ),
             if (done) ...[
-              const SizedBox(height: 20),
-              XgEntrance(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: XgTheme.primarySoft,
-                    borderRadius: BorderRadius.circular(XgTheme.radiusButton),
-                    border: Border.all(
-                        color: XgTheme.primary.withValues(alpha: 0.25)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '做完了，谢谢你花这几分钟照顾自己。',
-                        style: TextStyle(
-                            fontSize: XgTheme.fontBody,
-                            fontWeight: FontWeight.w600,
-                            color: XgTheme.textMain),
+              const SizedBox(height: 18),
+              _DoneCelebration(
+                reduced: XgMotion.reduced(context),
+                child: Column(
+                  children: [
+                    Text(
+                      '做完了，谢谢你照顾自己',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: XgTheme.fontSectionTitle,
+                        fontWeight: FontWeight.w700,
+                        color: XgTheme.textMain,
+                        height: 1.35,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '不必立刻变好，只要比刚才松一点点就够了。',
-                        style: TextStyle(fontSize: XgTheme.fontBody, color: XgTheme.textSub),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '谢谢你花这几分钟，把自己放轻一点。不必立刻变好，只要比刚才松一点点就够了。',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: XgTheme.fontBodySm,
+                        height: 1.6,
+                        color: XgTheme.textSub,
                       ),
-                      const SizedBox(height: 12),
-                      XgButton(
-                        label: '记下此刻',
-                        icon: Icons.edit_outlined,
-                        height: 44,
-                        onPressed: () => Navigator.push<void>(
-                          context,
-                          XgPageRoute(
-                            builder: (_) => const EditorPage(),
+                    ),
+                    const SizedBox(height: 16),
+                    XgCard(
+                      margin: EdgeInsets.zero,
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '这个练习对你有帮助吗？',
+                            style: TextStyle(
+                              fontSize: XgTheme.fontBody,
+                              fontWeight: FontWeight.w600,
+                              color: XgTheme.textMain,
+                            ),
                           ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '只记在本机，不打分。',
+                            style: TextStyle(
+                              fontSize: XgTheme.fontLabel,
+                              color: XgTheme.textSub,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          if (_feedbackGiven)
+                            Text(
+                              '已记下，下次会优先推荐你觉得有用的练习。',
+                              style: TextStyle(
+                                fontSize: XgTheme.fontLabel,
+                                color: XgTheme.primary,
+                              ),
+                            )
+                          else
+                            Row(
+                              children: [
+                                XgChoicePill(
+                                  label: '对我有用',
+                                  icon: Icons.favorite_border_rounded,
+                                  selected: true,
+                                  onTap: () {
+                                    setState(() => _feedbackGiven = true);
+                                    widget.onFeedback(true);
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                XgChoicePill(
+                                  label: '先不用',
+                                  selected: false,
+                                  onTap: () {
+                                    setState(() => _feedbackGiven = true);
+                                    widget.onFeedback(false);
+                                  },
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    XgButton(
+                      label: '记下此刻',
+                      icon: Icons.edit_outlined,
+                      variant: XgButtonVariant.tonal,
+                      expand: true,
+                      height: 46,
+                      onPressed: () => Navigator.push<void>(
+                        context,
+                        XgPageRoute(
+                          builder: (_) => const EditorPage(),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      if (_feedbackGiven)
-                        Text(
-                          '已记下，下次会优先推荐你觉得有用的练习。',
-                          style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.primary),
-                        )
-                      else ...[
-                        Text(
-                          '这个练习对你有帮助吗？只记在本机，不打分。',
-                          style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            XgChoicePill(
-                              label: '对我有用',
-                              icon: Icons.thumb_up_alt_outlined,
-                              selected: true,
-                              onTap: () {
-                                setState(() => _feedbackGiven = true);
-                                widget.onFeedback(true);
-                              },
-                            ),
-                            const SizedBox(width: 8),
-                            XgChoicePill(
-                              label: '先不用',
-                              selected: false,
-                              onTap: () {
-                                setState(() => _feedbackGiven = true);
-                                widget.onFeedback(false);
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -543,6 +575,73 @@ class _ExerciseSessionState extends State<_ExerciseSession> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 定版动效「08 完成反馈 · 星点」：
+/// 练习完成时对勾轻弹出来，八颗小星点从中心向四周散开；减少动效时只显示对勾。
+class _DoneCelebration extends StatelessWidget {
+  final Widget child;
+  final bool reduced;
+
+  const _DoneCelebration({required this.child, required this.reduced});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          width: 150,
+          height: 132,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (!reduced)
+                XgSparkleRadial(
+                  size: 150,
+                  color: XgTheme.accentGold,
+                  count: 8,
+                  duration: XgMotion.sparkle,
+                ),
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: reduced ? 1 : 0.55, end: 1),
+                duration: XgMotion.duration(context, XgMotion.pop),
+                curve: XgMotion.pressCurve,
+                builder: (context, v, child) =>
+                    Transform.scale(scale: v, child: child),
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: XgTheme.primaryGradient,
+                    ),
+                    border: Border.all(color: XgTheme.heroBorder, width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: XgTheme.primary.withValues(alpha: 0.26),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 32,
+                    color: XgTheme.onPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        child,
+      ],
     );
   }
 }

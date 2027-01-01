@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:xinguang_app/core/motion.dart';
 import 'package:xinguang_app/main.dart';
 import 'package:xinguang_app/presentation/pages/calm_page.dart';
 import 'package:xinguang_app/presentation/pages/editor_page.dart';
@@ -88,6 +89,75 @@ void main() {
       expect(find.text(labels[entry.key]), findsWidgets);
       expect(find.byType(ErrorWidget), findsNothing);
     }
+  });
+
+  testWidgets('每次切回 Tab，列表卡片的错峰入场都会重播', (tester) async {
+    final state = AppState()..loading = false;
+    addTearDown(state.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const XingGuangApp(showPrivacy: false),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    double timelineEntryOpacity() {
+      final entrance = find
+          .descendant(
+            of: find.byType(TimelinePage),
+            matching: find.byType(XgEntrance),
+          )
+          .first;
+      final opacity = find
+          .descendant(of: entrance, matching: find.byType(Opacity))
+          .first;
+      return tester.widget<Opacity>(opacity).opacity;
+    }
+
+    expect(timelineEntryOpacity(), closeTo(1.0, 0.001));
+    double settingsEntryOpacity() {
+      final entrance = find
+          .descendant(
+            of: find.byType(SettingsPage),
+            matching: find.byType(XgEntrance),
+          )
+          .first;
+      final opacity = find
+          .descendant(of: entrance, matching: find.byType(Opacity))
+          .first;
+      return tester.widget<Opacity>(opacity).opacity;
+    }
+
+    // 去「设置」再切回「今日」：缓存的今日页入场应重新播放。
+    await tester.tap(find.byKey(const ValueKey<String>('xg-tab-4')));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.byKey(const ValueKey<String>('xg-tab-0')));
+    await tester.pump();
+    expect(timelineEntryOpacity(), lessThan(1.0));
+    await tester.pump(const Duration(milliseconds: 100));
+    final mid = timelineEntryOpacity();
+    expect(mid, greaterThan(0.0));
+    expect(mid, lessThan(1.0));
+    await tester.pump(const Duration(seconds: 2));
+    expect(timelineEntryOpacity(), closeTo(1.0, 0.001));
+
+    // 再切到「今日」、切回「设置」：设置页列表也逐次重播。
+    await tester.tap(find.byKey(const ValueKey<String>('xg-tab-0')));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.byKey(const ValueKey<String>('xg-tab-4')));
+    await tester.pump();
+    expect(settingsEntryOpacity(), lessThan(1.0));
+    await tester.pump(const Duration(seconds: 2));
+    expect(settingsEntryOpacity(), closeTo(1.0, 0.001));
+
+    // 第二次切回「今日」同样重播，不是只播一次。
+    await tester.tap(find.byKey(const ValueKey<String>('xg-tab-4')));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.byKey(const ValueKey<String>('xg-tab-0')));
+    await tester.pump();
+    expect(timelineEntryOpacity(), lessThan(1.0));
+    await tester.pump(const Duration(seconds: 2));
+    expect(timelineEntryOpacity(), closeTo(1.0, 0.001));
   });
 
   testWidgets('从主屏可进入写日记页并返回（XgPageRoute 转场）', (tester) async {
