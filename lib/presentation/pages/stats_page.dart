@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/emotion_model.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
@@ -104,7 +105,14 @@ class _StatsPageState extends State<StatsPage> {
                                         fontSize: XgTheme.fontBody, color: XgTheme.textSub),
                                   ),
                                 )
-                              : LineChart(_chartData(points)),
+                              // V6 趋势图生长：沿用 fl_chart 自带动画，折线从基线长出（600ms）。
+                              : LineChart(
+                                  _chartData(points),
+                                  duration: XgMotion.reduced(context)
+                                      ? Duration.zero
+                                      : XgMotion.sparkle,
+                                  curve: XgMotion.standard,
+                                ),
                         ),
                       ],
                     ),

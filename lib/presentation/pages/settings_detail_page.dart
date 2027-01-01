@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import '../../core/xg_vectors.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
 import '../widgets/favorites_sheet.dart';
+import '../widgets/xg_blink_star.dart';
 import 'phase_profile_page.dart';
 
 /// V3.8.1 设置二级分类。
@@ -15,7 +17,7 @@ enum SettingsSection {
   reminder('提醒与小组件', '每日心语、通知自检与桌面组件'),
   personalization('个性化', '颜色主题、语言、阶段侧写与心语收藏'),
   privacy('隐私与数据', '发送确认、加密备份与恢复'),
-  about('关于我', '我的记录概览与关于心光');
+  about('关于我', '我的记录概览与关于两三句');
 
   final String label;
   final String subtitle;
@@ -276,6 +278,33 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
       context,
       XgPageRoute(builder: (_) => const PhaseProfilePage()),
     );
+  }
+
+  /// C6 主题色径向揭示：新主题从点按的色卡位置以圆形扩开铺满全屏后淡出；
+  /// 减少动效时只换色、不放揭示层。
+  void _switchThemeWithReveal(
+    BuildContext context,
+    AppState state,
+    XgThemePreset preset,
+    Offset globalPos,
+  ) {
+    if (state.themeKey == preset.key) return;
+    final reduced = XgMotion.reduced(context);
+    state.setTheme(preset.key);
+    if (reduced) return;
+    final overlay = Overlay.maybeOf(context);
+    if (overlay == null) return;
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => XgRadialWash(
+        origin: globalPos,
+        color: preset.background,
+        onCompleted: () {
+          if (entry.mounted) entry.remove();
+        },
+      ),
+    );
+    overlay.insert(entry);
   }
 
   @override
@@ -588,7 +617,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
               leading: Icon(Icons.tune_outlined, color: XgTheme.primary),
               title: const Text('通知系统设置'),
               subtitle: const Text(
-                  '国产手机若收不到提醒，可在此检查通知权限；必要时在系统设置中允许心光后台运行'),
+                  '国产手机若收不到提醒，可在此检查通知权限；必要时在系统设置中允许两三句后台运行'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () async {
                 await state.openNotificationSettings();
@@ -607,7 +636,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                   Expanded(
                     child: Text(
                       '桌面心语小组件（4×1 单层折射材质，无叠加边框）：'
-                      '在手机桌面长按 → 添加小组件 → 心光，每天 00:05 自动换一句，'
+                      '在手机桌面长按 → 添加小组件 → 两三句，每天 00:05 自动换一句，'
                       '由 3829 条本地心语与你从笔记设为心语的句子独立随机组成，'
                       '且不会与 APP 主屏当天的句子重复（无需联网）。'
                       '主屏「今日心语」点星标可收藏、点刷新可换一句；'
@@ -646,7 +675,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
             builder: (ctx) => AlertDialog(
               title: const Text('界面语言'),
               content: const Text(
-                '当前仅内置简体中文。心光的 25 个日常情绪词、本地情绪词典与 '
+                '当前仅内置简体中文。两三句的 25 个日常情绪词、本地情绪词典与 '
                 '3829 条心语均为中文语料，为保证解读与陪伴的一致性，'
                 '暂不提供未完整翻译的多语言切换。后续补齐翻译资源后可在此扩展。',
               ),
@@ -675,7 +704,12 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
                 _ThemeOption(
                   preset: XgTheme.presets[i],
                   selected: state.themeKey == XgTheme.presets[i].key,
-                  onTap: () => state.setTheme(XgTheme.presets[i].key),
+                  onTap: (pos) => _switchThemeWithReveal(
+                    context,
+                    state,
+                    XgTheme.presets[i],
+                    pos,
+                  ),
                 ),
               ],
             ],
@@ -896,7 +930,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
         ),
       ),
       const SizedBox(height: 20),
-      const _SectionTitle('关于心光'),
+      const _SectionTitle('关于两三句'),
       Card(
         margin: EdgeInsets.zero,
         child: Padding(
@@ -904,12 +938,20 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '心光 V3.8.2 · 本地优先 · 无账号无云端 · MIT 开源',
-                style: TextStyle(
-                    fontSize: XgTheme.fontBody,
-                    fontWeight: FontWeight.w600,
-                    color: XgTheme.textMain),
+              Row(
+                children: [
+                  XgBlinkStar(size: 22, color: XgTheme.accentGold),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '两三句 V1.0.0 · 本地优先 · 无账号无云端 · MIT 开源',
+                      style: TextStyle(
+                          fontSize: XgTheme.fontBody,
+                          fontWeight: FontWeight.w600,
+                          color: XgTheme.textMain),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               Text(
@@ -930,7 +972,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
         ),
       ),
       const SizedBox(height: 20),
-      const _SectionTitle('支持心光'),
+      const _SectionTitle('支持两三句'),
       Card(
         margin: EdgeInsets.zero,
         child: Padding(
@@ -939,7 +981,7 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '心光免费、无广告、不上传日记。若它陪你走过了一段路，'
+                '两三句免费、无广告、不上传日记。若它陪你走过了一段路，'
                 '可以自愿请作者喝杯茶；打赏不解锁任何功能，也不影响使用。',
                 style: TextStyle(
                     fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
@@ -1003,7 +1045,7 @@ class _SupportQr extends StatelessWidget {
 class _ThemeOption extends StatelessWidget {
   final XgThemePreset preset;
   final bool selected;
-  final VoidCallback onTap;
+  final ValueChanged<Offset> onTap;
 
   const _ThemeOption({
     required this.preset,
@@ -1014,7 +1056,13 @@ class _ThemeOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onTap,
+      onTap: () {
+        final box = context.findRenderObject() as RenderBox?;
+        final center = (box == null || !box.hasSize)
+            ? Offset.zero
+            : box.localToGlobal(box.size.center(Offset.zero));
+        onTap(center);
+      },
       borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),

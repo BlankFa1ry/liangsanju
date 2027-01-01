@@ -218,7 +218,8 @@ void main() {
       expect(find.textContaining('今天加班后给自己煮了热茶'), findsOneWidget);
       await tester.tap(find.byTooltip('上个月'));
       await tester.pumpAndSettle();
-      expect(find.text('${now.year}年${now.month - 1}月'), findsOneWidget);
+      final prevMonth = DateTime(now.year, now.month - 1, 1);
+      expect(find.text('${prevMonth.year}年${prevMonth.month}月'), findsOneWidget);
     });
 
     testWidgets('洞察页首选「读懂自己」，再是周报与逐篇回看', (tester) async {
@@ -253,6 +254,8 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('写下第一篇'), findsOneWidget);
+      await tester.ensureVisible(find.text('写下第一篇'));
+      await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('写下第一篇'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

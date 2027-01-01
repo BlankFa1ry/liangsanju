@@ -149,7 +149,8 @@ void main() {
           child: const MaterialApp(home: Scaffold(body: TimelinePage())),
         ),
       );
-      await tester.pumpAndSettle();
+      // 今日卡星标呼吸动画持续运行，不能用 pumpAndSettle，改为有限时长推进。
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.textContaining('今日心语'), findsOneWidget);
       expect(find.text('还没写下第一篇'), findsOneWidget);
     });

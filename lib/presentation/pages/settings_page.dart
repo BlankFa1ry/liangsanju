@@ -61,7 +61,7 @@ class SettingsPage extends StatelessWidget {
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 8),
           child: Text(
-            '心光 V3.8.1 · 本地优先 · 无账号无云端 · MIT 开源',
+            '两三句 V1.0.0 · 本地优先 · 无账号无云端 · MIT 开源',
             style: TextStyle(fontSize: XgTheme.fontLabel, height: 1.7, color: XgTheme.textSub),
           ),
         ),

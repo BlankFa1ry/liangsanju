@@ -35,7 +35,7 @@ class XgThemePreset {
   });
 }
 
-/// 心光视觉主题：低刺激、温暖、克制的情绪陪伴风格。
+/// 两三句视觉主题：低刺激、温暖、克制的情绪陪伴风格。
 /// V3.8.2：配色从编译期常量改为运行时可切换，所有 XgTheme.* 引用自动跟随。
 class XgTheme {
   static const String defaultKey = 'sage';
@@ -144,6 +144,27 @@ class XgTheme {
   /// 主色底上的前景色：浅色主题用白字，深色主题用深底字，保证 WCAG AA ≥ 4.5:1。
   static Color get onPrimary => current.dark ? background : Colors.white;
 
+  /// 按钮 4px 实色底边：主色压暗 15%，色相不变（「可按压」的厚度，不是模糊阴影）。
+  static Color get primaryLip =>
+      Color.lerp(current.primary, const Color(0xFF000000), 0.15)!;
+
+  /// 金色奖励色（来自 N4 图标四角星，全主题统一语义）：只用于星星点亮、连续、里程碑。
+  /// 浅色主题取值对米白底 3.3:1（图形 ≥3:1）；深色主题对深底 ≈9:1。
+  static Color get accentGold =>
+      current.dark ? const Color(0xFFE2BE72) : const Color(0xFFB0812A);
+
+  /// 金色文字专用：浅色 #8C6A22 对米白底 4.7:1（AA）；深色 #E2BE72。
+  static Color get accentGoldText =>
+      current.dark ? const Color(0xFFE2BE72) : const Color(0xFF8C6A22);
+
+  /// 金底：里程碑卡、徽章、星星光晕底。
+  static Color get accentGoldSoft =>
+      current.dark ? const Color(0xFF3A3324) : const Color(0xFFF3E7CE);
+
+  /// 暖琥珀点缀色：写后庆祝纸屑等节日场景的第二强调色。
+  static Color get accentAmber =>
+      current.dark ? const Color(0xFFE6B26A) : const Color(0xFFD08A3C);
+
   /// 派生柔色：今日心语卡渐变暖调，夜间不会发白发黄。
   static Color get warmSoft =>
       warning.withValues(alpha: current.dark ? 0.10 : 0.14);
@@ -152,6 +173,13 @@ class XgTheme {
   static Color get highlightBg =>
       warning.withValues(alpha: current.dark ? 0.26 : 0.20);
 
+  /// 纸感固定色：分享卡与「给医生看的一页纸」固定米白纸面（不随主题变），保证导出观感一致。
+  static const Color paperBg = Color(0xFFFAF7F2);
+  static const Color paperInk = Color(0xFF2F3A38);
+  static const Color paperSub = Color(0xFF5C6B66);
+  static const Color paperLine = Color(0xFFEDE8E0);
+  static const Color paperBrand = Color(0xFF3F7568);
+
   /// 月历未记录格底色。
   static Color get unrecordedBg =>
       current.dark ? surface.withValues(alpha: 0.65) : divider.withValues(alpha: 0.75);
@@ -159,15 +187,22 @@ class XgTheme {
   /// 字号 token（V3.8.4）：最小 11，说明 12，正文 14，小节 16，页面 20，大数字 28。
   static const double fontCaption = 11;
   static const double fontLabel = 12;
+  static const double fontBodySm = 13;
   static const double fontBody = 14;
+  static const double fontBodyLg = 15;
+  static const double fontButton = 15;
   static const double fontSectionTitle = 16;
   static const double fontPageTitle = 20;
   static const double fontBigNumber = 28;
+  /// 分享卡主句字号：3:4 竖图 24，1:1 方图 22。
+  static const double fontShare3x4 = 24;
+  static const double fontShare1x1 = 22;
 
-  /// 圆角 token（V3.8.4）：内部容器 12、按钮/输入 14、卡片 16、胶囊 999。
+  /// 圆角 token（V3.8.4）：内部容器 12、按钮/输入 14、卡片 16、弹层顶 24、胶囊 999。
   static const double radiusSmall = 12;
   static const double radiusButton = 14;
   static const double radiusCard = 16;
+  static const double radiusSheet = 24;
   static const double radiusPill = 999;
 
   /// 切换配色；返回是否找到了对应主题。

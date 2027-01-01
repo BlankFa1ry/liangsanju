@@ -66,7 +66,7 @@ class CooccurrenceCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                 ),
                 child: Text(
-                  '再多记几天，心光会慢慢帮你发现：哪些日常场景最容易牵动你的情绪。',
+                  '再多记几天，两三句会慢慢帮你发现：哪些日常场景最容易牵动你的情绪。',
                   style: TextStyle(
                       fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
                 ),

@@ -193,7 +193,7 @@ void main() {
 
       bool ignoring() => tester.widget<IgnorePointer>(
             find.ancestor(
-              of: find.byType(FloatingActionButton),
+              of: find.byKey(const ValueKey<String>('xg-fab')),
               matching: find.byType(IgnorePointer),
             ).first,
           ).ignoring;
@@ -211,7 +211,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.text('心光'),
+        matching: find.text('今日'),
       ));
       await settle(tester);
       expect(ignoring(), isFalse, reason: '切 Tab 后应复位显示');

@@ -10,6 +10,7 @@ import '../../domain/entities.dart';
 import '../providers.dart';
 import '../widgets/analysis_card.dart';
 import '../widgets/cooccurrence_card.dart';
+import '../widgets/doctor_page.dart';
 import '../widgets/emotion_lesson_sheet.dart';
 import 'phase_profile_page.dart';
 
@@ -181,6 +182,8 @@ class _InsightsPageState extends State<InsightsPage> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
+            // P2 · 给医生看的一页纸：放在原分析卡之前，L0 内容入口不奖励化。
+            const DoctorOnePageEntryCard(),
             // V3.8.1：不新增底部 Tab，从洞察页顶部进入「这一阶段的你」二级页。
             _PhaseEntryCard(
               summary: profile.summary,

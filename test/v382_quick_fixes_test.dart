@@ -129,7 +129,7 @@ void main() {
       expect(find.textContaining('覆盖 2 天'), findsOneWidget);
       expect(find.textContaining('{2026'), findsNothing);
       expect(find.text('覆盖天数'), findsOneWidget);
-      expect(find.text('支持心光'), findsOneWidget);
+      expect(find.text('支持两三句'), findsOneWidget);
       expect(find.text('微信赞赏'), findsOneWidget);
       expect(find.text('支付宝赞助'), findsOneWidget);
       expect(find.byType(Image), findsNWidgets(2));

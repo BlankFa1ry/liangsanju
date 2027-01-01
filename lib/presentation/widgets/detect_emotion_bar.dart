@@ -50,7 +50,7 @@ class _DetectEmotionBarState extends State<DetectEmotionBar> {
     final text = widget.contentCtrl.text.trim();
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('先写几句，再让心光帮你识别吧')),
+        const SnackBar(content: Text('先写几句，再让两三句帮你识别吧')),
       );
       return;
     }

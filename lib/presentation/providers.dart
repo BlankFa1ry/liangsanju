@@ -346,7 +346,7 @@ class AppState extends ChangeNotifier {
     try {
       final enabled = await NotificationService.areNotificationsEnabled();
       if (!enabled) {
-        return '系统通知权限未开启，请到「通知设置」中允许心光发送通知';
+        return '系统通知权限未开启，请到「通知设置」中允许两三句发送通知';
       }
       await NotificationService.showTestNotification();
       final exact = await NotificationService.canScheduleExact();
@@ -537,8 +537,8 @@ class AppState extends ChangeNotifier {
     await file.writeAsString(encoded, encoding: utf8);
     await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(file.path, name: '心光备份.$ext')],
-        subject: '心光情绪日记备份',
+        files: [XFile(file.path, name: '两三句备份.$ext')],
+        subject: '两三句情绪日记备份',
       ),
     );
   }

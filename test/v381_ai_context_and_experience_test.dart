@@ -65,7 +65,7 @@ AiAnalysis _analysis({
 void main() {
   group('V3.8.1 AI 产品上下文与结构化字段', () {
     test('单篇与周报提示词都内置心光产品上下文与边界', () {
-      expect(XgConstants.aiProductContext, contains('心光'));
+      expect(XgConstants.aiProductContext, contains('两三句'));
       expect(XgConstants.aiProductContext, contains('系统标注'));
       expect(XgConstants.aiProductContext, contains('need_support'));
       expect(XgConstants.aiProductContext, contains('不是用户写的话'));
@@ -111,7 +111,7 @@ void main() {
       expect(adapter.payloads.length, 2);
 
       final singleMsgs = adapter.payloads[0]['messages'] as List;
-      expect((singleMsgs[0]['content'] as String), contains('心光'));
+      expect((singleMsgs[0]['content'] as String), contains('两三句'));
       final singleUser = singleMsgs[1]['content'] as String;
       expect(singleUser, contains('【系统标注（非用户原话）】'));
       expect(singleUser, contains('【日记原文】'));
@@ -194,6 +194,8 @@ void main() {
       expect(find.text('查看解读'), findsOneWidget);
       expect(find.text('重新解读'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('查看解读'));
+      await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(find.text('查看解读'));
       await tester.pumpAndSettle();
       expect(find.text('情绪回响'), findsOneWidget);

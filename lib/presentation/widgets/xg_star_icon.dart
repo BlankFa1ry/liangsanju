@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// 与「心光」N4 应用图标同源的四角星符号（品牌试点）。
+/// 与「两三句」N4 应用图标同源的四角星符号（品牌唯一装饰符号）。
 /// 用 CustomPainter 绘制圆润内凹的四角星，不新增任何依赖或矢量资源。
 class XgStarIcon extends StatelessWidget {
   final double size;
@@ -19,7 +19,7 @@ class XgStarIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '心光星标',
+      label: '星标',
       child: SizedBox(
         width: size,
         height: size,

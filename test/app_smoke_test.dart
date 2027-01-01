@@ -39,7 +39,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(NavigationBar), findsOneWidget);
-    for (final label in ['心光', '趋势', '急救', '洞察', '设置']) {
+    for (final label in ['今日', '趋势', '急救', '洞察', '设置']) {
       expect(
         find.descendant(
           of: find.byType(NavigationBar),
@@ -49,7 +49,7 @@ void main() {
       );
     }
     // V3.5 HCI：顶部标题与底部导航同名，避免「情绪趋势 / 统计」两套叫法。
-    expect(find.descendant(of: find.byType(AppBar), matching: find.text('心光')),
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('今日')),
         findsOneWidget);
     // 默认落在时间轴，页面真实渲染（不是 ErrorWidget 灰屏）
     expect(find.byType(TimelinePage), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
       '急救': CalmPage,
       '洞察': InsightsPage,
       '设置': SettingsPage,
-      '心光': TimelinePage,
+      '今日': TimelinePage,
     };
     for (final entry in expectedPages.entries) {
       final navItem = find.descendant(
@@ -87,7 +87,7 @@ void main() {
       expect(find.byType(entry.value), findsOneWidget,
           reason: '「${entry.key}」对应页面未渲染');
       // V3.5 HCI：写日记核心入口在每个 Tab 都常驻，一步可触达。
-      expect(find.byType(FloatingActionButton), findsOneWidget,
+      expect(find.byKey(const ValueKey<String>('xg-fab')), findsOneWidget,
           reason: '「${entry.key}」缺少写日记入口');
       expect(find.descendant(of: find.byType(AppBar), matching: find.text(entry.key)),
           findsOneWidget, reason: '顶部标题与底部「${entry.key}」不一致');
@@ -98,7 +98,7 @@ void main() {
   testWidgets('从主屏可进入写日记页并返回（XgPageRoute 转场）', (tester) async {
     await mountApp(tester);
 
-    await tester.tap(find.text('写日记'));
+    await tester.tap(find.byKey(const ValueKey<String>('xg-fab')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);

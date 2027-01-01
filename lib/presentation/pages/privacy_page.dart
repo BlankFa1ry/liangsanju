@@ -32,7 +32,7 @@ class PrivacyPage extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               Text(
-                '欢迎来到心光',
+                '欢迎来到两三句',
                 style: TextStyle(
                   fontSize: XgTheme.fontBigNumber,
                   fontWeight: FontWeight.w700,

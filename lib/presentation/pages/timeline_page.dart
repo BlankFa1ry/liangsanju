@@ -11,8 +11,11 @@ import '../providers.dart';
 import '../widgets/analyze_dialog.dart';
 import '../widgets/favorites_sheet.dart';
 import '../widgets/personal_quote_sheet.dart';
+import '../widgets/today_card.dart';
+import '../widgets/xg_blink_star.dart';
 import '../widgets/xg_star_icon.dart';
 import 'editor_page.dart';
+import 'share_card_page.dart';
 
 /// 无 locale 依赖的中文月日格式，避免 release 包出现 LocaleDataException 灰屏。
 String _monthDay(DateTime time) => '${time.month}月${time.day}日';
@@ -63,6 +66,7 @@ class TimelinePage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
           children: [
+            const TodayCard(),
             _DailyQuoteCard(state: state),
             _FilterBar(state: state),
             if (diaries.isEmpty)
@@ -221,6 +225,22 @@ class _DailyQuoteCard extends StatelessWidget {
                 tooltip: '换一句',
                 icon: Icon(Icons.refresh, size: 18, color: XgTheme.primary),
                 onPressed: () => state.nextQuote(),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                visualDensity: VisualDensity.compact,
+              ),
+              IconButton(
+                tooltip: '做成分享卡',
+                icon: Icon(Icons.ios_share, size: 18, color: XgTheme.primary),
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  XgPageRoute(
+                    builder: (_) => ShareCardPage(
+                      quote: state.todayQuote,
+                      personal: state.isTodayQuotePersonal,
+                    ),
+                  ),
+                ),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 visualDensity: VisualDensity.compact,
@@ -867,11 +887,17 @@ class _EmptyView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            hasFilter ? Icons.filter_alt_off_outlined : Icons.notes_outlined,
-            size: 52,
-            color: XgTheme.primary.withValues(alpha: 0.5),
-          ),
+          // V7：空态四角星每 4 秒眨一次眼（减少动效时静止）。
+          hasFilter
+              ? Icon(
+                  Icons.filter_alt_off_outlined,
+                  size: 52,
+                  color: XgTheme.primary.withValues(alpha: 0.5),
+                )
+              : XgBlinkStar(
+                  size: 52,
+                  color: XgTheme.primary.withValues(alpha: 0.5),
+                ),
           const SizedBox(height: 16),
           Text(
             hasFilter ? '没有符合条件的日记' : '还没写下第一篇',

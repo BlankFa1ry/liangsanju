@@ -91,7 +91,7 @@ class BackupService {
     if (decoded['format'] != formatTag) {
       // 明文 V1/V2 备份
       if (decoded.containsKey('diaries')) return decoded;
-      throw const FormatException('不是有效的心光备份文件');
+      throw const FormatException('不是有效的两三句备份文件');
     }
 
     final pwd = password?.trim() ?? '';

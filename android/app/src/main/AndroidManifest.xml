@@ -35,7 +35,7 @@
         <receiver
             android:name=".XinguangWidgetProvider"
             android:exported="false"
-            android:label="心光 · 今日心语">
+            android:label="两三句 · 今日心语">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.xinguang.xinguang_app.WIDGET_DAILY_REFRESH" />

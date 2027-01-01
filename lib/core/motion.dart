@@ -1,25 +1,31 @@
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 心光统一动效规范（V3.3.2 增强可见度）。
+/// 两三句统一动效规范（V1.0 流体动效 v3：时长 + 弹簧 + 矢量）。
 ///
-/// 设计原则：低刺激、克制、不抢内容；所有时长与曲线集中定义。
+/// 设计原则：低刺激、克制、不抢内容；所有时长、曲线、弹簧集中定义。
 /// 系统开启「减少动态效果」时不再直接归零（那样用户会觉得「完全没有动效」），
 /// 而是收敛到 90ms 的极短过渡：既能看见变化，又不产生眩晕感。
 class XgMotion {
   XgMotion._();
 
   static const Duration instant = Duration(milliseconds: 90);
+  static const Duration press = Duration(milliseconds: 110);
   static const Duration fast = Duration(milliseconds: 180);
   static const Duration normal = Duration(milliseconds: 280);
+  static const Duration pop = Duration(milliseconds: 320);
+  static const Duration popMicro = Duration(milliseconds: 180);
   static const Duration slow = Duration(milliseconds: 420);
+  static const Duration sparkle = Duration(milliseconds: 600);
   static const Duration breathing = Duration(milliseconds: 900);
+  static const Duration idleBreath = Duration(milliseconds: 6000);
   static const Duration ripple = Duration(milliseconds: 3800);
   static const Duration entrance = Duration(milliseconds: 320);
 
   static const Curve standard = Curves.easeOutCubic;
   static const Curve soft = Curves.easeInOutCubic;
   static const Curve breath = Curves.easeInOutSine;
-  static const Curve pop = Curves.easeOutBack;
+  static const Curve popCurve = Curves.easeOutBack;
 
   /// 系统开启「减少动态效果」时收敛到极短过渡，而非完全静止。
   static Duration duration(BuildContext context, Duration value) =>
@@ -27,11 +33,37 @@ class XgMotion {
           ? (value < instant ? value : instant)
           : value;
 
+  /// 是否处于「减少动态效果」：矢量/弹簧/循环动画据此直接显示终态。
+  static bool reduced(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context);
+
   /// 呼吸引导属于功能性视觉反馈，减少动效时缩短而非归零，保持引导可用。
   static Duration breathingOf(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context)
           ? const Duration(milliseconds: 300)
           : breathing;
+}
+
+/// 弹簧物理三档（Material 3 Expressive 思路：空间运动用弹簧，不用时长曲线）。
+/// 由刚度 stiffness 与阻尼比 ζ 决定：snap 快而几乎不回弹；soft 柔而不回弹；bouncy 明显回弹。
+class XgSpring {
+  XgSpring._();
+
+  static final SpringDescription snap =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 520, ratio: 0.85);
+  static final SpringDescription soft =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 240, ratio: 1.0);
+  static final SpringDescription bouncy =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 300, ratio: 0.55);
+
+  /// 从 [from] 弹回 [to] 的模拟（用于按钮松手、松手回位）。
+  static SpringSimulation settle({
+    SpringDescription? spring,
+    required double from,
+    double to = 0,
+    double velocity = 0,
+  }) =>
+      SpringSimulation(spring ?? snap, from, to, velocity);
 }
 
 /// 统一页面转场路由：淡入 + 上浮 + 轻微放大；尊重系统「减少动态效果」。

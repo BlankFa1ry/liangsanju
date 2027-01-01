@@ -69,7 +69,7 @@ object DailyReminder {
             if (manager.getNotificationChannel(CHANNEL_ID) != null) return
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "心光 · 每日心语",
+                "两三句 · 每日心语",
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = "每天此时送上一句温柔的话"
@@ -311,7 +311,7 @@ object DailyReminder {
                 Notification.Builder(context)
             }
             val quote = warmQuote(context)
-            val title = if (isTest) "心光 · 提醒测试" else "心光 · 此刻想对你说"
+            val title = if (isTest) "两三句 · 提醒测试" else "两三句 · 此刻想对你说"
             builder
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)

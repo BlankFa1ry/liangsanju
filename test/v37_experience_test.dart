@@ -227,6 +227,12 @@ void main() {
       expect(find.text('今天的记录 AAA'), findsOneWidget);
       expect(find.text('昨天的记录 BBB'), findsNothing);
       expect(find.text('前天的记录 CCC'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.textContaining('昨天 ·'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await settle(tester);
       await tester.tap(find.textContaining('昨天 ·'));
       await settle(tester);
       expect(find.text('昨天的记录 BBB'), findsOneWidget);
@@ -258,7 +264,7 @@ void main() {
       await tester.tap(find.text('提醒与小组件'));
       await tester.pumpAndSettle();
       expect(find.text('提醒状态自检'), findsOneWidget);
-      expect(find.textContaining('允许心光后台运行'), findsOneWidget);
+      expect(find.textContaining('允许两三句后台运行'), findsOneWidget);
     });
   });
 }

@@ -46,6 +46,7 @@ class _EditorPageState extends State<EditorPage> {
   late int _valence;
   late int _arousal;
   final TextEditingController _customTagCtrl = TextEditingController();
+  final FocusNode _contentFocus = FocusNode();
   bool _saving = false;
   // V3.6：写作引导默认折叠，不增加日常记录成本。
   bool _showPrompts = false;
@@ -82,6 +83,7 @@ class _EditorPageState extends State<EditorPage> {
     _autoDetectTimer?.cancel();
     _contentCtrl.dispose();
     _customTagCtrl.dispose();
+    _contentFocus.dispose();
     super.dispose();
   }
 
@@ -296,6 +298,7 @@ class _EditorPageState extends State<EditorPage> {
           children: [
             TextField(
               controller: _contentCtrl,
+              focusNode: _contentFocus,
               maxLines: null,
               minLines: 5,
               style: TextStyle(
@@ -310,6 +313,8 @@ class _EditorPageState extends State<EditorPage> {
                 contentPadding: EdgeInsets.zero,
               ),
             ),
+            // V4 输入框聚焦：底部细线从中间向两侧生长 120ms，失焦缩回。
+            _FocusGrowUnderline(focusNode: _contentFocus),
             const SizedBox(height: 8),
             _WritingGuide(
               expanded: _showPrompts,
@@ -642,3 +647,66 @@ class _WritingGuide extends StatelessWidget {
     );
   }
 }
+
+/// 输入框聚焦下划线（V4）：聚焦时从中间向两侧生长，失焦缩回；减少动效时直接切换。
+class _FocusGrowUnderline extends StatefulWidget {
+  final FocusNode focusNode;
+
+  const _FocusGrowUnderline({required this.focusNode});
+
+  @override
+  State<_FocusGrowUnderline> createState() => _FocusGrowUnderlineState();
+}
+
+class _FocusGrowUnderlineState extends State<_FocusGrowUnderline> {
+  @override
+  void initState() {
+    super.initState();
+    widget.focusNode.addListener(_onFocus);
+  }
+
+  @override
+  void didUpdateWidget(covariant _FocusGrowUnderline oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      oldWidget.focusNode.removeListener(_onFocus);
+      widget.focusNode.addListener(_onFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.focusNode.removeListener(_onFocus);
+    super.dispose();
+  }
+
+  void _onFocus() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = widget.focusNode.hasFocus;
+    final duration = XgMotion.reduced(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 120);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: focused ? 1 : 0),
+      duration: duration,
+      curve: XgMotion.standard,
+      builder: (context, v, child) => Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.diagonal3Values(v, 1, 1),
+        child: child,
+      ),
+      child: Container(
+        height: 1.5,
+        decoration: BoxDecoration(
+          color: XgTheme.primary.withValues(alpha: 0.30),
+          borderRadius: BorderRadius.circular(XgTheme.radiusPill),
+        ),
+      ),
+    );
+  }
+}
+

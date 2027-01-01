@@ -420,7 +420,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpAndSettle();
       expect(find.byType(XgStarIcon), findsOneWidget);
-      expect(find.bySemanticsLabel('心光星标'), findsOneWidget);
+      expect(find.bySemanticsLabel('星标'), findsOneWidget);
       handle.dispose();
       final shell = File('lib/presentation/app_shell.dart').readAsStringSync();
       expect(shell.contains('XgStarIcon'), isTrue);

@@ -1,4 +1,4 @@
-// 心光 V3.8 情绪词典（由 tools/build_lexicon.py 生成并质检，请勿手工编辑）
+// 两三句 V3.8 情绪词典（由 tools/build_lexicon.py 生成并质检，请勿手工编辑）
 // 常模依据：EmotionCatalog 的 25 类 Russell(1980) 坐标近似值；
 // 词条坐标 = 类别常模 + 强度档位移（显式覆写见 OVERRIDES），非临床量表分数。
 // 情境事件词单独放 contextCues，不直接产生情绪坐标，避免「事件=情绪」。

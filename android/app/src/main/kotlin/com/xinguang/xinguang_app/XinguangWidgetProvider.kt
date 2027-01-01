@@ -17,7 +17,7 @@ import java.time.ZoneId
 import java.util.Random
 
 /**
- * 心光 · 4×1 单层玻璃心语小组件（V3.4）。
+ * 两三句 · 4×1 单层玻璃心语小组件（V3.4）。
  *
  * 稳定性沿革：
  * - V3.1.1：移除 RemoteViews 不存在的 setShadowColor，避免桌面进程 ActionException 灰屏；
