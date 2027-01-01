@@ -244,6 +244,8 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('这一阶段的你'), findsOneWidget);
+      await tester.dragUntilVisible(find.textContaining('周报 + 1 篇解读'), find.byType(ListView).first, const Offset(0, -160));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('周报 + 1 篇解读'), findsOneWidget);
       expect(find.text('本周总结 · 1 篇 · 均分 3.0'), findsOneWidget);
     });

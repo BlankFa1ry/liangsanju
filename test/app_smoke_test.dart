@@ -11,18 +11,16 @@ import 'package:xinguang_app/presentation/pages/settings_page.dart';
 import 'package:xinguang_app/presentation/pages/stats_page.dart';
 import 'package:xinguang_app/presentation/pages/timeline_page.dart';
 import 'package:xinguang_app/presentation/providers.dart';
+import 'package:xinguang_app/presentation/widgets/today_card.dart';
 
-/// 整应用冒烟测试：直接挂载真实的 XingGuangApp（含 MaterialApp / Locale 解析 /
-/// AppShell / NavigationBar / 页面路由），防止「单个页面测试全绿、整包安装全灰」
-/// 这类只在完整应用树才暴露的问题再次漏过。
+/// 整应用冒烟测试（V1.0.1 壳层）：真实 XingGuangApp 挂载，验证屏内玻璃胶囊导航、
+/// 写入口常驻、五个 Tab 切换与今日页瘦身结构。
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
   Future<void> mountApp(WidgetTester tester, {bool showPrivacy = false}) async {
-    // 整应用冒烟保持 loading 态，避免 PC 端无 sqflite 实现时统计页访问数据库；
-    // 页面内容级断言改由下方单独挂载 TimelinePage 的用例覆盖。
     final state = AppState();
     addTearDown(state.dispose);
     await tester.pumpWidget(
@@ -38,20 +36,21 @@ void main() {
     await mountApp(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
     for (final label in ['今日', '趋势', '急救', '洞察', '设置']) {
-      expect(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text(label),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text(label), findsWidgets, reason: '缺少底部 Tab：$label');
     }
-    // V3.5 HCI：顶部标题与底部导航同名，避免「情绪趋势 / 统计」两套叫法。
-    expect(find.descendant(of: find.byType(AppBar), matching: find.text('今日')),
-        findsOneWidget);
-    // 默认落在时间轴，页面真实渲染（不是 ErrorWidget 灰屏）
+    for (var i = 0; i < 5; i++) {
+      expect(find.byKey(ValueKey<String>('xg-tab-$i')), findsOneWidget);
+    }
+    // 屏内玻璃胶囊写入口常驻且完全在屏幕内。
+    final write = find.byKey(const ValueKey<String>('xg-write-btn'));
+    expect(write, findsOneWidget);
+    final rect = tester.getRect(write);
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(rect.left, greaterThanOrEqualTo(0));
+    expect(rect.right, lessThanOrEqualTo(screen.width));
+    expect(rect.bottom, lessThanOrEqualTo(screen.height));
     expect(find.byType(TimelinePage), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
   });
@@ -69,28 +68,24 @@ void main() {
   testWidgets('5 个 Tab 逐个切换均能正常渲染', (tester) async {
     await mountApp(tester);
 
-    final expectedPages = <String, Type>{
-      '趋势': StatsPage,
-      '急救': CalmPage,
-      '洞察': InsightsPage,
-      '设置': SettingsPage,
-      '今日': TimelinePage,
+    final expectedPages = <int, Type>{
+      1: StatsPage,
+      2: CalmPage,
+      3: InsightsPage,
+      4: SettingsPage,
+      0: TimelinePage,
     };
+    final labels = ['今日', '趋势', '急救', '洞察', '设置'];
     for (final entry in expectedPages.entries) {
-      final navItem = find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text(entry.key),
-      );
-      await tester.tap(navItem);
+      await tester.tap(find.byKey(ValueKey<String>('xg-tab-${entry.key}')));
       await tester.pump(const Duration(milliseconds: 250));
-      expect(tester.takeException(), isNull, reason: '切到「${entry.key}」时抛异常');
+      expect(tester.takeException(), isNull,
+          reason: '切到「${labels[entry.key]}」时抛异常');
       expect(find.byType(entry.value), findsOneWidget,
-          reason: '「${entry.key}」对应页面未渲染');
-      // V3.5 HCI：写日记核心入口在每个 Tab 都常驻，一步可触达。
-      expect(find.byKey(const ValueKey<String>('xg-fab')), findsOneWidget,
-          reason: '「${entry.key}」缺少写日记入口');
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text(entry.key)),
-          findsOneWidget, reason: '顶部标题与底部「${entry.key}」不一致');
+          reason: '「${labels[entry.key]}」对应页面未渲染');
+      expect(find.byKey(const ValueKey<String>('xg-write-btn')), findsOneWidget,
+          reason: '「${labels[entry.key]}」缺少写日记入口');
+      expect(find.text(labels[entry.key]), findsWidgets);
       expect(find.byType(ErrorWidget), findsNothing);
     }
   });
@@ -98,13 +93,13 @@ void main() {
   testWidgets('从主屏可进入写日记页并返回（XgPageRoute 转场）', (tester) async {
     await mountApp(tester);
 
-    await tester.tap(find.byKey(const ValueKey<String>('xg-fab')));
+    await tester.tap(find.byKey(const ValueKey<String>('xg-write-btn')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);
     expect(find.byType(EditorPage), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);
@@ -112,7 +107,7 @@ void main() {
     expect(find.byType(TimelinePage), findsOneWidget);
   });
 
-  testWidgets('时间轴不再有情绪方向行，整体心情与搜索框保持间距', (tester) async {
+  testWidgets('今日页瘦身：心语并入今日卡，搜索与筛选收进右上角图标', (tester) async {
     final state = AppState()..loading = false;
     addTearDown(state.dispose);
     await tester.pumpWidget(
@@ -124,21 +119,20 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(tester.takeException(), isNull);
 
-    expect(find.text('全部情绪'), findsNothing);
-    expect(find.text('轻快一点'), findsNothing);
-    expect(find.text('绷着 / 不舒服'), findsNothing);
+    // 独立心语卡与常驻筛选条都不再出现。
+    expect(find.textContaining('今日心语 ·'), findsNothing);
+    expect(find.text('整体心情'), findsNothing);
+    // 今日卡在首屏。
+    expect(find.byType(TodayCard), findsOneWidget);
+    // 搜索入口在右上角，点开才出现搜索框与情绪筛选。
+    final searchBtn = find.byKey(const ValueKey<String>('xg-search-btn'));
+    expect(searchBtn, findsOneWidget);
+    await tester.tap(searchBtn);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
     expect(find.text('整体心情'), findsOneWidget);
-    expect(find.text('低落'), findsOneWidget);
-
-    final search = find.byWidgetPredicate(
-      (w) =>
-          w is TextField &&
-          w.decoration?.hintText == '搜索日记正文、标签或情绪词…',
-    );
-    expect(search, findsOneWidget);
-    final gap = tester.getCenter(find.text('整体心情')).dy -
-        tester.getCenter(search).dy;
-    expect(gap, greaterThan(20), reason: '整体心情标题不应紧贴搜索框');
+    expect(find.text('找一找'), findsOneWidget);
   });
 
   testWidgets('首次启动的隐私说明页可独立渲染', (tester) async {

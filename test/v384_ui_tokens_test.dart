@@ -260,7 +260,7 @@ void main() {
         XgTheme.radiusButton,
         XgTheme.radiusCard,
         XgTheme.radiusPill,
-      }, {12.0, 14.0, 16.0, 999.0});
+      }, {12.0, 16.0, 24.0, 999.0});
     });
 
     test('无小于 48 的 minimumSize 与 shrinkWrap', () {

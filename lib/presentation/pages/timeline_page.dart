@@ -9,13 +9,11 @@ import '../../core/theme.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
 import '../widgets/analyze_dialog.dart';
-import '../widgets/favorites_sheet.dart';
 import '../widgets/personal_quote_sheet.dart';
 import '../widgets/today_card.dart';
+import '../widgets/xg_page.dart';
 import '../widgets/xg_blink_star.dart';
-import '../widgets/xg_star_icon.dart';
 import 'editor_page.dart';
-import 'share_card_page.dart';
 
 /// 无 locale 依赖的中文月日格式，避免 release 包出现 LocaleDataException 灰屏。
 String _monthDay(DateTime time) => '${time.month}月${time.day}日';
@@ -48,207 +46,116 @@ List<_DayGroupData> _groupByDay(List<Diary> diaries) {
   return [for (final k in keys) _DayGroupData(k, map[k]!)];
 }
 
-/// 时间轴首页：顶部今日心语 + 全文检索 + 情绪/标签筛选 + 按天折叠的日记时间轴。
+/// 时间轴首页（V1.0.1 瘦身版）：大标题 + 今日卡（内含今日心语）+ 最近记录；
+/// 搜索与情绪/标签筛选收进右上角一个图标，点开全屏搜索层，首屏不再堆控件。
 class TimelinePage extends StatelessWidget {
   const TimelinePage({super.key});
+
+  static String _todayLabel() {
+    final now = DateTime.now();
+    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    return '${now.month}月${now.day}日 · 周${weekdays[now.weekday - 1]} · 每天两三句';
+  }
+
+  Future<void> _openSearch(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: XgTheme.surface,
+      builder: (sheetCtx) => FractionallySizedBox(
+        heightFactor: 0.88,
+        child: SafeArea(
+          top: false,
+          child: Consumer<AppState>(
+            builder: (context, state, _) {
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 12, 4),
+                    child: Row(
+                      children: [
+                        Text(
+                          '找一找',
+                          style: TextStyle(
+                            fontSize: XgTheme.fontPageTitle,
+                            fontWeight: FontWeight.w800,
+                            color: XgTheme.textMain,
+                          ),
+                        ),
+                        const Spacer(),
+                        XgIconButton(
+                          icon: Icons.close_rounded,
+                          tooltip: '关闭搜索',
+                          onPressed: () => Navigator.pop(sheetCtx),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: _FilterBar(state: state),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<AppState>(
       builder: (context, state, _) {
-        if (state.loading) {
-          return Center(
-            child: CircularProgressIndicator(color: XgTheme.primary),
-          );
-        }
         final diaries = state.filteredDiaries;
         final groups = _groupByDay(diaries);
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
-          children: [
-            const TodayCard(),
-            _DailyQuoteCard(state: state),
-            _FilterBar(state: state),
-            if (diaries.isEmpty)
-              _EmptyView(
-                hasFilter: state.hasActiveFilter,
-                onStart: () async {
-                  await Navigator.push<void>(
-                    context,
-                    XgPageRoute(builder: (_) => const EditorPage()),
-                  );
-                },
-              )
-            else
-              for (var i = 0; i < groups.length; i++) ...[
-                if (i > 0) const SizedBox(height: 6),
-                _DayGroup(
-                  key: ValueKey<String>(
-                      '${groups[i].day.millisecondsSinceEpoch}'
-                      '-${state.hasActiveFilter}'),
-                  data: groups[i],
-                  initiallyExpanded: state.hasActiveFilter || i == 0,
-                  searchQuery: state.searchQuery,
-                  state: state,
-                ),
-              ],
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// 打开 APP 主屏即见的温柔提醒（点击换一句，同步桌面小组件）。
-class _DailyQuoteCard extends StatelessWidget {
-  final AppState state;
-
-  const _DailyQuoteCard({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            XgTheme.primary.withValues(alpha: 0.14),
-            XgTheme.warmSoft.withValues(alpha: 0.45),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-        border: Border.all(color: XgTheme.primary.withValues(alpha: 0.16)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          XgStarIcon(size: 18, color: XgTheme.primary.withValues(alpha: 0.85)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+        return XgPage(
+          title: '今日',
+          subtitle: _todayLabel(),
+          trailing: XgIconButton(
+            key: const ValueKey<String>('xg-search-btn'),
+            icon: Icons.search_rounded,
+            tooltip: '搜索与筛选',
+            highlighted: state.hasActiveFilter,
+            onPressed: () => _openSearch(context),
+          ),
+          child: state.loading
+              ? Center(
+                  child: CircularProgressIndicator(color: XgTheme.primary),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(0, 2, 0, 136),
                   children: [
-                    Text(
-                      '今日心语 · ${_monthDay(DateTime.now())}',
-                      style: TextStyle(
-                          fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
-                    ),
-                    const Spacer(),
-                    if (state.isTodayQuotePinned)
-                      Padding(
-                        padding: EdgeInsets.only(right: 4),
-                        child: Icon(Icons.push_pin,
-                            size: 11, color: XgTheme.primary),
-                      ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(48, 48),
-                      ),
-                      onPressed: () => showFavoritesSheet(context),
-                      child: Text(
-                        '收藏夹 ${state.favoriteQuotes.length}',
-                        style:
-                            TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.primary),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                if (state.isTodayQuotePersonal)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.bookmark_border,
-                            size: 11, color: XgTheme.primary),
-                        const SizedBox(width: 3),
-                        Text(
-                          '来自你写下的话',
-                          style: TextStyle(
-                              fontSize: XgTheme.fontCaption, color: XgTheme.primary),
+                    const TodayCard(),
+                    if (diaries.isEmpty)
+                      _EmptyView(
+                        hasFilter: state.hasActiveFilter,
+                        onStart: () async {
+                          await Navigator.push<void>(
+                            context,
+                            XgPageRoute(builder: (_) => const EditorPage()),
+                          );
+                        },
+                      )
+                    else
+                      for (var i = 0; i < groups.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 4),
+                        _DayGroup(
+                          key: ValueKey<String>(
+                              '${groups[i].day.millisecondsSinceEpoch}'
+                              '-${state.hasActiveFilter}'),
+                          data: groups[i],
+                          initiallyExpanded: state.hasActiveFilter || i == 0,
+                          searchQuery: state.searchQuery,
+                          state: state,
                         ),
                       ],
-                    ),
-                  ),
-                AnimatedSwitcher(
-                  duration: XgMotion.duration(context, XgMotion.normal),
-                  switchInCurve: XgMotion.standard,
-                  switchOutCurve: XgMotion.standard,
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.08),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: child,
-                    ),
-                  ),
-                  child: Text(
-                    state.todayQuote,
-                    key: ValueKey<String>(state.todayQuote),
-                    style: TextStyle(
-                      fontSize: XgTheme.fontBody,
-                      height: 1.5,
-                      color: XgTheme.textMain,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: state.isTodayQuoteFavorite ? '取消收藏' : '收藏这句',
-                icon: Icon(
-                  state.isTodayQuoteFavorite ? Icons.star : Icons.star_border,
-                  size: 18,
-                  color: XgTheme.primary,
-                ),
-                onPressed: () => state.toggleFavoriteQuote(),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                visualDensity: VisualDensity.compact,
-              ),
-              const SizedBox(height: 2),
-              IconButton(
-                tooltip: '换一句',
-                icon: Icon(Icons.refresh, size: 18, color: XgTheme.primary),
-                onPressed: () => state.nextQuote(),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                visualDensity: VisualDensity.compact,
-              ),
-              IconButton(
-                tooltip: '做成分享卡',
-                icon: Icon(Icons.ios_share, size: 18, color: XgTheme.primary),
-                onPressed: () => Navigator.push<void>(
-                  context,
-                  XgPageRoute(
-                    builder: (_) => ShareCardPage(
-                      quote: state.todayQuote,
-                      personal: state.isTodayQuotePersonal,
-                    ),
-                  ),
-                ),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

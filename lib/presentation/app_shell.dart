@@ -8,14 +8,14 @@ import 'pages/insights_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/stats_page.dart';
 import 'pages/timeline_page.dart';
-import 'widgets/xg_button.dart';
+import 'widgets/xg_page.dart';
 import 'widgets/xg_star_icon.dart';
 
-/// 主框架：5 个 Tab + 全页可达「写日记」入口（V3.6 起随滚动方向智能避让）。
-/// - 顶部标题与底部导航完全同名（一致性与可识别性）；
-/// - 写日记在任意 Tab 都可一步触达，但向下浏览内容时自动缩到右下角边缘，
-///   上滑回看或回到顶部时再浮现，避免悬浮按钮遮挡列表与表单；
-/// - 切 Tab 时复位为显示，尊重系统「减少动态效果」。
+/// 主框架（V1.0.1）：
+/// - 去掉 Material AppBar、原生 NavigationBar 与全局悬浮 FAB；
+/// - 渐变底 + 各页自绘大标题；底部为屏内悬浮玻璃胶囊导航（四周留边）；
+/// - 写入口做成胶囊右侧同排的圆形主按钮，始终在屏幕内，不与内容重叠遮挡；
+/// - 切 Tab 时整页水平轻移 + 淡入，尊重系统「减少动态效果」。
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -25,13 +25,8 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   int _index = 0;
-  bool _fabVisible = true;
+  int _tabDir = 1;
   late final AnimationController _tabFade = AnimationController(
-    vsync: this,
-    duration: XgMotion.normal,
-    value: 1,
-  );
-  late final AnimationController _fabAnim = AnimationController(
     vsync: this,
     duration: XgMotion.normal,
     value: 1,
@@ -41,66 +36,39 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
     duration: XgMotion.fast,
     value: 1,
   );
-  late final CurvedAnimation _fabCurve = CurvedAnimation(
-    parent: _fabAnim,
-    curve: XgMotion.standard,
-    reverseCurve: XgMotion.standard,
-  );
-  late final CurvedAnimation _fabScaleCurve = CurvedAnimation(
-    parent: _fabAnim,
-    curve: XgMotion.popCurve,
-    reverseCurve: XgMotion.standard,
-  );
   late final CurvedAnimation _tabSlideCurve = CurvedAnimation(
     parent: _tabSlide,
     curve: XgMotion.standard,
     reverseCurve: XgMotion.standard,
   );
-  int _tabDir = 1;
 
-  static const _titles = ['今日', '趋势', '急救', '洞察', '设置'];
+  static const _items = <({String label, IconData icon, IconData active})>[
+    (label: '今日', icon: Icons.today_outlined, active: Icons.today_rounded),
+    (label: '趋势', icon: Icons.show_chart_rounded, active: Icons.show_chart_rounded),
+    (label: '急救', icon: Icons.spa_outlined, active: Icons.spa_rounded),
+    (label: '洞察', icon: Icons.star_border_rounded, active: Icons.star_rounded),
+    (label: '设置', icon: Icons.settings_outlined, active: Icons.settings_rounded),
+  ];
 
   @override
   void dispose() {
-    _fabCurve.dispose();
-    _fabScaleCurve.dispose();
     _tabSlideCurve.dispose();
     _tabSlide.dispose();
-    _fabAnim.dispose();
     _tabFade.dispose();
     super.dispose();
   }
 
-  /// 向下浏览（内容上移，delta > 0）隐藏；向上回看（delta < 0）或回顶显示。
-  /// 返回 false，不拦截页面自身的滚动监听。
-  bool _onScroll(ScrollNotification n) {
-    if (n is ScrollUpdateNotification) {
-      final delta = n.scrollDelta ?? 0;
-      if (n.metrics.extentBefore <= 8) {
-        _setFab(true);
-      } else if (delta.abs() > 1.5) {
-        _setFab(delta < 0);
-      }
-    } else if (n is ScrollEndNotification && n.metrics.extentBefore <= 8) {
-      _setFab(true);
-    }
-    return false;
-  }
-
-  void _setFab(bool visible) {
-    if (_fabVisible == visible) return;
-    setState(() => _fabVisible = visible);
-    if (visible) {
-      _fabAnim.forward();
-    } else {
-      _fabAnim.reverse();
-    }
+  void _select(int i) {
+    if (i == _index) return;
+    _tabDir = i > _index ? 1 : -1;
+    setState(() => _index = i);
+    _tabFade.forward(from: 0.35);
+    _tabSlide.forward(from: 0);
   }
 
   @override
   Widget build(BuildContext context) {
     _tabFade.duration = XgMotion.duration(context, XgMotion.normal);
-    _fabAnim.duration = XgMotion.duration(context, XgMotion.normal);
     _tabSlide.duration = XgMotion.duration(context, XgMotion.fast);
     final pages = <Widget>[
       const TimelinePage(),
@@ -110,122 +78,67 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
       const SettingsPage(),
     ];
     return Scaffold(
-      appBar: AppBar(
-        title: AnimatedSwitcher(
-          duration: XgMotion.duration(context, XgMotion.fast),
-          switchInCurve: XgMotion.standard,
-          switchOutCurve: XgMotion.standard,
-          child: Text(
-            _titles[_index],
-            key: ValueKey<int>(_index),
-          ),
-        ),
-      ),
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: FadeTransition(
-          opacity: _tabFade,
-          // C8 shared axis X：相邻 Tab 水平轻移 20px + 淡入，减少动效时不位移。
-          child: AnimatedBuilder(
-            animation: _tabSlideCurve,
-            builder: (context, child) {
-              final dx = XgMotion.reduced(context)
-                  ? 0.0
-                  : (1 - _tabSlideCurve.value) * 20 * _tabDir;
-              return Transform.translate(offset: Offset(dx, 0), child: child);
-            },
-            child: IndexedStack(index: _index, children: pages),
-          ),
-        ),
-      ),
-      floatingActionButton: IgnorePointer(
-        ignoring: !_fabVisible,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_fabCurve, _fabScaleCurve]),
-          builder: (context, child) {
-            final t = _fabCurve.value;
-            final s = _fabScaleCurve.value;
-            return Transform.translate(
-              offset: Offset(56 * (1 - t), 0),
-              child: Opacity(
-                opacity: t,
-                // S5：下滑隐藏 0.90，上滑弹出 0.90→1.03→1.00（easeOutBack 过冲）。
-                child: Transform.scale(
-                  scale: 0.90 + 0.10 * s,
-                  child: child,
+      backgroundColor: XgTheme.background,
+      body: XgBackdrop(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: FadeTransition(
+                opacity: _tabFade,
+                child: AnimatedBuilder(
+                  animation: _tabSlideCurve,
+                  builder: (context, child) {
+                    final dx = XgMotion.reduced(context)
+                        ? 0.0
+                        : (1 - _tabSlideCurve.value) * 18 * _tabDir;
+                    return Transform.translate(
+                      offset: Offset(dx, 0),
+                      child: child,
+                    );
+                  },
+                  child: IndexedStack(index: _index, children: pages),
                 ),
               ),
-            );
-          },
-          child: XgButton(
-            key: const ValueKey<String>('xg-fab'),
-            label: '写两三句',
-            onPressed: () => _openEditor(context),
-            height: 56,
-            radius: XgTheme.radiusPill,
-            leading: Icon(
-              Icons.star_rounded,
-              size: 18,
-              color: XgTheme.accentGoldSoft,
             ),
-          ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.only(bottom: 10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: XgGlassPanel(
+                          padding: const EdgeInsets.all(5),
+                          child: SizedBox(
+                            height: 56,
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < _items.length; i++)
+                                  Expanded(
+                                    child: _NavItem(
+                                      key: ValueKey<String>('xg-tab-$i'),
+                                      item: _items[i],
+                                      selected: _index == i,
+                                      onTap: () => _select(i),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _WriteButton(onTap: () => _openEditor(context)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) {
-          if (i == _index) return;
-          _tabDir = i > _index ? 1 : -1;
-          setState(() => _index = i);
-          _setFab(true);
-          // 切 Tab 时整页沿水平方向轻移 + 淡入，保留 IndexedStack 的各页状态。
-          _tabFade.forward(from: 0.35);
-          _tabSlide.forward(from: 0);
-        },
-        backgroundColor: XgTheme.surface,
-        indicatorColor: XgTheme.primarySoft,
-        destinations: [
-          NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            selectedIcon: _TabBounce(
-              key: ValueKey<int>(_index == 0 ? 1 : 0),
-              child: Icon(Icons.today),
-            ),
-            label: '今日',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.show_chart_outlined),
-            selectedIcon: _TabBounce(
-              key: ValueKey<int>(_index == 1 ? 1 : 0),
-              child: Icon(Icons.show_chart),
-            ),
-            label: '趋势',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.spa_outlined),
-            selectedIcon: _TabBounce(
-              key: ValueKey<int>(_index == 2 ? 1 : 0),
-              child: Icon(Icons.spa),
-            ),
-            label: '急救',
-          ),
-          NavigationDestination(
-            icon: XgStarIcon(size: 24, color: XgTheme.textSub),
-            selectedIcon: _TabBounce(
-              key: ValueKey<int>(_index == 3 ? 1 : 0),
-              child: XgStarIcon(size: 24, color: XgTheme.primary, filled: true),
-            ),
-            label: '洞察',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: _TabBounce(
-              key: ValueKey<int>(_index == 4 ? 1 : 0),
-              child: Icon(Icons.settings),
-            ),
-            label: '设置',
-          ),
-        ],
       ),
     );
   }
@@ -238,22 +151,99 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   }
 }
 
-/// Tab 选中图标弹一下：1.0 → 1.12 → 1.0（easeOutBack，180ms）；减少动效时不动。
-class _TabBounce extends StatelessWidget {
-  final Widget child;
+class _NavItem extends StatelessWidget {
+  final ({String label, IconData icon, IconData active}) item;
+  final bool selected;
+  final VoidCallback onTap;
 
-  const _TabBounce({super.key, required this.child});
+  const _NavItem({
+    super.key,
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    if (XgMotion.reduced(context)) return child;
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0.78, end: 1.0),
-      duration: XgMotion.popMicro,
-      curve: XgMotion.popCurve,
-      builder: (context, v, child) =>
-          Transform.scale(scale: v, child: child),
-      child: child,
+    final color = selected ? XgTheme.primary : XgTheme.textSub;
+    final Widget icon = item.label == '洞察'
+        ? XgStarIcon(size: 22, color: color, filled: selected)
+        : Icon(selected ? item.active : item.icon, size: 22, color: color);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: XgMotion.duration(context, XgMotion.instant),
+          curve: XgMotion.standard,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          decoration: BoxDecoration(
+            color: selected ? XgTheme.primarySoft : XgTheme.surface.withValues(alpha: 0),
+            borderRadius: BorderRadius.circular(XgTheme.radiusPill),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              icon,
+              const SizedBox(height: 2),
+              Text(
+                item.label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: XgTheme.fontCaption,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 写入口：圆形主色按钮，与玻璃胶囊同排、始终位于屏幕安全区内。
+class _WriteButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _WriteButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '写两三句',
+      child: GestureDetector(
+        key: const ValueKey<String>('xg-write-btn'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 60,
+          height: 60,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: XgTheme.primary,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: XgTheme.primary.withValues(alpha: 0.28),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Icon(
+            Icons.edit_rounded,
+            size: 24,
+            color: XgTheme.onPrimary,
+          ),
+        ),
+      ),
     );
   }
 }

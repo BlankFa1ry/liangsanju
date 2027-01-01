@@ -8,6 +8,7 @@ import 'package:xinguang_app/core/theme.dart';
 import 'package:xinguang_app/data/affirmation_service.dart';
 import 'package:xinguang_app/domain/entities.dart';
 import 'package:xinguang_app/presentation/pages/timeline_page.dart';
+import 'package:xinguang_app/presentation/widgets/today_card.dart';
 import 'package:xinguang_app/presentation/providers.dart';
 import 'package:xinguang_app/presentation/widgets/favorites_sheet.dart';
 
@@ -151,8 +152,9 @@ void main() {
       );
       // 今日卡星标呼吸动画持续运行，不能用 pumpAndSettle，改为有限时长推进。
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.textContaining('今日心语'), findsOneWidget);
-      expect(find.text('还没写下第一篇'), findsOneWidget);
+      expect(find.byType(TodayCard), findsOneWidget);
+      expect(find.text(state.todayQuote), findsWidgets);
+      expect(find.textContaining('还没写下第一篇'), findsOneWidget);
     });
   });
 }

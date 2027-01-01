@@ -144,8 +144,9 @@ void main() {
       );
       // 今日卡星标呼吸动画持续运行，不能用 pumpAndSettle，改为有限时长推进。
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.textContaining('今日心语'), findsOneWidget);
-      expect(find.text('全部'), findsWidgets);
+      expect(find.textContaining('今日心语 ·'), findsNothing);
+      expect(find.byKey(const ValueKey<String>('xg-search-btn')), findsOneWidget);
+      expect(find.textContaining('今天，想对自己说点什么'), findsOneWidget);
     });
   });
 

@@ -170,7 +170,7 @@ void main() {
       }
     }
 
-    testWidgets('向下浏览收起写日记按钮，向上回看或切 Tab 恢复', (tester) async {
+    testWidgets('写入口常驻在屏内，不越出屏幕安全区', (tester) async {
       tester.view.physicalSize = const Size(1080, 560);
       tester.view.devicePixelRatio = 1;
       addTearDown(() {
@@ -185,38 +185,18 @@ void main() {
           child: MaterialApp(theme: XgTheme.light, home: AppShell()),
         ),
       );
-      await tester.tap(find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('设置'),
-      ));
+      await tester.tap(find.byKey(const ValueKey<String>('xg-tab-4')));
       await settle(tester);
-
-      bool ignoring() => tester.widget<IgnorePointer>(
-            find.ancestor(
-              of: find.byKey(const ValueKey<String>('xg-fab')),
-              matching: find.byType(IgnorePointer),
-            ).first,
-          ).ignoring;
-
-      expect(ignoring(), isFalse);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -200));
-      await settle(tester);
-      expect(ignoring(), isTrue, reason: '向下浏览时写日记按钮应避让');
-
-      await tester.drag(find.byType(ListView).first, const Offset(0, 200));
-      await settle(tester);
-      expect(ignoring(), isFalse, reason: '向上回看时写日记按钮应恢复');
-
-      await tester.drag(find.byType(ListView).first, const Offset(0, -200));
-      await settle(tester);
-      await tester.tap(find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('今日'),
-      ));
-      await settle(tester);
-      expect(ignoring(), isFalse, reason: '切 Tab 后应复位显示');
+      final write = find.byKey(const ValueKey<String>('xg-write-btn'));
+      expect(write, findsOneWidget);
+      final rect = tester.getRect(write);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(screen.width));
+      expect(rect.bottom, lessThanOrEqualTo(screen.height));
+      expect(rect.top, greaterThanOrEqualTo(0));
+      expect(tester.takeException(), isNull);
     });
-
     testWidgets('编辑页三问引导默认折叠，展开点击即插入正文', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1;
@@ -233,9 +213,9 @@ void main() {
         ),
       );
       await settle(tester);
-      expect(find.text('不知道写什么？三问引导'), findsOneWidget);
+      expect(find.text('写不出？'), findsOneWidget);
       expect(find.text(SelfCare.writingPrompts.first), findsNothing);
-      await tester.tap(find.text('不知道写什么？三问引导'));
+      await tester.tap(find.text('写不出？'));
       await settle(tester);
       expect(find.text(SelfCare.writingPrompts.first), findsOneWidget);
       expect(find.text(SelfCare.writingPrompts[1]), findsOneWidget);
@@ -244,7 +224,6 @@ void main() {
       await settle(tester);
       final field = tester.widget<TextField>(find.byType(TextField).first);
       expect(field.controller!.text, contains(SelfCare.writingPrompts.first));
-      expect(find.text('补充：标签（可选）'), findsOneWidget);
     });
 
     testWidgets('急救练习完成后「对我有用」写入本地反馈', (tester) async {
@@ -302,6 +281,8 @@ void main() {
         find.byType(TextField).first,
         '今天给自己煮了一杯热茶。慢慢坐下来，心里松了一点。',
       );
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 1000));
       await settle(tester);
       await tester.tap(find.text('保存'));
       await settle(tester);

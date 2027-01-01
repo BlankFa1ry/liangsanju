@@ -11,6 +11,8 @@ import '../../core/theme.dart';
 import '../../data/exercise_feedback.dart';
 import '../providers.dart';
 import 'editor_page.dart';
+import '../widgets/xg_button.dart';
+import '../widgets/xg_page.dart';
 
 /// 情绪急救箱（V3.2，V3.3.2 动效，V3.6「此刻三步」与「我的有效工具」）：
 /// 完全本地、无计时上传，定位为自我照顾工具而非诊疗。
@@ -93,18 +95,26 @@ class _CalmHome extends StatelessWidget {
           RegulationCatalog.exercises,
           feedback.helpful,
         );
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        return XgPage(
+          title: '急救',
+          subtitle: '先慢下来，跟我做一次',
+          child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 136),
           children: [
             XgEntrance(
               order: 0,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
                 decoration: BoxDecoration(
-                  color: XgTheme.primarySoft,
+                  color: XgTheme.surface,
                   borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-                  border: Border.all(
-                      color: XgTheme.primary.withValues(alpha: 0.2)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: XgTheme.cardShadow,
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,15 +155,11 @@ class _CalmHome extends StatelessWidget {
                       content: '练习结束后，随手写下两三句就好，不必写得完整。',
                     ),
                     const SizedBox(height: 12),
-                    FilledButton.icon(
+                    XgButton(
+                      label: '现在开始',
+                      icon: Icons.play_arrow_rounded,
+                      height: 44,
                       onPressed: () => onSelect(steps.exerciseKey),
-                      icon: const Icon(Icons.play_arrow, size: 17),
-                      label: const Text('现在开始', style: TextStyle(fontSize: XgTheme.fontBody)),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: XgTheme.primary,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
-                      ),
                     ),
                   ],
                 ),
@@ -204,7 +210,8 @@ class _CalmHome extends StatelessWidget {
               ),
             ),
           ],
-        );
+        ),
+      );
       },
     );
   }

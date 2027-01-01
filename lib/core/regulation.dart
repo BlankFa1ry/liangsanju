@@ -95,6 +95,18 @@ class RegulationCatalog {
     ],
   );
 
+  static const breathingQuick = BreathingPattern(
+    key: 'quick',
+    title: '1 分钟快呼吸',
+    subtitle: '吸 4 秒 · 呼 4 秒，做 8 轮',
+    psychology: '短短一分钟的均匀呼吸，先把节奏放慢一点，给紧绷的身体一个缓冲区',
+    rounds: 8,
+    phases: [
+      BreathPhase('inhale', '慢慢吸气', 4),
+      BreathPhase('exhale', '缓缓呼气', 4),
+    ],
+  );
+
   static const grounding54321 = RegulationExercise(
     key: 'grounding54321',
     title: '5-4-3-2-1 感官着陆',
@@ -131,6 +143,75 @@ class RegulationCatalog {
       breathing: breathingBox,
     ),
     grounding54321,
+    RegulationExercise(
+      key: 'breathingQuick',
+      title: '1 分钟快呼吸',
+      subtitle: '一分钟，把节奏放慢一点',
+      tag: '约 1 分钟',
+      psychology: '均匀缓慢的呼吸能帮助身体从紧绷里松一点，适合没时间做长练习的时候',
+      stepHint: '吸气和呼气都自然一点，不用刻意深吸',
+      breathing: breathingQuick,
+    ),
+    RegulationExercise(
+      key: 'bodyScan',
+      title: '身体扫描',
+      subtitle: '从头到脚，轻轻看一遍身体',
+      tag: '约 3 分钟',
+      psychology: '把注意力放回身体感受，能把人从反复的念头里轻轻带出来',
+      stepHint: '不需要放松某个部位，只是注意到它就好',
+      checklist: [
+        '头顶和额头：有没有发紧或发热',
+        '眼睛和下巴：试着让它们松一点',
+        '肩膀：有没有不自觉耸起来',
+        '胸口和呼吸：感受一下起伏',
+        '腹部：注意它现在软还是紧',
+        '双手和手臂：有没有发凉或发麻',
+        '大腿和膝盖：感受一下重量',
+        '双脚和脚趾：踩在地面上的感觉',
+      ],
+    ),
+    RegulationExercise(
+      key: 'emotionNaming',
+      title: '情绪命名',
+      subtitle: '给此刻的感受起个名字',
+      tag: '约 1 分钟',
+      psychology: '把模糊的感受说出来、写下来，情绪的分量往往会轻一些',
+      stepHint: '选最接近的就好，不用很准确',
+      checklist: [
+        '发生了什么：心里过一遍刚才的事',
+        '身体感觉：哪里最明显（胸口、胃、肩颈…）',
+        '情绪词：是委屈、烦、害怕，还是累',
+      ],
+    ),
+    RegulationExercise(
+      key: 'progressiveRelax',
+      title: '渐进放松',
+      subtitle: '握紧再松开，一组一组来',
+      tag: '约 2 分钟',
+      psychology: '先绷紧再放松，能帮助身体分辨「紧」和「松」的差别',
+      stepHint: '每组绷紧约 3 秒、松开约 5 秒，不舒服就跳过该组',
+      checklist: [
+        '双手：握拳绷紧，再松开',
+        '肩膀：向上耸起，再放下',
+        '脸部：轻轻皱起，再舒展',
+        '腹部：轻轻收紧，再放松',
+        '双腿：绷直，再松开',
+        '双脚：脚趾抓紧，再放开',
+      ],
+    ),
+    RegulationExercise(
+      key: 'threeGoodThings',
+      title: '三件小事',
+      subtitle: '写下今天还过得去的三件小事',
+      tag: '约 2 分钟',
+      psychology: '不是强行感恩，只是把注意力分一点给今天还不错的瞬间',
+      stepHint: '很小也可以：一顿热饭、一句问候、准点下班',
+      checklist: [
+        '今天有一件还算顺的小事',
+        '今天有一个让我舒服一点的瞬间',
+        '今天有一个人或一样东西，值得说声谢谢',
+      ],
+    ),
   ];
 
   static RegulationExercise? byKey(String key) {

@@ -11,6 +11,7 @@ import '../providers.dart';
 import '../widgets/analysis_card.dart';
 import '../widgets/cooccurrence_card.dart';
 import '../widgets/doctor_page.dart';
+import '../widgets/xg_page.dart';
 import '../widgets/emotion_lesson_sheet.dart';
 import 'phase_profile_page.dart';
 
@@ -179,8 +180,11 @@ class _InsightsPageState extends State<InsightsPage> {
         }
         final profile = state.phaseProfile;
         final buckets = _groupByWeek(state.weeklyReports, state.analyses);
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        return XgPage(
+          title: '洞察',
+          subtitle: '慢慢看懂自己的情绪线索',
+          child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 136),
           children: [
             // P2 · 给医生看的一页纸：放在原分析卡之前，L0 内容入口不奖励化。
             const DoctorOnePageEntryCard(),
@@ -289,7 +293,8 @@ class _InsightsPageState extends State<InsightsPage> {
                 ),
               ],
           ],
-        );
+        ),
+      );
       },
     );
   }

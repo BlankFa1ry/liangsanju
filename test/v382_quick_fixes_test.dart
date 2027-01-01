@@ -89,6 +89,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('xg-search-btn')));
+      await tester.pumpAndSettle();
 
       final row = find.ancestor(
         of: find.text('低落'),

@@ -13,6 +13,7 @@ import '../widgets/circumplex_chart.dart';
 import '../widgets/habit_stats.dart';
 import '../widgets/keyword_cloud.dart';
 import '../widgets/mood_calendar.dart';
+import '../widgets/xg_page.dart';
 
 /// 统计页：情绪走势、Plutchik 分布、二维雷达、关键词云、写作习惯。
 class StatsPage extends StatefulWidget {
@@ -39,8 +40,11 @@ class _StatsPageState extends State<StatsPage> {
           future: _calendarMode ? null : state.dailyStats(_range),
           builder: (context, snapshot) {
             final points = snapshot.data ?? const <DailyMood>[];
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            return XgPage(
+              title: '趋势',
+              subtitle: '看看这些天的心情起伏',
+              child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 136),
               children: [
                 Row(
                   children: [
@@ -262,7 +266,8 @@ class _StatsPageState extends State<StatsPage> {
                 ),
                 ],
               ],
-            );
+            ),
+          );
           },
         );
       },

@@ -52,4 +52,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // V1.0.1 离线语音转文字：sherpa-onnx 官方 Java API（原生库见 src/main/jniLibs）。
+    implementation(files("libs/sherpa-onnx-1.13.8.jar"))
 }

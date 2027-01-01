@@ -103,15 +103,16 @@ void main() {
         ),
       );
       await settle(tester);
-      final before = tester.widget<MoodSelector>(find.byType(MoodSelector)).value;
+      expect(find.byType(MoodSelector), findsNothing);
       await tester.enterText(
         find.byType(TextField).first,
         '今天心里沉沉的，有点难过，什么都不想做',
       );
       await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 1000));
       await settle(tester);
-      final after = tester.widget<MoodSelector>(find.byType(MoodSelector)).value;
-      expect(after, isNot(before));
+      expect(find.byType(MoodSelector), findsOneWidget);
+      expect(find.text('今天大概是'), findsOneWidget);
       expect(find.textContaining('识别到 '), findsWidgets);
       expect(find.textContaining('（自动）'), findsWidgets);
     });
@@ -129,6 +130,9 @@ void main() {
           child: MaterialApp(theme: XgTheme.light, home: EditorPage()),
         ),
       );
+      await tester.enterText(find.byType(TextField).first, '今天有一点点累，但还算过得去');
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 1000));
       await settle(tester);
       expect(find.text('补充：标签（可选）'), findsOneWidget);
       expect(find.text('#工作'), findsNothing);
@@ -155,6 +159,8 @@ void main() {
         find.byType(TextField).first,
         '今天给自己煮了一杯热茶。慢慢坐下来，心里松了一点。',
       );
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 1000));
       await settle(tester);
       await tester.tap(find.text('保存'));
       await settle(tester);

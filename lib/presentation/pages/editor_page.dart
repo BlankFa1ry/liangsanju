@@ -11,16 +11,22 @@ import '../../core/motion.dart';
 import '../../core/quote_selector.dart';
 import '../../core/self_care.dart';
 import '../../core/theme.dart';
+import '../../data/voice_note_service.dart';
+import '../../data/voice_note_store.dart';
 import '../../domain/entities.dart';
 import '../providers.dart';
 import '../widgets/analyze_dialog.dart';
-import '../widgets/detect_emotion_bar.dart';
 import '../widgets/emotion_picker.dart';
 import '../widgets/mood_selector.dart';
+import '../widgets/xg_button.dart';
+import '../widgets/xg_page.dart';
+import '../widgets/xg_ripple_reveal.dart';
 
-/// 日记编辑页：正文 → 按正文识别（自动/手动）→ 只读整体心情 → 一次性情绪选择 → 可选补充标签。
-/// 1~5 级整体评分完全由正文识别/所选情绪自动推断，仅作展示与时间轴筛选口径。
-/// V3.7 减压：正文停顿自动识别，标签默认折叠，「留一句给未来的自己」移到保存后弹窗。
+/// 日记编辑页（V1.0.1「先写，后浮现」）：
+/// - 初始只有日期、白色大留白写作卡、录音按钮和「写完了」，不再一进来就铺一片情绪控件；
+/// - 写完停顿 1.2 秒或点「写完了」后，本地引擎分析，情绪选项以涟漪方式逐层浮现；
+/// - 语音便签：点麦克风录一段，可回放/删除，随日记绑定保存在本机；
+/// - 内部字段、识别与兜底口径不变，仅调整呈现时机与动效。
 class EditorPage extends StatefulWidget {
   final Diary? diary;
 
@@ -33,14 +39,8 @@ class EditorPage extends StatefulWidget {
 class _EditorPageState extends State<EditorPage> {
   late final TextEditingController _contentCtrl;
   late int _moodScore;
-  // V3.8：固定先验锚点，绝不把上一轮引擎推断出的 _moodScore 回灌给下一轮，
-  // 杜绝「越写越极端」的正反馈漂移，保证同一段文字重测结果稳定。
   late int _baseMoodScore;
   late Set<String> _tags;
-  // V3.2.1 修复：必须是可重新赋值的 late（非 late final），
-  // 否则 initState 首次赋值后，每次点击细项情绪触发 onEmotionsChanged 都会抛
-  // LateInitializationError: Field '_emotions' has already been initialized，
-  // 导致「细项词点不动 / 预选难过一直高亮」。
   late Set<String> _emotions;
   late String? _macroKey;
   late int _valence;
@@ -48,13 +48,27 @@ class _EditorPageState extends State<EditorPage> {
   final TextEditingController _customTagCtrl = TextEditingController();
   final FocusNode _contentFocus = FocusNode();
   bool _saving = false;
-  // V3.6：写作引导默认折叠，不增加日常记录成本。
   bool _showPrompts = false;
-  // V3.7：标签默认折叠；正文停顿自动识别，用户手改过情绪后不再自动覆盖。
   bool _showTags = false;
   bool _userTouchedEmotions = false;
   bool _autoDetected = false;
   Timer? _autoDetectTimer;
+
+  // V1.0.1：情绪区默认隐藏，分析后以涟漪浮现一次。
+  bool _revealEmotions = false;
+  bool _playRipple = false;
+  bool _didRipple = false;
+  int _rippleEpoch = 0;
+
+  // V1.0.1：语音便签。
+  String? _voicePath;
+  int _voiceMs = 0;
+  bool _recording = false;
+  bool _playingVoice = false;
+  bool _transcribing = false;
+  int _recordSeconds = 0;
+  Timer? _recordTimer;
+  Timer? _playTimer;
 
   @override
   void initState() {
@@ -65,7 +79,6 @@ class _EditorPageState extends State<EditorPage> {
     _baseMoodScore = _moodScore;
     _tags = Set<String>.from(widget.diary?.tags ?? const []);
     _emotions = Set<String>.from(widget.diary?.emotions ?? const []);
-    // 旧日记按首个情绪反推大方向，保证升级后仍可继续编辑。
     _macroKey = _emotions.isEmpty
         ? null
         : EmotionCatalog.byKey[_emotions.first]?.macro;
@@ -76,19 +89,33 @@ class _EditorPageState extends State<EditorPage> {
     );
     _valence = widget.diary?.valence ?? fallback.$1;
     _arousal = widget.diary?.arousal ?? fallback.$2;
+    final diary = widget.diary;
+    if (diary != null) _loadVoice(diary.id);
+  }
+
+  Future<void> _loadVoice(String diaryId) async {
+    final v = await VoiceNoteStore.get(diaryId);
+    if (!mounted || v == null) return;
+    setState(() {
+      _voicePath = v.path;
+      _voiceMs = v.ms;
+    });
   }
 
   @override
   void dispose() {
     _autoDetectTimer?.cancel();
+    _recordTimer?.cancel();
+    _playTimer?.cancel();
+    if (_recording) VoiceNoteService.cancel();
+    if (_playingVoice) VoiceNoteService.stopPlay();
     _contentCtrl.dispose();
     _customTagCtrl.dispose();
     _contentFocus.dispose();
     super.dispose();
   }
 
-  /// 正文停顿 1.2 秒后静默识别一次：情绪不好时连「按正文识别」也不必点。
-  /// 用户手动改过大方向/细项词后停止自动覆盖，按钮仍可随时手动重算。
+  /// 正文停顿 1.2 秒后静默识别一次，并让情绪区以涟漪浮现（只播一次）。
   void _onContentChanged() {
     _autoDetectTimer?.cancel();
     if (_userTouchedEmotions) return;
@@ -98,23 +125,32 @@ class _EditorPageState extends State<EditorPage> {
       if (!mounted || _userTouchedEmotions) return;
       final latest = _contentCtrl.text.trim();
       if (latest.length < 4) return;
-      final result = LocalEmotion.assess(
-        latest,
-        moodScore: _baseMoodScore,
-        seed: 'draft|$latest',
-      );
-      setState(() {
-        _macroKey = result.macroKey;
-        _emotions = result.suggestedEmotions.take(3).toSet();
-        _valence = result.analysis.valence ?? 50;
-        _arousal = result.analysis.arousal ?? 45;
-        _moodScore = EmotionScale.moodFromValence(_valence);
-        _autoDetected = true;
-      });
+      _analyzeAndReveal(latest);
     });
   }
 
-  /// 大方向/具体词变化时，自动同步 1~5 级评分，保证筛选口径一致。
+  void _analyzeAndReveal(String text) {
+    final result = LocalEmotion.assess(
+      text,
+      moodScore: _baseMoodScore,
+      seed: 'draft|$text',
+    );
+    setState(() {
+      _macroKey = result.macroKey;
+      _emotions = result.suggestedEmotions.take(3).toSet();
+      _valence = result.analysis.valence ?? 50;
+      _arousal = result.analysis.arousal ?? 45;
+      _moodScore = EmotionScale.moodFromValence(_valence);
+      _autoDetected = true;
+      _revealEmotions = true;
+      if (!_didRipple) {
+        _didRipple = true;
+        _playRipple = true;
+        _rippleEpoch++;
+      }
+    });
+  }
+
   void _syncMoodFromEmotion(String? macroKey, Set<String> emotions) {
     final coords = EmotionPicker.deriveCoordinates(
       macroKey: macroKey,
@@ -128,15 +164,177 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
+  // ------------------------- 语音便签 -------------------------
+
+  void _snack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _toggleRecord() async {
+    if (_recording) {
+      await _stopRecord();
+      return;
+    }
+    final ok = await VoiceNoteService.requestPermission();
+    if (!mounted) return;
+    if (!ok) {
+      _snack('需要麦克风权限才能录音');
+      return;
+    }
+    await _stopPlayback();
+    final path = await VoiceNoteService.start();
+    if (!mounted) return;
+    if (path == null) {
+      _snack('没能开始录音，请稍后再试');
+      return;
+    }
+    setState(() {
+      _voicePath = path;
+      _voiceMs = 0;
+      _transcribing = false;
+      _recording = true;
+      _recordSeconds = 0;
+    });
+    _recordTimer?.cancel();
+    _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _recordSeconds++);
+      if (_recordSeconds >= VoiceNoteService.maxSeconds) _stopRecord();
+    });
+  }
+
+  Future<void> _stopRecord() async {
+    _recordTimer?.cancel();
+    final ms = await VoiceNoteService.stop();
+    if (!mounted) return;
+    setState(() {
+      _recording = false;
+      _voiceMs = ms > 0 ? ms : _recordSeconds * 1000;
+      _recordSeconds = 0;
+    });
+    if (_voiceMs <= 0) {
+      _discardVoice();
+    }
+  }
+
+  Future<void> _cancelRecord() async {
+    _recordTimer?.cancel();
+    await VoiceNoteService.cancel();
+    if (!mounted) return;
+    setState(() {
+      _recording = false;
+      _voicePath = null;
+      _voiceMs = 0;
+      _recordSeconds = 0;
+    });
+  }
+
+  Future<void> _discardVoice() async {
+    final p = _voicePath;
+    if (p != null) await VoiceNoteService.delete(p);
+    if (!mounted) return;
+    setState(() {
+      _voicePath = null;
+      _voiceMs = 0;
+      _transcribing = false;
+    });
+  }
+
+  /// V1.0.1：把语音便签交给本机小模型转成文字，直接续写进日记正文。
+  Future<void> _transcribeVoice() async {
+    final p = _voicePath;
+    if (p == null || _transcribing || _recording) return;
+    await _stopPlayback();
+    if (!mounted) return;
+    setState(() => _transcribing = true);
+    final text = await VoiceNoteService.transcribe(p);
+    if (!mounted || _voicePath != p) return;
+    setState(() => _transcribing = false);
+    if (text == null) {
+      _snack('这段语音暂时没转出来，再说一次试试');
+      return;
+    }
+    final t = text.trim();
+    if (t.isEmpty) {
+      _snack('没听清，再说一次试试');
+      return;
+    }
+    final cur = _contentCtrl.text;
+    final needBreak = cur.isNotEmpty &&
+        !cur.endsWith('\n') &&
+        !cur.endsWith('。') &&
+        !cur.endsWith('，') &&
+        !cur.endsWith('.') &&
+        !cur.endsWith(',');
+    final next = '$cur${needBreak ? '\n' : ''}$t';
+    _contentCtrl.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    _snack('已转成文字，写进了日记');
+  }
+
+  Future<void> _stopPlayback() async {
+    _playTimer?.cancel();
+    if (!_playingVoice) return;
+    await VoiceNoteService.stopPlay();
+    if (mounted && _playingVoice) setState(() => _playingVoice = false);
+  }
+
+  Future<void> _togglePlay() async {
+    final p = _voicePath;
+    if (p == null) return;
+    if (_playingVoice) {
+      await _stopPlayback();
+      return;
+    }
+    final ok = await VoiceNoteService.play(p);
+    if (!mounted) return;
+    if (!ok) {
+      _snack('这段语音暂时播放不了');
+      return;
+    }
+    setState(() => _playingVoice = true);
+    _playTimer?.cancel();
+    _playTimer = Timer(
+      Duration(milliseconds: _voiceMs > 0 ? _voiceMs : 1),
+      () {
+        if (mounted) setState(() => _playingVoice = false);
+      },
+    );
+  }
+
+  // ------------------------- 保存 -------------------------
+
+  Future<void> _finishTap() async {
+    if (_saving) return;
+    if (!_revealEmotions) {
+      final text = _contentCtrl.text.trim();
+      if (text.isEmpty) {
+        _snack('先写点什么再保存吧');
+        return;
+      }
+      if (text.length < 4) {
+        await _save();
+        return;
+      }
+      _analyzeAndReveal(text);
+      return;
+    }
+    await _save();
+  }
+
   Future<void> _save() async {
     final text = _contentCtrl.text.trim();
     if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('先写点什么再保存吧')),
-      );
+      _snack('先写点什么再保存吧');
       return;
     }
+    if (_recording) await _stopRecord();
+    await _stopPlayback();
     setState(() => _saving = true);
+    if (!mounted) return;
     final state = context.read<AppState>();
     final config = state.aiConfig;
     try {
@@ -144,7 +342,6 @@ class _EditorPageState extends State<EditorPage> {
       var valence = _valence;
       var arousal = _arousal;
       if (emotions.isEmpty && _macroKey == null) {
-        // 用户未作任何情绪选择时，本地引擎按正文与自评分兜底推断。
         final inferred = LocalEmotion.estimate(
           text,
           widget.diary?.id ?? 'draft',
@@ -154,7 +351,6 @@ class _EditorPageState extends State<EditorPage> {
         valence = inferred.valence ?? valence;
         arousal = inferred.arousal ?? arousal;
       } else if (emotions.isEmpty && _macroKey != null) {
-        // 仅选了大方向：写入代表性情绪，保证统计与筛选有据可查。
         final rep = EmotionCatalog.macroByKey[_macroKey]?.representative;
         if (rep != null) emotions = [rep];
       }
@@ -167,8 +363,14 @@ class _EditorPageState extends State<EditorPage> {
         valence: valence,
         arousal: arousal,
       );
+      // 语音便签随日记绑定（仅本机）。
+      final voice = _voicePath;
+      if (voice != null && _voiceMs > 0) {
+        await VoiceNoteStore.attach(saved.id, voice, _voiceMs);
+      } else if (voice == null && widget.diary != null) {
+        await VoiceNoteStore.remove(saved.id);
+      }
       if (!mounted) return;
-      // V3.7：保存已完成，再温和问一句是否额外留作心语，避免把「留一句」误读成保存条件。
       await _askKeepForFuture(context, state, saved);
       if (!mounted) return;
       if (config.autoAnalyze && config.isConfigured) {
@@ -201,7 +403,8 @@ class _EditorPageState extends State<EditorPage> {
               Text(
                 '日记已经保存好了。挑一句存进「我的心语」，'
                 '以后会偶尔回到主屏和桌面，像一份小惊喜。',
-                style: TextStyle(fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
+                style: TextStyle(
+                    fontSize: XgTheme.fontBody, height: 1.6, color: XgTheme.textSub),
               ),
               const SizedBox(height: 12),
               for (final item in candidates.take(3))
@@ -216,7 +419,7 @@ class _EditorPageState extends State<EditorPage> {
                       decoration: BoxDecoration(
                         color: picked == item
                             ? XgTheme.primarySoft
-                            : XgTheme.surface,
+                            : XgTheme.chipBg,
                         borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
                         border: Border.all(
                           color: picked == item
@@ -238,7 +441,8 @@ class _EditorPageState extends State<EditorPage> {
                             child: Text(
                               item,
                               style: TextStyle(
-                                  fontSize: XgTheme.fontBody, color: XgTheme.textMain),
+                                  fontSize: XgTheme.fontBody,
+                                  color: XgTheme.textMain),
                             ),
                           ),
                         ],
@@ -269,56 +473,231 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
+  // ------------------------- 界面 -------------------------
+
+  String get _dateLabel {
+    final t = widget.diary?.createdTime ?? DateTime.now();
+    const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+    return '${t.month}月${t.day}日 · 周${weekdays[t.weekday - 1]}';
+  }
+
+  static String _mmss(int ms) {
+    final s = (ms / 1000).round();
+    final m = s ~/ 60;
+    final sec = s % 60;
+    return '${m.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isEdit = widget.diary != null;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.diary == null ? '写一篇日记' : '编辑日记'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.pop(context),
-        ),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : _save,
-            child: Text(
-              '保存',
-              style: TextStyle(
-                fontSize: XgTheme.fontSectionTitle,
-                fontWeight: FontWeight.w600,
-                color: _saving ? XgTheme.textSub : XgTheme.primary,
+      backgroundColor: XgTheme.background,
+      body: XgBackdrop(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                child: Row(
+                  children: [
+                    XgIconButton(
+                      icon: Icons.close_rounded,
+                      tooltip: '关闭',
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Text(
+                            isEdit ? '编辑日记' : '写两三句',
+                            style: TextStyle(
+                              fontSize: XgTheme.fontSectionTitle,
+                              fontWeight: FontWeight.w700,
+                              color: XgTheme.textMain,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _dateLabel,
+                            style: TextStyle(
+                              fontSize: XgTheme.fontLabel,
+                              color: XgTheme.textSub,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 44),
+                  ],
+                ),
               ),
-            ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                  children: [
+                    _buildWritingCard(),
+                    if (_recording || _voicePath != null) ...[
+                      const SizedBox(height: 12),
+                      _buildVoicePanel(),
+                    ],
+                    if (_revealEmotions) ...[
+                      const SizedBox(height: 18),
+                      XgRippleReveal(
+                        key: ValueKey<String>('ripple-$_rippleEpoch'),
+                        animate: _playRipple,
+                        showRings: _playRipple,
+                        children: [
+                          _buildMoodCard(),
+                          const SizedBox(height: 16),
+                          EmotionPicker(
+                            contentCtrl: _contentCtrl,
+                            moodScore: _moodScore,
+                            macroKey: _macroKey,
+                            selected: _emotions,
+                            valence: _valence,
+                            arousal: _arousal,
+                            onMacroChanged: (v) => setState(() {
+                              _userTouchedEmotions = true;
+                              _autoDetected = false;
+                              _autoDetectTimer?.cancel();
+                              _macroKey = v;
+                              _syncMoodFromEmotion(v, _emotions);
+                            }),
+                            onEmotionsChanged: (v) => setState(() {
+                              _userTouchedEmotions = true;
+                              _autoDetected = false;
+                              _autoDetectTimer?.cancel();
+                              _emotions = v;
+                              _syncMoodFromEmotion(_macroKey, v);
+                            }),
+                            onValenceChanged: (v) =>
+                                setState(() => _valence = v),
+                            onArousalChanged: (v) =>
+                                setState(() => _arousal = v),
+                            autoDetected: _autoDetected,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildTagsCard(),
+                        ],
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 18),
+                      if (isEdit)
+                        Align(
+                          alignment: Alignment.center,
+                          child: XgChoicePill(
+                            label: '调整情绪',
+                            icon: Icons.tune_rounded,
+                            selected: false,
+                            onTap: () => setState(() {
+                              _revealEmotions = true;
+                              _playRipple = false;
+                              _didRipple = true;
+                            }),
+                          ),
+                        )
+                      else
+                        Center(
+                          child: Text(
+                            '写完后停一停，情绪会慢慢浮出来',
+                            style: TextStyle(
+                              fontSize: XgTheme.fontLabel,
+                              color: XgTheme.textSub,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                child: XgButton(
+                  key: const ValueKey<String>('editor-finish-btn'),
+                  label: _saving ? '保存中…' : (_revealEmotions ? '保存' : '写完了'),
+                  expand: true,
+                  height: 52,
+                  onPressed: _saving ? null : _finishTap,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWritingCard() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+      decoration: BoxDecoration(
+        color: XgTheme.surface,
+        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
+        boxShadow: [
+          BoxShadow(
+            color: XgTheme.cardShadow,
+            blurRadius: 24,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: [
-            TextField(
-              controller: _contentCtrl,
-              focusNode: _contentFocus,
-              maxLines: null,
-              minLines: 5,
-              style: TextStyle(
-                fontSize: XgTheme.fontSectionTitle,
-                height: 1.75,
-                color: XgTheme.textMain,
-              ),
-              decoration: const InputDecoration(
-                hintText: '此刻发生了什么？身体和心里有什么感觉…',
-                border: InputBorder.none,
-                filled: false,
-                contentPadding: EdgeInsets.zero,
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const ValueKey<String>('editor-content'),
+            controller: _contentCtrl,
+            focusNode: _contentFocus,
+            maxLines: null,
+            minLines: 8,
+            style: TextStyle(
+              fontSize: XgTheme.fontSectionTitle,
+              height: 1.8,
+              color: XgTheme.textMain,
             ),
-            // V4 输入框聚焦：底部细线从中间向两侧生长 120ms，失焦缩回。
-            _FocusGrowUnderline(focusNode: _contentFocus),
-            const SizedBox(height: 8),
+            decoration: InputDecoration(
+              hintText: '此刻，想对自己说点什么…',
+              hintStyle: TextStyle(
+                fontSize: XgTheme.fontSectionTitle,
+                height: 1.8,
+                color: XgTheme.textSub.withValues(alpha: 0.55),
+              ),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
+              isCollapsed: true,
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+          _FocusGrowUnderline(focusNode: _contentFocus),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: XgChoicePill(
+                    label: '写不出？',
+                    icon: Icons.auto_awesome_outlined,
+                    selected: false,
+                    dense: true,
+                    onTap: () => setState(() => _showPrompts = !_showPrompts),
+                  ),
+                ),
+              ),
+              _MicButton(
+                recording: _recording,
+                onTap: _toggleRecord,
+              ),
+            ],
+          ),
+          if (_showPrompts) ...[
+            const SizedBox(height: 10),
             _WritingGuide(
-              expanded: _showPrompts,
-              onToggle: () => setState(() => _showPrompts = !_showPrompts),
+              expanded: true,
+              onToggle: () => setState(() => _showPrompts = false),
               onPick: (prompt) {
                 final current = _contentCtrl.text;
                 final prefix = current.isEmpty
@@ -331,214 +710,287 @@ class _EditorPageState extends State<EditorPage> {
                 setState(() => _showPrompts = false);
               },
             ),
-            Divider(color: XgTheme.divider, height: 24),
-            // V3.3.2：写完正文后的第一个操作就是识别，不需要手动点任何评分。
-            DetectEmotionBar(
-              contentCtrl: _contentCtrl,
-              moodScore: _moodScore,
-              onDetected: (d) => setState(() {
-                _macroKey = d.macroKey;
-                _emotions = Set<String>.from(d.emotions);
-                _valence = d.valence;
-                _arousal = d.arousal;
-                _moodScore = d.moodScore;
-              }),
-            ),
-            const SizedBox(height: 16),
-            // 整体心情是识别/选择的结果，只读展示，不提供点选。
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: BoxDecoration(
-                color: XgTheme.surface,
-                borderRadius: BorderRadius.circular(XgTheme.radiusCard),
-                border: Border.all(color: XgTheme.divider),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMoodCard() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: XgTheme.surface,
+        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
+        boxShadow: [
+          BoxShadow(
+            color: XgTheme.cardShadow,
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '今天大概是',
+                style: TextStyle(
+                  fontSize: XgTheme.fontSectionTitle,
+                  fontWeight: FontWeight.w700,
+                  color: XgTheme.textMain,
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        '整体心情',
-                        style: TextStyle(
-                            fontSize: XgTheme.fontBody,
-                            fontWeight: FontWeight.w600,
-                            color: XgTheme.textMain),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '由正文识别或所选情绪自动判断，无需点选',
-                          style:
-                              TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
-                        ),
-                      ),
-                    ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '由正文识别或所选情绪自动判断',
+                  style: TextStyle(
+                    fontSize: XgTheme.fontLabel,
+                    color: XgTheme.textSub,
                   ),
-                  const SizedBox(height: 10),
-                  MoodSelector(
-                    value: _moodScore,
-                    readOnly: true,
-                    onChanged: (_) {},
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          MoodSelector(
+            value: _moodScore,
+            readOnly: true,
+            onChanged: (_) {},
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVoicePanel() {
+    final recording = _recording;
+    final label = recording
+        ? '正在录音  ${_mmss(_recordSeconds * 1000)} / 05:00'
+        : '语音便签  ${_mmss(_voiceMs)}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: XgTheme.surface,
+        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
+        boxShadow: [
+          BoxShadow(
+            color: XgTheme.cardShadow,
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: recording
+                      ? XgTheme.danger
+                      : XgTheme.primary.withValues(alpha: 0.7),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: XgTheme.fontBody,
+                    fontWeight: FontWeight.w600,
+                    color: XgTheme.textMain,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              if (recording) ...[
+                XgChoicePill(
+                  label: '取消',
+                  selected: false,
+                  dense: true,
+                  onTap: _cancelRecord,
+                ),
+                const SizedBox(width: 8),
+                XgChoicePill(
+                  label: '停止',
+                  selected: true,
+                  dense: true,
+                  onTap: _stopRecord,
+                ),
+              ] else ...[
+                XgIconButton(
+                  icon: _playingVoice
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                  tooltip: _playingVoice ? '暂停' : '播放语音便签',
+                  size: 40,
+                  highlighted: true,
+                  onPressed: _togglePlay,
+                ),
+                const SizedBox(width: 6),
+                XgIconButton(
+                  icon: Icons.delete_outline_rounded,
+                  tooltip: '删除语音便签',
+                  size: 40,
+                  onPressed: _discardVoice,
+                ),
+              ],
+            ],
+          ),
+          if (!recording) ...[
+            const SizedBox(height: 6),
+            XgChoicePill(
+              key: const ValueKey<String>('editor-transcribe-btn'),
+              label: _transcribing ? '正在转成文字…' : '转成文字',
+              icon: _transcribing ? null : Icons.subtitles_outlined,
+              selected: _transcribing,
+              dense: true,
+              onTap: _transcribeVoice,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTagsCard() {
+    return Container(
+      decoration: BoxDecoration(
+        color: XgTheme.surface,
+        borderRadius: BorderRadius.circular(XgTheme.radiusCard),
+        boxShadow: [
+          BoxShadow(
+            color: XgTheme.cardShadow,
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(XgTheme.radiusCard),
+            onTap: () => setState(() => _showTags = !_showTags),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Icon(Icons.sell_outlined, size: 17, color: XgTheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _tags.isEmpty
+                          ? '补充：标签（可选）'
+                          : '补充：标签（已选 ${_tags.length}）',
+                      style: TextStyle(
+                        fontSize: XgTheme.fontBody,
+                        fontWeight: FontWeight.w600,
+                        color: XgTheme.textSub,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _showTags
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 20,
+                    color: XgTheme.textSub,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            EmotionPicker(
-              contentCtrl: _contentCtrl,
-              moodScore: _moodScore,
-              macroKey: _macroKey,
-              selected: _emotions,
-              valence: _valence,
-              arousal: _arousal,
-              onMacroChanged: (v) => setState(() {
-                _userTouchedEmotions = true;
-                _autoDetected = false;
-                _autoDetectTimer?.cancel();
-                _macroKey = v;
-                _syncMoodFromEmotion(v, _emotions);
-              }),
-              onEmotionsChanged: (v) => setState(() {
-                _userTouchedEmotions = true;
-                _autoDetected = false;
-                _autoDetectTimer?.cancel();
-                _emotions = v;
-                _syncMoodFromEmotion(_macroKey, v);
-              }),
-              onValenceChanged: (v) => setState(() => _valence = v),
-              onArousalChanged: (v) => setState(() => _arousal = v),
-              autoDetected: _autoDetected,
-            ),
-            const SizedBox(height: 20),
-            // V3.7：标签默认折叠，情绪低落时不必再面对一整片可选控件。
-            AnimatedContainer(
-              duration: XgMotion.duration(context, XgMotion.fast),
-              curve: XgMotion.standard,
-              decoration: BoxDecoration(
-                color: XgTheme.surface,
-                borderRadius: BorderRadius.circular(XgTheme.radiusButton),
-                border: Border.all(color: XgTheme.divider),
+          ),
+          if (_showTags) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Text(
+                '标记「工作 / 睡眠」等场景，洞察页会据此复盘哪些场景常伴随哪些情绪；不填完全不影响使用。',
+                style: TextStyle(
+                  fontSize: XgTheme.fontLabel,
+                  height: 1.5,
+                  color: XgTheme.textSub,
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(XgTheme.radiusButton),
-                    onTap: () => setState(() => _showTags = !_showTags),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      child: Row(
-                        children: [
-                          Icon(Icons.label_outline,
-                              size: 16, color: XgTheme.primary),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _tags.isEmpty
-                                  ? '补充：标签（可选）'
-                                  : '补充：标签（已选 ${_tags.length}）',
-                              style: TextStyle(
-                                  fontSize: XgTheme.fontBody,
-                                  fontWeight: FontWeight.w600,
-                                  color: XgTheme.textMain),
-                            ),
-                          ),
-                          Icon(
-                            _showTags
-                                ? Icons.keyboard_arrow_up
-                                : Icons.keyboard_arrow_down,
-                            size: 18,
-                            color: XgTheme.primary,
-                          ),
-                        ],
+                  for (final tag in XgConstants.quickTags)
+                    XgChoicePill(
+                      label: '#$tag',
+                      selected: _tags.contains(tag),
+                      dense: true,
+                      onTap: () => setState(() {
+                        if (_tags.contains(tag)) {
+                          _tags.remove(tag);
+                        } else {
+                          _tags.add(tag);
+                        }
+                      }),
+                    ),
+                  for (final tag in _tags.where(
+                      (t) => !XgConstants.quickTags.contains(t)))
+                    InputChip(
+                      label: Text('#$tag'),
+                      onDeleted: () => setState(() => _tags.remove(tag)),
+                      labelStyle: TextStyle(
+                        fontSize: XgTheme.fontBodySm,
+                        color: XgTheme.primary,
                       ),
+                      backgroundColor: XgTheme.primarySoft,
+                      side: BorderSide(
+                        color: XgTheme.primary.withValues(alpha: 0.2),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _customTagCtrl,
+                      textInputAction: TextInputAction.done,
+                      style: TextStyle(
+                        fontSize: XgTheme.fontBody,
+                        color: XgTheme.textMain,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: '自定义标签，回车添加',
+                        filled: true,
+                        fillColor: XgTheme.chipBg,
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                      ),
+                      onSubmitted: (_) => _addCustomTag(),
                     ),
                   ),
-                  if (_showTags) ...[
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
-                      child: Text(
-                        '标记「工作 / 睡眠」等场景，洞察页会据此复盘哪些场景常伴随哪些情绪；不填完全不影响使用。',
-                        style:
-                            TextStyle(fontSize: XgTheme.fontLabel, height: 1.5, color: XgTheme.textSub),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final tag in XgConstants.quickTags)
-                            ChoiceChip(
-                              label: Text('#$tag'),
-                              selected: _tags.contains(tag),
-                              showCheckmark: false,
-                              labelStyle: TextStyle(
-                                fontSize: XgTheme.fontBody,
-                                color: _tags.contains(tag)
-                                    ? XgTheme.onPrimary
-                                    : XgTheme.textSub,
-                              ),
-                              selectedColor: XgTheme.primary,
-                              backgroundColor: XgTheme.background,
-                              side: BorderSide(
-                                color: _tags.contains(tag)
-                                    ? XgTheme.primary
-                                    : XgTheme.divider,
-                              ),
-                              onSelected: (sel) => setState(() {
-                                if (sel) {
-                                  _tags.add(tag);
-                                } else {
-                                  _tags.remove(tag);
-                                }
-                              }),
-                            ),
-                          for (final tag in _tags.where(
-                              (t) => !XgConstants.quickTags.contains(t)))
-                            InputChip(
-                              label: Text('#$tag'),
-                              onDeleted: () => setState(() => _tags.remove(tag)),
-                              labelStyle: TextStyle(
-                                  fontSize: XgTheme.fontBody, color: XgTheme.primary),
-                              backgroundColor: XgTheme.primarySoft,
-                            ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _customTagCtrl,
-                              textInputAction: TextInputAction.done,
-                              decoration: const InputDecoration(
-                                hintText: '自定义标签，回车添加',
-                                contentPadding: EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 10),
-                              ),
-                              onSubmitted: (_) => _addCustomTag(),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          TextButton(
-                            onPressed: _addCustomTag,
-                            child: const Text('添加'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  const SizedBox(width: 8),
+                  XgIconButton(
+                    icon: Icons.add_rounded,
+                    tooltip: '添加标签',
+                    size: 40,
+                    onPressed: _addCustomTag,
+                  ),
                 ],
               ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -548,6 +1000,46 @@ class _EditorPageState extends State<EditorPage> {
     if (tag.isEmpty) return;
     setState(() => _tags.add(tag));
     _customTagCtrl.clear();
+  }
+}
+
+/// 写作卡右下角圆形麦克风按钮：录音中变主色实心 + 停止图标。
+class _MicButton extends StatelessWidget {
+  final bool recording;
+  final VoidCallback onTap;
+
+  const _MicButton({required this.recording, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: recording ? '停止录音' : '录一段语音',
+      child: Tooltip(
+        message: recording ? '停止录音' : '录一段语音',
+        child: GestureDetector(
+          key: const ValueKey<String>('editor-mic-btn'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: XgMotion.duration(context, XgMotion.fast),
+            curve: XgMotion.standard,
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: recording ? XgTheme.primary : XgTheme.primarySoft,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              recording ? Icons.stop_rounded : Icons.mic_none_rounded,
+              size: 22,
+              color: recording ? XgTheme.onPrimary : XgTheme.primary,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -570,36 +1062,36 @@ class _WritingGuide extends StatelessWidget {
       duration: XgMotion.duration(context, XgMotion.fast),
       curve: XgMotion.standard,
       decoration: BoxDecoration(
-        color: expanded ? XgTheme.primarySoft : XgTheme.surface,
-        borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
-        border: Border.all(color: XgTheme.divider),
+        color: XgTheme.chipBg,
+        borderRadius: BorderRadius.circular(XgTheme.radiusButton),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(XgTheme.radiusSmall),
+            borderRadius: BorderRadius.circular(XgTheme.radiusButton),
             onTap: onToggle,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
-                  Icon(Icons.help_outline,
+                  Icon(Icons.help_outline_rounded,
                       size: 16, color: XgTheme.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '不知道写什么？三问引导',
                       style: TextStyle(
-                          fontSize: XgTheme.fontBody,
-                          fontWeight: FontWeight.w600,
-                          color: XgTheme.primary),
+                        fontSize: XgTheme.fontBodySm,
+                        fontWeight: FontWeight.w600,
+                        color: XgTheme.primary,
+                      ),
                     ),
                   ),
                   Icon(
                     expanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
                     size: 18,
                     color: XgTheme.primary,
                   ),
@@ -609,10 +1101,13 @@ class _WritingGuide extends StatelessWidget {
           ),
           if (expanded) ...[
             Padding(
-              padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Text(
                 '点一句插进正文，接着写就好，不必全部回答。',
-                style: TextStyle(fontSize: XgTheme.fontLabel, color: XgTheme.textSub),
+                style: TextStyle(
+                  fontSize: XgTheme.fontLabel,
+                  color: XgTheme.textSub,
+                ),
               ),
             ),
             for (final prompt in SelfCare.writingPrompts)
@@ -626,14 +1121,16 @@ class _WritingGuide extends StatelessWidget {
                         horizontal: 8, vertical: 8),
                     child: Row(
                       children: [
-                        Icon(Icons.add_circle_outline,
+                        Icon(Icons.add_circle_outline_rounded,
                             size: 15, color: XgTheme.primary),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             prompt,
                             style: TextStyle(
-                                fontSize: XgTheme.fontBody, color: XgTheme.textMain),
+                              fontSize: XgTheme.fontBody,
+                              color: XgTheme.textMain,
+                            ),
                           ),
                         ),
                       ],
@@ -709,4 +1206,3 @@ class _FocusGrowUnderlineState extends State<_FocusGrowUnderline> {
     );
   }
 }
-

@@ -3,14 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 
-/// 按钮三变体（V1.0）：Primary 用于每屏唯一主操作；Tonal 次按钮；Ghost 文字按钮。
+/// 按钮三变体（V1.0.1 统一）：Primary 每屏唯一主操作；Tonal 次操作；Ghost 文字按钮。
 enum XgButtonVariant { primary, tonal, ghost }
 
-/// 两三句统一按钮（V1.0 视觉规范 §4.2）：
-/// - 实色「底边 lip」做厚度（Primary 4px / Tonal 2px / Ghost 无），不用模糊阴影；
-/// - 按下整体下沉 2px、底边收窄，松手用 snap 弹簧回位；
-/// - 按下的柔光以指尖为圆心扩散（凝光：光跟手，不是装饰）；
-/// - 尊重系统「减少动态效果」：不位移、不播光，只换底边色。
+/// 两三句统一按钮（V1.0.1 清新扁平胶囊）：
+/// - 去掉 V1.0 的 4px 厚底边与果冻回弹，改为轻量扁平胶囊；
+/// - 按下整体轻缩到 0.97，松手用 snap 弹簧回位；指尖柔光保留但更淡；
+/// - 尊重系统「减少动态效果」：不缩放、不播光，只换底色。
 class XgButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -30,7 +29,7 @@ class XgButton extends StatefulWidget {
     this.leading,
     this.expand = false,
     this.height = 48,
-    this.radius = XgTheme.radiusButton,
+    this.radius = XgTheme.radiusPill,
   });
 
   @override
@@ -44,15 +43,9 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
   );
   late final AnimationController _glow = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 300),
+    duration: const Duration(milliseconds: 280),
   );
   Offset? _glowAt;
-
-  double get _baseLip => switch (widget.variant) {
-        XgButtonVariant.primary => 4,
-        XgButtonVariant.tonal => 2,
-        XgButtonVariant.ghost => 0,
-      };
 
   @override
   void dispose() {
@@ -64,10 +57,8 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
   bool get _enabled => widget.onPressed != null;
 
   void _onTapDown(TapDownDetails d) {
-    if (!_enabled) return;
-    final local = d.localPosition;
-    _glowAt = Offset(local.dx, local.dy - _baseLip);
-    if (XgMotion.reduced(context)) return;
+    if (!_enabled || XgMotion.reduced(context)) return;
+    _glowAt = d.localPosition;
     _lift.animateTo(1, duration: XgMotion.press, curve: XgMotion.standard);
     _glow.forward(from: 0);
   }
@@ -89,28 +80,22 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
     final enabled = _enabled;
     final Color bg;
     final Color fg;
-    final Color lip;
     final Color glowColor;
-    Color? border;
     switch (widget.variant) {
       case XgButtonVariant.primary:
         bg = XgTheme.primary;
         fg = XgTheme.onPrimary;
-        lip = XgTheme.primaryLip;
         glowColor = fg;
         break;
       case XgButtonVariant.tonal:
         bg = XgTheme.primarySoft;
         fg = XgTheme.primary;
-        lip = XgTheme.primary.withValues(alpha: 0.20);
-        glowColor = XgTheme.primary;
-        border = XgTheme.primary.withValues(alpha: 0.40);
+        glowColor = fg;
         break;
       case XgButtonVariant.ghost:
-        bg = Colors.transparent;
+        bg = XgTheme.chipBg;
         fg = XgTheme.primary;
-        lip = Colors.transparent;
-        glowColor = XgTheme.primary;
+        glowColor = fg;
         break;
     }
 
@@ -136,6 +121,7 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
               fontWeight: FontWeight.w600,
               color: fg,
               height: 1.1,
+              letterSpacing: 0.2,
             ),
           ),
         ),
@@ -161,24 +147,20 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
               animation: Listenable.merge([_lift, _glow]),
               builder: (context, _) {
                 final lift = _lift.value.clamp(0.0, 1.0);
-                return Transform.translate(
-                  offset: Offset(0, 2 * lift),
+                final scale = 1 - 0.03 * lift;
+                return Transform.scale(
+                  scale: scale,
                   child: CustomPaint(
                     painter: _XgButtonPainter(
                       bg: bg,
-                      fg: fg,
-                      lip: lip,
-                      baseLip: _baseLip,
-                      lift: lift,
                       radius: widget.radius,
-                      border: border,
                       glowAt: _glowAt,
                       glowT: _glow.value,
                       glowColor: glowColor,
                       glowEnabled: widget.variant != XgButtonVariant.ghost,
                     ),
                     child: SizedBox(
-                      height: widget.height - _baseLip,
+                      height: widget.height,
                       width: widget.expand ? double.infinity : null,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -198,12 +180,7 @@ class _XgButtonState extends State<XgButton> with TickerProviderStateMixin {
 
 class _XgButtonPainter extends CustomPainter {
   final Color bg;
-  final Color fg;
-  final Color lip;
-  final double baseLip;
-  final double lift;
   final double radius;
-  final Color? border;
   final Offset? glowAt;
   final double glowT;
   final Color glowColor;
@@ -211,12 +188,7 @@ class _XgButtonPainter extends CustomPainter {
 
   const _XgButtonPainter({
     required this.bg,
-    required this.fg,
-    required this.lip,
-    required this.baseLip,
-    required this.lift,
     required this.radius,
-    required this.border,
     required this.glowAt,
     required this.glowT,
     required this.glowColor,
@@ -226,28 +198,18 @@ class _XgButtonPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final body = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, size.width, size.height),
+      Offset.zero & size,
       Radius.circular(radius),
     );
-
-    // 底边：比本体多露出 baseLip，按下时收窄（4→2）。
-    if (baseLip > 0) {
-      final lipH = baseLip - 2 * lift;
-      final lipRect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, size.width, size.height + lipH),
-        Radius.circular(radius),
-      );
-      canvas.drawRRect(lipRect, Paint()..color = lip);
-    }
-
     canvas.drawRRect(body, Paint()..color = bg);
 
-    // 凝光：指尖柔光在按钮内扩散（多层半透明圆，不用 blur）。
+    // 凝光：指尖柔光在按钮内扩散，克制、不抢眼。
     if (glowEnabled && glowAt != null && glowT > 0 && glowT < 1) {
       canvas.save();
       canvas.clipRRect(body);
-      final r = size.longestSide * (0.18 + 0.85 * Curves.easeOutCubic.transform(glowT));
-      final a = (1 - glowT) * 0.20;
+      final r = size.longestSide *
+          (0.18 + 0.85 * Curves.easeOutCubic.transform(glowT));
+      final a = (1 - glowT) * 0.14;
       for (final k in const [1.0, 0.72, 0.44]) {
         canvas.drawCircle(
           glowAt!,
@@ -257,25 +219,12 @@ class _XgButtonPainter extends CustomPainter {
       }
       canvas.restore();
     }
-
-    if (border != null) {
-      canvas.drawRRect(
-        body,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = border!,
-      );
-    }
   }
 
   @override
   bool shouldRepaint(covariant _XgButtonPainter old) =>
       old.bg != bg ||
-      old.lip != lip ||
-      old.lift != lift ||
       old.glowT != glowT ||
       old.glowAt != glowAt ||
-      old.border != border ||
-      old.baseLip != baseLip;
+      old.radius != radius;
 }

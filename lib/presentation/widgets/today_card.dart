@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/xg_vectors.dart';
 import '../../domain/entities.dart';
 import '../pages/editor_page.dart';
+import '../pages/share_card_page.dart';
 import '../providers.dart';
 import 'quick_note_sheet.dart';
 import 'xg_button.dart';
@@ -48,7 +49,7 @@ class _TodayCardState extends State<TodayCard> {
     super.dispose();
   }
 
-  /// S4：首页上滑时今日卡按滚动比例轻缩（1→0.96）、圆角 16→20；回顶还原。
+  /// S4：首页上滑时今日卡按滚动比例轻缩（1→0.96）、圆角 24→28；回顶还原。
   void _onScroll() {
     final p = (_pos?.pixels ?? 0).clamp(0.0, 120.0) / 120.0;
     if ((p - _collapse).abs() > 0.02) {
@@ -144,16 +145,15 @@ class _TodayCardState extends State<TodayCard> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            XgTheme.primary.withValues(alpha: 0.14),
-            XgTheme.warmSoft.withValues(alpha: 0.45),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: XgTheme.surface,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: XgTheme.primary.withValues(alpha: 0.16)),
+        boxShadow: [
+          BoxShadow(
+            color: XgTheme.cardShadow,
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Stack(
         children: [
@@ -281,6 +281,7 @@ class _TodayCardState extends State<TodayCard> {
               ],
             ),
           ),
+          _QuoteLine(state: state),
           const SizedBox(height: 12),
           if (!hasToday)
             XgButton(
@@ -417,6 +418,110 @@ class _BreathingStarState extends State<_BreathingStar>
             ),
           ),
           child: star,
+        ),
+      ),
+    );
+  }
+}
+
+/// 今日心语并入今日卡：一行轻量文案 + 收藏 / 换一句 / 分享三个小图标。
+class _QuoteLine extends StatelessWidget {
+  final AppState state;
+
+  const _QuoteLine({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Divider(height: 1, thickness: 1, color: XgTheme.divider),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              XgStarIcon(
+                size: 14,
+                color: XgTheme.primary.withValues(alpha: 0.85),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: XgMotion.duration(context, XgMotion.normal),
+                  switchInCurve: XgMotion.standard,
+                  switchOutCurve: XgMotion.standard,
+                  child: Text(
+                    state.todayQuote,
+                    key: ValueKey<String>(state.todayQuote),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: XgTheme.fontBodySm,
+                      height: 1.5,
+                      color: XgTheme.textSub,
+                    ),
+                  ),
+                ),
+              ),
+              _MiniIcon(
+                icon: state.isTodayQuoteFavorite
+                    ? Icons.star_rounded
+                    : Icons.star_border_rounded,
+                tooltip: state.isTodayQuoteFavorite ? '取消收藏' : '收藏这句',
+                onTap: () => state.toggleFavoriteQuote(),
+              ),
+              _MiniIcon(
+                icon: Icons.refresh_rounded,
+                tooltip: '换一句',
+                onTap: () => state.nextQuote(),
+              ),
+              _MiniIcon(
+                icon: Icons.ios_share_rounded,
+                tooltip: '做成分享卡',
+                onTap: () => Navigator.push<void>(
+                  context,
+                  XgPageRoute(
+                    builder: (_) => ShareCardPage(
+                      quote: state.todayQuote,
+                      personal: state.isTodayQuotePersonal,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniIcon extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _MiniIcon({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(7),
+            child: Icon(icon, size: 18, color: XgTheme.primary),
+          ),
         ),
       ),
     );
